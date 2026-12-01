@@ -17,6 +17,7 @@ use crate::error::{ApiError, Body};
 use crate::state::AppState;
 
 const SETTING: &str = "ai_config";
+const ENABLED: &str = "ai_enabled";
 
 #[derive(Clone, Deserialize, Serialize)]
 pub(super) struct Stored {
@@ -91,13 +92,57 @@ pub(super) async fn load(state: &AppState) -> Option<Stored> {
     serde_json::from_str(&open(&state.config.db_path, &sealed)?).ok()
 }
 
+pub(super) async fn enabled(state: &AppState) -> bool {
+    match crate::db::device_setting(&state.db, ENABLED).await {
+        Ok(Some(value)) => value == "1",
+        _ => load(state).await.is_some(),
+    }
+}
+
+pub(super) async fn require_enabled(state: &AppState) -> Result<(), ApiError> {
+    if enabled(state).await {
+        Ok(())
+    } else {
+        Err(ApiError::forbidden(
+            "AI features are turned off on this device.",
+        ))
+    }
+}
+
 async fn view(State(state): State<AppState>) -> Json<serde_json::Value> {
+    let enabled = enabled(&state).await;
     Json(match load(&state).await {
         Some(c) => {
-            json!({"configured":true, "provider":c.provider, "model":c.model, "base_url":c.base_url, "has_key":!c.api_key.is_empty()})
+            json!({"enabled":enabled, "configured":true, "provider":c.provider, "model":c.model, "base_url":c.base_url, "has_key":!c.api_key.is_empty()})
         }
-        None => json!({"configured":false}),
+        None => json!({"enabled":enabled, "configured":false}),
     })
+}
+
+#[derive(Deserialize)]
+struct Switch {
+    enabled: bool,
+}
+
+async fn set_enabled(
+    State(state): State<AppState>,
+    Body(body): Body<Switch>,
+) -> Result<Json<serde_json::Value>, ApiError> {
+    let value = if body.enabled { "1" } else { "0" };
+    crate::db::set_device_setting(&state.db, ENABLED, Some(value)).await?;
+    Ok(view(State(state)).await)
+}
+
+async fn remove_data(
+    State(state): State<AppState>,
+    Extension(identity): Extension<Identity>,
+) -> Result<Json<serde_json::Value>, ApiError> {
+    identity.require_session()?;
+    crate::db::set_device_setting(&state.db, SETTING, None).await?;
+    sqlx::query("DELETE FROM ai_threads")
+        .execute(&state.db)
+        .await?;
+    Ok(view(State(state)).await)
 }
 
 async fn save(
@@ -148,10 +193,11 @@ async fn forget(
 ) -> Result<Json<serde_json::Value>, ApiError> {
     identity.require_session()?;
     crate::db::set_device_setting(&state.db, SETTING, None).await?;
-    Ok(Json(json!({"configured":false})))
+    Ok(view(State(state)).await)
 }
 
 async fn test(State(state): State<AppState>) -> Result<Json<serde_json::Value>, ApiError> {
+    require_enabled(&state).await?;
     let stored = load(&state)
         .await
         .ok_or_else(|| ApiError::bad_request("Save a provider and model first."))?;
@@ -165,4 +211,6 @@ pub(super) fn router() -> Router<AppState> {
     Router::new()
         .route("/ai/config", get(view).put(save).delete(forget))
         .route("/ai/test", post(test))
+        .route("/ai/enabled", axum::routing::put(set_enabled))
+        .route("/ai/data", axum::routing::delete(remove_data))
 }

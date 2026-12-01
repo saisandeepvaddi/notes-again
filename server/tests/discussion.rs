@@ -17,6 +17,14 @@ fn body(overrides: Value) -> Value {
     base
 }
 
+async fn enable(app: &TestApp) {
+    app.put("/api/ai/enabled")
+        .json(json!({"enabled": true}))
+        .send()
+        .await
+        .ok();
+}
+
 async fn discuss(app: &TestApp, note: i64, payload: Value) -> Res {
     app.post(&format!("/api/notes/{note}/discuss"))
         .json(payload)
@@ -27,6 +35,7 @@ async fn discuss(app: &TestApp, note: i64, payload: Value) -> Res {
 #[tokio::test]
 async fn rejects_invalid_requests_before_any_provider_call() {
     let app = TestApp::new().await;
+    enable(&app).await;
     let note = id(&app.named("n").await);
     let long_question = "q".repeat(2_001);
     let big_history = json!([{"role": "user", "content": "x".repeat(8_001)}]);
@@ -59,6 +68,7 @@ async fn rejects_invalid_requests_before_any_provider_call() {
 #[tokio::test]
 async fn missing_and_trashed_notes_are_not_discussable() {
     let app = TestApp::new().await;
+    enable(&app).await;
     assert_eq!(discuss(&app, 9999, body(json!({}))).await.code(), 404);
     let note = id(&app.named("gone").await);
     assert_eq!(
@@ -74,6 +84,7 @@ async fn missing_and_trashed_notes_are_not_discussable() {
 #[tokio::test]
 async fn invalid_requests_leave_the_note_and_schedule_untouched() {
     let app = TestApp::new().await;
+    enable(&app).await;
     let note = app.named("keep").await;
     let before = app
         .get(&format!("/api/notes/{}", id(&note)))
@@ -111,6 +122,7 @@ async fn chat(app: &TestApp, payload: Value) -> Res {
 #[tokio::test]
 async fn library_chat_needs_a_scope_and_matching_passages_before_any_provider_call() {
     let app = TestApp::new().await;
+    enable(&app).await;
     let trashed = app
         .note(json!({ "name": "Gone", "content": "zebra stripes explained at length" }))
         .await;
@@ -181,6 +193,7 @@ async fn upstream(reply: &'static str) -> (String, tokio::task::JoinHandle<Strin
 #[tokio::test]
 async fn provider_settings_are_kept_encrypted_and_never_returned() {
     let app = TestApp::new().await;
+    enable(&app).await;
     assert_eq!(
         app.get("/api/ai/config").send().await.json()["configured"],
         false
@@ -221,6 +234,7 @@ async fn provider_settings_are_kept_encrypted_and_never_returned() {
 #[tokio::test]
 async fn provider_settings_reject_unsafe_addresses_and_keyless_remote() {
     let app = TestApp::new().await;
+    enable(&app).await;
     for payload in [
         json!({"provider": "openai", "model": "m"}),
         json!({"provider": "openai", "model": "bad model", "api_key": "k"}),
@@ -244,6 +258,7 @@ async fn provider_settings_reject_unsafe_addresses_and_keyless_remote() {
 #[tokio::test]
 async fn stored_settings_drive_requests_and_the_connection_test() {
     let app = TestApp::new().await;
+    enable(&app).await;
     let note = id(&app.named("n").await);
     let missing = app
         .post(&format!("/api/notes/{note}/discuss"))
@@ -285,6 +300,7 @@ async fn stored_settings_drive_requests_and_the_connection_test() {
 #[tokio::test]
 async fn conversations_are_saved_listed_replaced_and_deleted() {
     let app = TestApp::new().await;
+    enable(&app).await;
     let turns =
         json!([{"id": "t1", "question": "Why?", "answer": "Because [1].", "status": "done"}]);
     let created = app
@@ -337,4 +353,102 @@ async fn conversations_are_saved_listed_replaced_and_deleted() {
             .len(),
         0
     );
+}
+
+#[tokio::test]
+async fn the_kill_switch_defaults_from_an_existing_config_and_blocks_every_ai_route() {
+    let app = TestApp::new().await;
+    let fresh = app.get("/api/ai/config").send().await.json();
+    assert_eq!(fresh["enabled"], false);
+    assert_eq!(fresh["configured"], false);
+    let note = id(&app.named("n").await);
+    for response in [
+        app.post("/api/chat")
+            .json(body(json!({"scope": {"kind": "library"}})))
+            .send()
+            .await,
+        discuss(&app, note, body(json!({}))).await,
+        app.post("/api/ai/test").send().await,
+        app.get("/api/ai/threads").send().await,
+        app.post("/api/ai/threads")
+            .json(json!({"title": "t", "scope": {}, "turns": []}))
+            .send()
+            .await,
+        app.get("/api/ai/threads/1").send().await,
+        app.delete("/api/ai/threads/1").send().await,
+    ] {
+        assert_eq!(response.code(), 403, "{}", response.text());
+        assert!(response.detail().contains("turned off"));
+    }
+
+    app.put("/api/ai/config")
+        .json(json!({"provider": "openai", "model": "m", "api_key": "k"}))
+        .send()
+        .await
+        .ok();
+    assert_eq!(
+        app.get("/api/ai/config").send().await.json()["enabled"],
+        true
+    );
+    assert_eq!(app.get("/api/ai/threads").send().await.code(), 200);
+
+    let off = app
+        .put("/api/ai/enabled")
+        .json(json!({"enabled": false}))
+        .send()
+        .await
+        .ok();
+    assert_eq!(off["enabled"], false);
+    assert_eq!(off["configured"], true);
+    assert_eq!(app.get("/api/ai/threads").send().await.code(), 403);
+    assert_eq!(app.post("/api/ai/test").send().await.code(), 403);
+
+    app.put("/api/ai/enabled")
+        .json(json!({"enabled": true}))
+        .send()
+        .await
+        .ok();
+    app.post("/api/ai/threads")
+        .json(json!({"title": "kept", "scope": {}, "turns": []}))
+        .send()
+        .await
+        .ok();
+    app.put("/api/ai/enabled")
+        .json(json!({"enabled": false}))
+        .send()
+        .await
+        .ok();
+    let removed = app.delete("/api/ai/data").send().await.ok();
+    assert_eq!(removed["configured"], false);
+    assert_eq!(removed["enabled"], false);
+    app.put("/api/ai/enabled")
+        .json(json!({"enabled": true}))
+        .send()
+        .await
+        .ok();
+    assert_eq!(
+        app.get("/api/ai/threads")
+            .send()
+            .await
+            .json()
+            .as_array()
+            .unwrap()
+            .len(),
+        0
+    );
+}
+
+#[tokio::test]
+async fn the_kill_switch_needs_authentication() {
+    let app = TestApp::with(|config| {
+        config.auth_mode = notes_again_server::config::AuthMode::Local;
+    })
+    .await;
+    let response = app
+        .put("/api/ai/enabled")
+        .without_cookies()
+        .json(json!({"enabled": true}))
+        .send()
+        .await;
+    assert!(matches!(response.code(), 401 | 403));
 }

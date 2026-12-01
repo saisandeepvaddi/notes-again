@@ -14,6 +14,7 @@ export function useDiscussion(
   beforeSend?: () => Promise<unknown>,
   scope?: ChatScope,
   info: { provider: string; model: string } = { provider: "", model: "" },
+  credentials?: () => { provider: string; model: string; api_key: string } | null,
 ) {
   const [turns, setTurns] = useState<Turn[]>([]);
   const [question, setQuestion] = useState("");
@@ -67,9 +68,11 @@ export function useDiscussion(
       ]);
       started = true;
       setQuestion("");
+      const own = credentials?.();
+      if (credentials && !own) throw new Error("Set your provider, model and API key first.");
       const response = await transport(
         {
-          stored: true,
+          ...(own ? own : { stored: true }),
           question: text.trim(),
           history,
           ...(scope ? { scope } : {}),

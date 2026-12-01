@@ -53,6 +53,7 @@ async function configure(sheet: ReturnType<Page["getByRole"]>) {
   await page.request.put(`${API_URL}/ai/config`, {
     data: { provider: "openai", model: "gpt-4.1-mini", api_key: KEY },
   });
+  await page.request.put(`${API_URL}/ai/enabled`, { data: { enabled: true } });
   await page.reload();
   await page.getByRole("button", { name: "AI", exact: true }).click();
   await expect(sheet.getByText("Ask AI", { exact: true })).toBeVisible();

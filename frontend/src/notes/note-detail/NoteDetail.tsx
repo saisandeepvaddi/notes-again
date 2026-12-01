@@ -10,6 +10,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { usePageCommands, type PaletteCommand } from "@/command-palette/PaletteContext";
+import { useAiEnabled } from "@/discussion/aiConfig";
 import { displayAttributes } from "@/lib/noteDisplay";
 import { setZen } from "@/lib/zenMode";
 import { DisplayMenu } from "./DisplayMenu";
@@ -111,6 +112,7 @@ export function NoteDetail({ note }: NoteDetailProps) {
   const { mutateAsync: restoreNote } = useRestoreNote({ noteId });
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [actionsOpen, setActionsOpen] = useState(false);
+  const aiEnabled = useAiEnabled();
   const [discussionOpen, setDiscussionOpen] = useState(false);
   const [discussionMounted, setDiscussionMounted] = useState(false);
   const contentRef = useRef(note.content);
@@ -505,25 +507,27 @@ export function NoteDetail({ note }: NoteDetailProps) {
               if (file) void attachFile(file);
             }}
           />
-          <Button
-            size="sm"
-            variant="outline"
-            onClick={() => {
-              void flushSave().then(
-                () => {
-                  setDiscussionMounted(true);
-                  setDiscussionOpen(true);
-                },
-                () =>
-                  toast.add({
-                    type: "error",
-                    description: "Save this note successfully before asking AI about it.",
-                  }),
-              );
-            }}
-          >
-            AI
-          </Button>
+          {aiEnabled && (
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => {
+                void flushSave().then(
+                  () => {
+                    setDiscussionMounted(true);
+                    setDiscussionOpen(true);
+                  },
+                  () =>
+                    toast.add({
+                      type: "error",
+                      description: "Save this note successfully before asking AI about it.",
+                    }),
+                );
+              }}
+            >
+              AI
+            </Button>
+          )}
           <span
             role="status"
             aria-live="polite"
@@ -700,7 +704,7 @@ export function NoteDetail({ note }: NoteDetailProps) {
           />
         </Suspense>
       )}
-      {discussionMounted && (
+      {aiEnabled && discussionMounted && (
         <Suspense
           fallback={
             <p role="status" className="px-4 text-xs text-muted-foreground">

@@ -29,6 +29,7 @@ import {
   SidebarSeparator,
 } from "./ui/sidebar";
 import { SyncIndicator } from "@/sync/SyncIndicator";
+import { useAiEnabled } from "@/discussion/aiConfig";
 
 const DESKTOP_DOWNLOAD_URL = "https://github.com/saisandeepvaddi/notes-again/releases/latest";
 
@@ -94,6 +95,7 @@ function DesktopAppLink() {
 
 function AppSidebar() {
   const pathname = useRouterState({ select: (state) => state.location.pathname });
+  const aiEnabled = useAiEnabled();
   const { data: dueCount = 0 } = useDueCount();
   return (
     <Sidebar>
@@ -108,7 +110,7 @@ function AppSidebar() {
               <SidebarMenuItem>
                 <SearchButton variant="sidebar" />
               </SidebarMenuItem>
-              {NAV_ITEMS.map((item) => {
+              {NAV_ITEMS.filter((item) => item.to !== "/chat" || aiEnabled).map((item) => {
                 const isActive = pathname.startsWith(item.to);
                 return (
                   <SidebarMenuItem key={item.to}>

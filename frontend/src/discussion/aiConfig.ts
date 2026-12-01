@@ -10,6 +10,7 @@ export const AI_PROVIDERS = [
 export type AiProviderChoice = (typeof AI_PROVIDERS)[number]["value"];
 
 const ViewSchema = z.object({
+  enabled: z.boolean().default(false),
   configured: z.boolean(),
   provider: z.enum(["openai", "anthropic"]).optional(),
   model: z.string().optional(),
@@ -63,11 +64,38 @@ export function useSaveAiConfig() {
   });
 }
 
+export function useAiEnabled(): boolean {
+  return useAiConfig().data?.enabled === true;
+}
+
+export function useSetAiEnabled() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (enabled: boolean) =>
+      putFetcher("/ai/enabled")(JSON.stringify({ enabled })).then((v) => ViewSchema.parse(v)),
+    onSuccess: (view) => {
+      client.setQueryData(KEY, view);
+      void client.invalidateQueries({ queryKey: ["ai-threads"] });
+    },
+  });
+}
+
+export function useRemoveAiData() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: () => deleteFetcher("/ai/data")().then((v) => ViewSchema.parse(v)),
+    onSuccess: (view) => {
+      client.setQueryData(KEY, view);
+      client.removeQueries({ queryKey: ["ai-threads"] });
+    },
+  });
+}
+
 export function useForgetAiConfig() {
   const client = useQueryClient();
   return useMutation({
     mutationFn: () => deleteFetcher("/ai/config")(),
-    onSuccess: () => client.setQueryData(KEY, { configured: false }),
+    onSuccess: (view) => client.setQueryData(KEY, ViewSchema.parse(view)),
   });
 }
 

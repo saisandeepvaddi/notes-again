@@ -28,12 +28,12 @@ Research on what users of other note and review apps ask for (forum threads and 
 
 ## 1. AI kill switch
 
-- [ ] Settings → AI has one switch, "Use AI features", off by default. A device that already has a saved provider starts on.
-- [ ] Off hides the AI button on notes, the "AI chat" sidebar entry, AI command-palette entries and provider setup; `/chat` redirects to Settings → AI.
-- [ ] The server refuses `/api/chat`, `/api/notes/{id}/discuss`, `/api/ai/test` and the thread endpoints with 403 and "AI features are turned off on this device." The state is a `device_settings` row, so no migration and no sync.
-- [ ] Off keeps the key and chats; "Remove key and chats" deletes both.
-- [ ] Tests: server (403 when off, default derived from an existing config), Playwright (hidden when off, visible when on, existing AI specs keep passing).
-- [ ] Mobile gets its own switch later (parity list).
+- [x] Settings → AI has one switch, "Use AI features", off by default. A device that already has a saved provider starts on.
+- [x] Off hides the AI button on notes, the "AI chat" sidebar entry, AI command-palette entries and provider setup; `/chat` redirects to Settings → AI.
+- [x] The server refuses `/api/chat`, `/api/notes/{id}/discuss`, `/api/ai/test` and the thread endpoints with 403 and "AI features are turned off on this device." The state is a `device_settings` row, so no migration and no sync.
+- [x] Off keeps the key and chats; "Remove key and chats" deletes both.
+- [x] Tests: server (403 when off, default derived from an existing config), Playwright (hidden when off, visible when on, existing AI specs keep passing).
+- [ ] Mobile gets its own switch later (parity list). For now the phone enables its on-device server when it sends.
 
 ## 2. Editor coverage and `[[` linking
 
@@ -95,4 +95,5 @@ Exact error wording; test coverage per item as listed; this checklist layout. Ed
 
 ## Progress log
 
-- 2026-12-01: plan drafted; nothing started.
+- 2026-12-01: plan drafted and confirmed.
+- 2026-12-01: item 1 (kill switch) built: server (`config.rs`, 403 on every AI route when off, `/api/ai/enabled`, `/api/ai/data`), Settings → AI switch with "Remove key and chats", AI button, sidebar entry and `/chat` hidden or redirected when off. Also fixed a mobile regression from the earlier AI settings change: the shared `useDiscussion` hook stopped sending the phone's own credentials, so the phone's Discuss would have been refused. The hook now takes an optional credentials getter and the phone passes its own. Server, Playwright and mobile typecheck/lint pass; the phone itself was not run.

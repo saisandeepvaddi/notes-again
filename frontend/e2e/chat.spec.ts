@@ -43,6 +43,7 @@ test.describe("library chat", () => {
     await page.request.put(`${API_URL}/ai/config`, {
       data: { provider: "openai", model: "gpt-4.1-mini", api_key: "sk-e2e-never-real" },
     });
+    await page.request.put(`${API_URL}/ai/enabled`, { data: { enabled: true } });
     await page.goto("/chat");
     await page.getByLabel("Your question").fill("Where does ATP come from?");
     await page.getByRole("button", { name: "Send", exact: true }).click();
@@ -65,6 +66,7 @@ test.describe("library chat", () => {
     await page.request.put(`${API_URL}/ai/config`, {
       data: { provider: "openai", model: "gpt-4.1-mini", api_key: "sk-e2e-never-real" },
     });
+    await page.request.put(`${API_URL}/ai/enabled`, { data: { enabled: true } });
     await page.goto("/chat");
     await page.getByLabel("Ask about").selectOption("project");
     await page.getByLabel("Your question").fill("Anything?");
@@ -75,6 +77,7 @@ test.describe("library chat", () => {
     await page.request.put(`${API_URL}/ai/config`, {
       data: { provider: "openai", model: "gpt-4.1-mini", api_key: "sk-e2e-never-real" },
     });
+    await page.request.put(`${API_URL}/ai/enabled`, { data: { enabled: true } });
     await page.route("**/api/chat", (route) =>
       route.fulfill({
         status: 200,

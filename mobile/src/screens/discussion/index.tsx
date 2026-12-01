@@ -3,8 +3,10 @@ import { Alert, AppState, View } from "react-native";
 import { useFocusEffect, useRouter } from "expo-router";
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 import { useDiscussion } from "@web/discussion/useDiscussion";
-import { ACTIONS, answerAsNote, type DiscussionBody, type Turn } from "@web/discussion/core";
-import { streamRequest } from "@/api/client";
+import { z } from "zod";
+import { credentialSnapshot } from "@web/discussion/credentials";
+import { ACTIONS, answerAsNote, CredentialsSchema, type DiscussionBody, type Turn } from "@web/discussion/core";
+import { api, streamRequest } from "@/api/client";
 import { useCreateNote, useNote } from "@/api/notes";
 import { AppText } from "@/components/app-text";
 import { Button } from "@/components/button";
@@ -22,11 +24,19 @@ export function DiscussionScreen({ id }: { id: number }) {
   const note = useNote(id);
   const credentials = useDiscussionCredentials();
   const transport = useCallback(
-    (body: DiscussionBody, signal: AbortSignal) =>
-      streamRequest(`/notes/${id}/discuss`, body, signal),
+    async (body: DiscussionBody, signal: AbortSignal) => {
+      await api(z.unknown(), "/ai/enabled", { method: "PUT", body: { enabled: true } });
+      return streamRequest(`/notes/${id}/discuss`, body, signal);
+    },
     [id],
   );
-  const chat = useDiscussion(transport);
+  const ownCredentials = useCallback(() => {
+    const parsed = CredentialsSchema.safeParse(credentialSnapshot().config);
+    return parsed.success
+      ? { provider: parsed.data.provider, model: parsed.data.model, api_key: parsed.data.apiKey }
+      : null;
+  }, []);
+  const chat = useDiscussion(transport, undefined, undefined, undefined, ownCredentials);
   const stopChat = chat.stop;
   const [contextOpen, setContextOpen] = useState<string | null>(null);
   const [saveError, setSaveError] = useState<string | null>(null);

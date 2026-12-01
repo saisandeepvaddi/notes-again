@@ -195,7 +195,7 @@ export async function consumeDiscussion(
 }
 
 export interface DiscussionBody {
-  provider?: Credentials["provider"];
+  provider?: string;
   model?: string;
   api_key?: string;
   stored?: boolean;

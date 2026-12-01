@@ -150,6 +150,7 @@ pub(super) async fn resolve(
     state: &AppState,
     request: &mut DiscussionRequest,
 ) -> Result<(), ApiError> {
+    config::require_enabled(state).await?;
     if !request.stored {
         return Ok(());
     }

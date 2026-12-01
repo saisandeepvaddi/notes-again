@@ -49,6 +49,7 @@ fn parts(input: &Input) -> Result<(String, String, String), ApiError> {
 }
 
 async fn list(State(state): State<AppState>) -> ApiResult<Json<Vec<Value>>> {
+    super::config::require_enabled(&state).await?;
     let rows: Vec<Row> = sqlx::query_as(
         "SELECT id, title, scope, updated_at FROM ai_threads ORDER BY updated_at DESC, id DESC LIMIT ?",
     )
@@ -63,6 +64,7 @@ async fn list(State(state): State<AppState>) -> ApiResult<Json<Vec<Value>>> {
 }
 
 async fn show(State(state): State<AppState>, P(id): P<i64>) -> ApiResult<Json<Value>> {
+    super::config::require_enabled(&state).await?;
     let row: Option<(i64, String, String, String, String)> =
         sqlx::query_as("SELECT id, title, scope, turns, updated_at FROM ai_threads WHERE id = ?")
             .bind(id)
@@ -78,6 +80,7 @@ async fn show(State(state): State<AppState>, P(id): P<i64>) -> ApiResult<Json<Va
 }
 
 async fn create(State(state): State<AppState>, Body(input): Body<Input>) -> ApiResult<Json<Value>> {
+    super::config::require_enabled(&state).await?;
     let (title, scope, turns) = parts(&input)?;
     let now = Ts::now();
     let id = sqlx::query(
@@ -105,6 +108,7 @@ async fn replace(
     P(id): P<i64>,
     Body(input): Body<Input>,
 ) -> ApiResult<Json<Value>> {
+    super::config::require_enabled(&state).await?;
     let (title, scope, turns) = parts(&input)?;
     let done = sqlx::query(
         "UPDATE ai_threads SET title = ?, scope = ?, turns = ?, updated_at = ? WHERE id = ?",
@@ -123,6 +127,7 @@ async fn replace(
 }
 
 async fn remove(State(state): State<AppState>, P(id): P<i64>) -> ApiResult<Json<Value>> {
+    super::config::require_enabled(&state).await?;
     sqlx::query("DELETE FROM ai_threads WHERE id = ?")
         .bind(id)
         .execute(&state.db)

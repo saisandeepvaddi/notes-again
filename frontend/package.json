@@ -24,7 +24,6 @@
     "@fontsource-variable/geist": "^5.3.0",
     "@fontsource-variable/geist-mono": "^5.3.0",
     "@fontsource-variable/literata": "^5.3.0",
-    "@mdit/plugin-alert": "^2.2.0",
     "@mdit/plugin-footnote": "^1.2.0",
     "@mdit/plugin-katex": "^1.2.0",
     "@mdit/plugin-mark": "^2.2.0",

@@ -87,3 +87,42 @@ describe("normalizeSelection", () => {
     );
   });
 });
+
+describe("source details", () => {
+  const ctx = {
+    mode: "page" as const,
+    url: "https://a.dev/x",
+    title: "A post",
+    capturedAt: "2026-01-01T00:00:00.000Z",
+    article: {
+      ok: true as const,
+      article: {
+        title: "A post",
+        markdown: "Body",
+        author: "Jane",
+        publishedAt: "2026-01-02T00:00:00.000Z",
+        siteName: "Example",
+        media: [],
+      },
+    },
+  };
+
+  it("includes every detail by default", () => {
+    const { content } = buildDraft(ctx, "article");
+    for (const key of ["captured_at", "source_author", "source_published_at", "source_site"])
+      expect(content).toContain(key);
+  });
+
+  it("leaves out the details that are turned off but always keeps the source", () => {
+    const { content } = buildDraft(ctx, "article", {
+      capturedAt: false,
+      author: false,
+      published: false,
+      site: true,
+    });
+    expect(content).toContain('source_url: "https://a.dev/x"');
+    expect(content).toContain("source_site");
+    for (const key of ["captured_at", "source_author", "source_published_at"])
+      expect(content).not.toContain(key);
+  });
+});

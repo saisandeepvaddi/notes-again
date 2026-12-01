@@ -8,6 +8,10 @@ Browser extension (Chrome/Edge/Brave and Firefox, Manifest V3) that saves the cu
 - Readable articles default to **Note only**, without a review schedule. An explicit review choice is kept, even when remembered preferences arrive later.
 - On pages that can't host the dialog (`chrome://`, web stores, PDF viewers) the same form opens in a small popup window.
 
+### Capture options
+
+The options page has a **Saving pages** section (saved automatically, per browser profile) for what the dialog starts with: **Start with** Link only or Readable article (it falls back to Link only when extraction fails or for selections), **Save images with articles**, and which source details go into the frontmatter (captured time, author, publication date, site name; the page address is always kept). Each choice can still be changed for a single clip in the dialog, and edits you make in the dialog are never overwritten when the defaults arrive.
+
 ### Readable articles and source details
 
 Mozilla Readability extracts from a copy of the current page's DOM. DOMPurify removes unsafe HTML, and Turndown converts the result into Markdown, preserving headings, lists, links, simple tables, quotes and code whitespace. Relative links become absolute. Extraction uses no LLM or remote extraction service, and it never changes the original page. You review and edit the Markdown before saving; extraction itself does not save anything.

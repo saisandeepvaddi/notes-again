@@ -165,6 +165,30 @@ test("built extension extracts, edits and saves article text; repeat capture war
   expect(saved[1]?.content).not.toContain("Writing a note should");
 });
 
+test("saved capture defaults start in article mode and drop the source details left out", async ({
+  capture,
+}) => {
+  const { page, worker, saved, open } = capture;
+  await worker.evaluate(async () => {
+    const { settings } = (await chrome.storage.local.get("settings")) as {
+      settings: Record<string, unknown>;
+    };
+    await chrome.storage.local.set({
+      settings: { ...settings, capture: { mode: "article", author: false, capturedAt: false } },
+    });
+  });
+  await open();
+  await expect(page.getByLabel("Capture", { exact: true })).toHaveValue("article");
+  const preview = page.getByLabel("Markdown preview · editable");
+  await expect(preview).toHaveValue(/## A practical example/);
+  await expect(preview).not.toHaveValue(/source_author/);
+  await expect(preview).not.toHaveValue(/captured_at/);
+  await expect(preview).toHaveValue(/source_url/);
+  await page.getByRole("button", { name: "Save note", exact: true }).click();
+  await expect(page.getByText("Saved “Keeping useful ideas”")).toBeVisible();
+  expect(saved[0]?.content).not.toContain("source_author");
+});
+
 test("selection capture remains editable", async ({ capture }) => {
   const { page, open, saved } = capture;
   await open("selection");

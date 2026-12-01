@@ -53,6 +53,7 @@ async function handle(request: BackgroundRequest): Promise<unknown> {
         ...lookups,
         lastProject: settings.lastProject,
         lastNoteOnly: settings.lastNoteOnly,
+        capture: settings.capture,
       } satisfies LookupsResult;
     }
     case "save": {

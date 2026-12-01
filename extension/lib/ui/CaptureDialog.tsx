@@ -1,14 +1,13 @@
 import {
   useCallback,
   useEffect,
-  useMemo,
   useRef,
   useState,
   type FormEvent,
   type KeyboardEvent,
 } from "react";
 import { CaptureError } from "../api/types";
-import { buildDraft } from "../capture/draft";
+import { buildDraft, type SourceDetails } from "../capture/draft";
 import { usedMedia, withoutMedia } from "../capture/media";
 import type { CaptureContext, CaptureMode } from "../capture/types";
 import { callBackground, type LookupsResult, type SaveResult } from "../messaging";
@@ -37,7 +36,9 @@ const asCaptureError = (err: unknown) =>
     : new CaptureError("http", err instanceof Error ? err.message : String(err));
 
 export function CaptureDialog({ ctx, variant, onClose }: CaptureDialogProps) {
-  const initial = useMemo(() => buildDraft(ctx), [ctx]);
+  const [initial, setInitial] = useState(() => buildDraft(ctx));
+  const detailsRef = useRef<SourceDetails | undefined>(undefined);
+  const editedRef = useRef(false);
   const [name, setName] = useState(initial.name);
   const [content, setContent] = useState(initial.content);
   const [mode, setMode] = useState<CaptureMode>(ctx.mode === "selection" ? "selection" : "link");
@@ -70,13 +71,30 @@ export function CaptureDialog({ ctx, variant, onClose }: CaptureDialogProps) {
       if (!projectTouched.current && result.lastProject) {
         setProject([result.lastProject]);
       }
+      setSaveImages(result.capture.saveImages);
+      detailsRef.current = result.capture;
+      if (!editedRef.current) {
+        const target =
+          result.capture.mode === "article" &&
+          ctx.mode === "page" &&
+          ctx.article?.ok &&
+          modeRef.current === "link"
+            ? "article"
+            : modeRef.current;
+        const draft = buildDraft(ctx, target, result.capture);
+        setInitial(draft);
+        setName(draft.name);
+        setContent(draft.content);
+        modeRef.current = target;
+        setMode(target);
+      }
       if (!noteOnlyTouched.current) {
         setNoteOnly(modeRef.current === "article" || result.lastNoteOnly);
       }
     } catch (err) {
       setLookups({ state: "error", error: asCaptureError(err) });
     }
-  }, []);
+  }, [ctx]);
 
   useEffect(() => {
     void loadLookups();
@@ -101,9 +119,10 @@ export function CaptureDialog({ ctx, variant, onClose }: CaptureDialogProps) {
 
   const changeMode = (next: CaptureMode) => {
     drafts.current[mode] = content;
-    const draft = buildDraft(ctx, next);
+    editedRef.current = true;
+    const draft = buildDraft(ctx, next, detailsRef.current);
     setContent(drafts.current[next] ?? draft.content);
-    if (name === buildDraft(ctx, mode).name) setName(draft.name);
+    if (name === buildDraft(ctx, mode, detailsRef.current).name) setName(draft.name);
     modeRef.current = next;
     setMode(next);
     if (next === "article" && !noteOnlyTouched.current) setNoteOnly(true);
@@ -301,7 +320,10 @@ export function CaptureDialog({ ctx, variant, onClose }: CaptureDialogProps) {
                 ref={nameRef}
                 className="nl-input"
                 value={name}
-                onChange={(e) => setName(e.target.value)}
+                onChange={(e) => {
+                  editedRef.current = true;
+                  setName(e.target.value);
+                }}
                 disabled={saving}
               />
             </div>
@@ -330,7 +352,10 @@ export function CaptureDialog({ ctx, variant, onClose }: CaptureDialogProps) {
                 className="nl-input nl-textarea"
                 rows={mode === "link" ? 6 : 12}
                 value={content}
-                onChange={(e) => setContent(e.target.value)}
+                onChange={(e) => {
+                  editedRef.current = true;
+                  setContent(e.target.value);
+                }}
                 disabled={saving}
               />
             </div>

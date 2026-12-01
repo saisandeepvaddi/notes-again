@@ -1,4 +1,4 @@
-.PHONY: help run serve install install-server install-frontend install-extension install-mobile install-desktop \
+.PHONY: check-clients check-extension help run serve install install-server install-frontend install-extension install-mobile install-desktop \
 	dev-server dev-frontend dev-extension dev-extension-firefox dev-mobile dev-desktop \
 	build build-server build-frontend build-desktop build-extension build-extension-chrome build-extension-firefox zip-extension docker-build update \
 	check check-server check-frontend check-extension check-mobile \
@@ -125,6 +125,13 @@ update:
 	docker compose up -d --build
 
 check: check-server check-frontend check-extension check-mobile
+
+check-clients:
+	cd extension && pnpm typecheck && pnpm test && pnpm build && pnpm build:firefox
+	cd mobile && pnpm typecheck && pnpm lint && pnpm check:ios-export
+
+check-extension:
+	cd extension && pnpm typecheck && pnpm test && pnpm build && pnpm build:firefox
 
 check-server:
 	cd server && cargo fmt --check && cargo clippy --all-targets -- -D warnings

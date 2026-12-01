@@ -14,6 +14,14 @@ vi.mock("wxt/browser", () => ({ browser: {
     },
   } }));
 vi.mock("../lib/settings", () => ({
+  DEFAULT_CAPTURE: {
+    mode: "link",
+    saveImages: true,
+    capturedAt: true,
+    author: true,
+    published: true,
+    site: true,
+  },
   DEFAULT_SETTINGS: { serverUrl: "http://localhost:8000" },
   DESKTOP_APP_URL: "http://127.0.0.1:47821",
   loadSettings: mocks.load,

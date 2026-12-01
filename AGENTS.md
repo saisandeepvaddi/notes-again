@@ -10,6 +10,11 @@ Personal, self-hosted spaced-repetition app: freeform markdown notes organized i
 - Brand icons: `assets/` holds the source artwork. `node scripts/build-icons.mjs` (uses the frontend's Playwright Chromium) renders every platform variant into `frontend/public/`, `extension/public/icon/` and `mobile/assets/images/`; edit the sources and rerun rather than editing the generated files.
 - `README.md` is the public overview; `install.sh` is the guided Docker installer (POSIX sh, test changes under `dash`).
 
+## Keeping the clients in step
+
+- The extension is the priority client and is cheap to build: whenever a change touches what it depends on, run `make check-extension` (typecheck, unit tests, Chrome and Firefox builds; add `pnpm test:browser` in `extension/` when capture, options or the note-create API changed) in the same change, and update `extension/README.md`. That covers the note-create, project, tag and attachment endpoints and capture-token scopes, the frontmatter format, anything in `extension/lib/capture`, and server auth.
+- Mobile follows on a slower cadence, but it must never break: run `make check-clients` after touching anything under `frontend/src` that mobile imports through `@web/*` (renderer in `frontend/src/markdown/`, `markdownExcerpt`, schemas in `discussion/core.ts`, review status and difficulty modules). Mobile declares its own copy of every markdown dependency, so a new dependency in the shared renderer must also be added in `mobile/package.json`. Record features mobile does not have yet in the parity list in [docs/plans/cross-platform.md](docs/plans/cross-platform.md).
+
 ## Layout
 
 - `server/`: Rust (axum + sqlx on SQLite), one crate built as both a library and the `notes-again-server` binary. One module per domain (`notes`, `groups` for tags/projects/settings, `imports`, `search`, `sync`, `auth`, `system`, `backups`), mounted under `/api` behind `auth::require_user` in `app.rs`. The binary is the server (`serve`) and the maintenance CLI.

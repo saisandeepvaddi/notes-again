@@ -111,6 +111,15 @@ Done when every row above is ✓ and the Maestro suite passes. Left: list sort a
 - Accessibility pass on mobile (screen reader labels, dynamic type).
 - Native production-bundle verification: the Expo DOM `__common-*.js` export failure is mitigated by disabling bundle splitting in `mobile/metro.config.js`. Expo CLI 57.0.33 hashes DOM artifact filenames without updating dependency references. `pnpm check:ios-export` reproduces the full export and checks both DOM pages' resource references. Track writing-safety implementation and outstanding native interaction checks in [knowledge-workflow.md](knowledge-workflow.md).
 
+## Parity debt (mobile)
+
+Web and desktop features that mobile does not have yet. Mobile follows on a slower cadence; add a line here when a feature lands only on web and desktop, and remove it when mobile catches up.
+
+- AI settings stored on the server and saved library chats (mobile keeps its own provider settings and has no chat history); the note screen still says "Discuss" instead of "AI".
+- Per-note display options, reading layout presets and zen mode.
+- Callout, wikilink and sub/superscript styling in the shared renderer's mobile stylesheet (the markup renders; the styles live in `frontend/src/styles.css`).
+- The extension's capture defaults live in the extension only and need nothing from mobile.
+
 ## Order and dependencies
 
 Phase 0 first. Phases 1, 2 and 4 are independent and can run in parallel. Phase 3 needs nothing else, but its phone pairing is only useful with Phase 4's screens. Phase 5 needs Phases 3 and 4. Phase 6 last.

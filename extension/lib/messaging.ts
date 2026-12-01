@@ -1,4 +1,5 @@
 import { browser } from "wxt/browser";
+import type { CaptureDefaults } from "./settings";
 import { deserializeError, type Lookups, type NoteDraft, type SerializedError } from "./api/types";
 
 export type BackgroundRequest =
@@ -10,6 +11,7 @@ export type BackgroundRequest =
 export interface LookupsResult extends Lookups {
   lastProject: string;
   lastNoteOnly: boolean;
+  capture: CaptureDefaults;
 }
 
 export interface SaveResult {

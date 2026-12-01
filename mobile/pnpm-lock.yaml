@@ -32,9 +32,6 @@ importers:
       '@lexical/link':
         specifier: 0.48.0
         version: 0.48.0(typescript@6.0.3)
-      '@mdit/plugin-alert':
-        specifier: ^2.2.0
-        version: 2.2.0
       '@mdit/plugin-footnote':
         specifier: ^1.2.0
         version: 1.2.0
@@ -44,6 +41,12 @@ importers:
       '@mdit/plugin-mark':
         specifier: ^2.2.0
         version: 2.2.0
+      '@mdit/plugin-sub':
+        specifier: ^1.2.1
+        version: 1.2.1
+      '@mdit/plugin-sup':
+        specifier: ^1.2.1
+        version: 1.2.1
       '@mdit/plugin-tasklist':
         specifier: ^1.3.0
         version: 1.3.0
@@ -1233,15 +1236,6 @@ packages:
       markdown-it:
         optional: true
 
-  '@mdit/plugin-alert@2.2.0':
-    resolution: {integrity: sha512-EHZy2aSJ5MUUhARQyidDRDHFXzvuQGWWY0IeT2Fibp01XqXgs/4jqXXbog69zGBT99hnRONFVzpXY6KiHVuhdA==}
-    engines: {node: '>=22'}
-    peerDependencies:
-      markdown-it: ^15.0.3
-    peerDependenciesMeta:
-      markdown-it:
-        optional: true
-
   '@mdit/plugin-footnote@1.2.0':
     resolution: {integrity: sha512-Oo2dCzknoVhH6RjDWPjmsYGggxcY9DB9zo6Ug5fuPCW+Ia0niPJ1L4sXHK3du6WACckj7xhkb2bRtUuRwvMiHA==}
     engines: {node: '>=22'}
@@ -1271,6 +1265,24 @@ packages:
 
   '@mdit/plugin-mark@2.2.0':
     resolution: {integrity: sha512-c9W5B7I1B+2GbZ54D0s92Zd+WpLA3j1o9J2cmQgFXit56zlCtafsoBiX+vouF+UgBMP2xI7g7uh9KwK3HT5hOg==}
+    engines: {node: '>=22'}
+    peerDependencies:
+      markdown-it: ^15.0.3
+    peerDependenciesMeta:
+      markdown-it:
+        optional: true
+
+  '@mdit/plugin-sub@1.2.1':
+    resolution: {integrity: sha512-/wi6XcPdn0ieMWj+1CB1y1FWrCvhnc+GbsNcub39lxKElmAM55c9jgKGsenPfJEP8zbEiKXCIsxtSKqkraYY7w==}
+    engines: {node: '>=22'}
+    peerDependencies:
+      markdown-it: ^15.0.3
+    peerDependenciesMeta:
+      markdown-it:
+        optional: true
+
+  '@mdit/plugin-sup@1.2.1':
+    resolution: {integrity: sha512-U0Uzu8XJYqFITYZpN6nwP8zBDzB2MoF3k37WbCgDn7BO/J8bPLGgyWAb6sw127klGjXlrMr6hbeAuhQQ7cYFhw==}
     engines: {node: '>=22'}
     peerDependencies:
       markdown-it: ^15.0.3
@@ -6493,10 +6505,6 @@ snapshots:
 
   '@mdit/helper@1.2.1': {}
 
-  '@mdit/plugin-alert@2.2.0':
-    dependencies:
-      '@mdit/helper': 1.2.1
-
   '@mdit/plugin-footnote@1.2.0':
     dependencies:
       '@mdit/helper': 1.2.1
@@ -6512,6 +6520,16 @@ snapshots:
       katex: 0.19.1
 
   '@mdit/plugin-mark@2.2.0':
+    dependencies:
+      '@mdit/helper': 1.2.1
+      '@mdit/plugin-inline-rule': 2.2.5
+
+  '@mdit/plugin-sub@1.2.1':
+    dependencies:
+      '@mdit/helper': 1.2.1
+      '@mdit/plugin-inline-rule': 2.2.5
+
+  '@mdit/plugin-sup@1.2.1':
     dependencies:
       '@mdit/helper': 1.2.1
       '@mdit/plugin-inline-rule': 2.2.5

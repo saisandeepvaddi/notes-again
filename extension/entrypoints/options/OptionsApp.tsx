@@ -2,7 +2,14 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { browser } from "wxt/browser";
 import { createCaptureApi } from "../../lib/api";
 import { buildConnectLink, parseConnectLink } from "../../lib/connectLink";
-import { DEFAULT_SETTINGS, DESKTOP_APP_URL, loadSettings, saveSettings } from "../../lib/settings";
+import {
+  DEFAULT_CAPTURE,
+  DEFAULT_SETTINGS,
+  DESKTOP_APP_URL,
+  loadSettings,
+  saveSettings,
+  type CaptureDefaults,
+} from "../../lib/settings";
 import { hostPermissionPattern, normalizeBaseUrl } from "../../lib/url";
 
 interface Status {
@@ -22,6 +29,81 @@ function isLocalHost(input: string): boolean {
 }
 
 const messageOf = (err: unknown) => (err instanceof Error ? err.message : String(err));
+
+const DETAIL_FIELDS: { key: "capturedAt" | "author" | "published" | "site"; label: string }[] = [
+  { key: "capturedAt", label: "When it was captured" },
+  { key: "author", label: "Author" },
+  { key: "published", label: "Publication date" },
+  { key: "site", label: "Site name" },
+];
+
+function CaptureOptions() {
+  const [capture, setCapture] = useState<CaptureDefaults>(DEFAULT_CAPTURE);
+  const [loaded, setLoaded] = useState(false);
+  useEffect(() => {
+    void loadSettings().then((settings) => {
+      setCapture(settings.capture ?? DEFAULT_CAPTURE);
+      setLoaded(true);
+    });
+  }, []);
+  const change = (patch: Partial<CaptureDefaults>) => {
+    const next = { ...capture, ...patch };
+    setCapture(next);
+    void saveSettings({ capture: next });
+  };
+  return (
+    <section>
+      <h2>Saving pages</h2>
+      <p className="nl-help">
+        What the Save page dialog starts with. You can still change each of these for a single
+        clip. Changes save automatically.
+      </p>
+      <div className="nl-field">
+        <label className="nl-label" htmlFor="capture-mode">
+          Start with
+        </label>
+        <select
+          id="capture-mode"
+          className="nl-input"
+          disabled={!loaded}
+          value={capture.mode}
+          onChange={(e) => change({ mode: e.target.value as CaptureDefaults["mode"] })}
+        >
+          <option value="link">Link only</option>
+          <option value="article">Readable article (falls back to Link only)</option>
+        </select>
+      </div>
+      <label className="nl-check">
+        <input
+          type="checkbox"
+          disabled={!loaded}
+          checked={capture.saveImages}
+          onChange={(e) => change({ saveImages: e.target.checked })}
+        />
+        <span>
+          <span className="nl-check-title">Save images with articles</span>
+          <span className="nl-check-hint">
+            Download the article’s images and diagrams as attachments. Needs the permission below.
+          </span>
+        </span>
+      </label>
+      <p className="nl-help" style={{ marginTop: 12 }}>
+        Source details written at the top of each note. The page address is always kept.
+      </p>
+      {DETAIL_FIELDS.map((field) => (
+        <label key={field.key} className="nl-check">
+          <input
+            type="checkbox"
+            disabled={!loaded}
+            checked={capture[field.key]}
+            onChange={(e) => change({ [field.key]: e.target.checked })}
+          />
+          <span className="nl-check-title">{field.label}</span>
+        </label>
+      ))}
+    </section>
+  );
+}
 
 const IMAGE_ORIGINS = ["https://*/*", "http://*/*"];
 
@@ -361,6 +443,7 @@ export function OptionsApp() {
         </form>
       </section>
 
+      <CaptureOptions />
       <ImageDownloads />
 
       <section>

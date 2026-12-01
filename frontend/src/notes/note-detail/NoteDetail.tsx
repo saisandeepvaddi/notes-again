@@ -10,6 +10,8 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { usePageCommands, type PaletteCommand } from "@/command-palette/PaletteContext";
+import { setZen } from "@/lib/zenMode";
+import { ZenExit } from "../ZenExit";
 import { forgetRecentNote, rememberRecentNote } from "@/command-palette/recentNotes";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -22,6 +24,7 @@ import { cn } from "@/lib/utils";
 import { Link, useBlocker, useNavigate } from "@tanstack/react-router";
 import {
   ArrowLeftIcon,
+  ArrowsInSimpleIcon,
   CheckCircleIcon,
   ClockIcon,
   DotsThreeIcon,
@@ -232,6 +235,13 @@ export function NoteDetail({ note }: NoteDetailProps) {
             () => toast.add({ type: "error", description: "Couldn't copy the link" }),
           );
         },
+      },
+      {
+        id: "zen-mode",
+        label: "Zen mode (distraction-free reading)",
+        icon: ArrowsInSimpleIcon,
+        keywords: "focus fullscreen distraction free reading",
+        run: () => setZen(true),
       },
       {
         id: "trash-note",
@@ -468,7 +478,7 @@ export function NoteDetail({ note }: NoteDetailProps) {
         >
           {noteTitleText(name).trim() || "Untitled"}
         </button>
-        <div className="flex items-center justify-end gap-1">
+        <div data-zen-hide className="flex items-center justify-end gap-1">
           <input
             ref={fileInput}
             type="file"
@@ -491,6 +501,9 @@ export function NoteDetail({ note }: NoteDetailProps) {
           </Button>
           <Button size="sm" variant="outline" onClick={() => setLinkOpen(true)}>
             Link note
+          </Button>
+          <Button size="sm" variant="outline" onClick={() => setZen(true)} title="Zen mode">
+            Zen
           </Button>
           <Button
             size="sm"
@@ -634,7 +647,7 @@ export function NoteDetail({ note }: NoteDetailProps) {
             )}
           </div>
 
-          <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5">
+          <div data-zen-hide className="flex flex-wrap items-center gap-x-2 gap-y-1.5">
             <DifficultySelector noteId={note.id} difficulty={difficulty} />
             <Separator orientation="vertical" className="mx-0.5 h-3.5 data-vertical:self-center" />
             <ProjectPicker
@@ -750,13 +763,16 @@ export function NoteDetail({ note }: NoteDetailProps) {
         <Backlinks noteId={noteId} />
       </div>
 
-      <NoteFooter
-        note={note}
-        status={status}
-        onStatusChange={changeStatus}
-        statusDisabled={isChangingStatus}
-        wordCount={wordCount}
-      />
+      <div data-zen-hide>
+        <NoteFooter
+          note={note}
+          status={status}
+          onStatusChange={changeStatus}
+          statusDisabled={isChangingStatus}
+          wordCount={wordCount}
+        />
+      </div>
+      <ZenExit />
     </div>
   );
 }

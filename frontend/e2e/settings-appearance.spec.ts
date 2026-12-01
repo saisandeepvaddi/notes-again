@@ -38,6 +38,39 @@ test.describe("appearance settings", () => {
     await expect(page.locator("html")).toHaveAttribute("data-note-border", "off");
   });
 
+  test("reading layout presets and fine controls apply and persist", async ({ page }) => {
+    await page.goto("/settings?section=appearance");
+    const html = page.locator("html");
+    await expect(html).toHaveAttribute("data-text-size", "medium");
+    await expect(page.getByRole("radio", { name: /^Comfortable A medium/ })).toHaveAttribute(
+      "aria-checked",
+      "true",
+    );
+
+    await page.getByRole("radio", { name: /^Large print/ }).click();
+    await expect(html).toHaveAttribute("data-text-size", "xlarge");
+    await expect(html).toHaveAttribute("data-line", "relaxed");
+    await expect(html).toHaveAttribute("data-gap", "airy");
+
+    await page
+      .getByRole("radiogroup", { name: /^Line length/ })
+      .getByRole("radio", { name: "Wide" })
+      .click();
+    await expect(html).toHaveAttribute("data-measure", "wide");
+    await expect(page.getByRole("radio", { name: /^Large print/ })).toHaveAttribute(
+      "aria-checked",
+      "false",
+    );
+
+    await page.reload();
+    await expect(html).toHaveAttribute("data-measure", "wide");
+    await expect(html).toHaveAttribute("data-text-size", "xlarge");
+
+    await page.getByRole("radio", { name: /^Comfortable A medium/ }).click();
+    await expect(html).toHaveAttribute("data-text-size", "medium");
+    await expect(html).toHaveAttribute("data-measure", "comfortable");
+  });
+
   test("sections are reachable from the settings tabs", async ({ page }) => {
     await page.goto("/settings");
     await page.getByRole("tab", { name: "API tokens" }).click();

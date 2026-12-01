@@ -308,7 +308,8 @@
   }
 
   & li:has(> input[type="checkbox"]),
-  & li:has(> p > input[type="checkbox"]) {
+  & li:has(> p > input[type="checkbox"]),
+  & li.task-list-item {
     list-style: none;
     margin-left: -1.25rem;
   }
@@ -434,8 +435,8 @@
 }
 
 .markdown-content.markdown-paper {
-  font-size: 1rem;
-  line-height: 1.7;
+  font-size: var(--note-size);
+  line-height: var(--note-leading);
 
   & h1 {
     @apply mt-9 mb-3 text-[1.75rem] leading-tight;
@@ -462,7 +463,7 @@
   }
 
   & p {
-    margin-bottom: 0.85em;
+    margin-bottom: var(--note-gap);
   }
 
   & ul,
@@ -506,9 +507,52 @@
   min-height: 50dvh;
 }
 
+:root {
+  --note-measure: 44rem;
+  --note-size: 1rem;
+  --note-leading: 1.7;
+  --note-gap: 0.85em;
+}
+
+:root[data-measure="narrow"] {
+  --note-measure: 36rem;
+}
+
+:root[data-measure="wide"] {
+  --note-measure: 62rem;
+}
+
+:root[data-text-size="small"] {
+  --note-size: 0.9375rem;
+}
+
+:root[data-text-size="large"] {
+  --note-size: 1.125rem;
+}
+
+:root[data-text-size="xlarge"] {
+  --note-size: 1.3125rem;
+}
+
+:root[data-line="compact"] {
+  --note-leading: 1.5;
+}
+
+:root[data-line="relaxed"] {
+  --note-leading: 1.95;
+}
+
+:root[data-gap="tight"] {
+  --note-gap: 0.5em;
+}
+
+:root[data-gap="airy"] {
+  --note-gap: 1.3em;
+}
+
 .note-column {
   width: 100%;
-  max-width: 44rem;
+  max-width: var(--note-measure);
   margin-inline: auto;
 }
 
@@ -521,7 +565,7 @@
 }
 
 .note-bar {
-  grid-template-columns: 1fr minmax(0, 44rem) 1fr;
+  grid-template-columns: 1fr minmax(0, var(--note-measure)) 1fr;
 }
 
 :root:is([data-note-align="left"], [data-note-align="full"]) .note-bar {
@@ -862,5 +906,32 @@ html:has(.note-page) {
 
   & .mermaid-error-note {
     @apply text-xs text-destructive;
+  }
+}
+
+
+:root[data-zen="on"] {
+  [data-slot="sidebar"],
+  [data-slot="sidebar-gap"],
+  [data-slot="sidebar-container"],
+  [data-slot="sidebar-rail"],
+  [data-zen-hide] {
+    display: none !important;
+  }
+
+  .note-bar {
+    border-color: transparent !important;
+  }
+
+  .note-page {
+    @apply bg-background;
+  }
+
+  .note-column {
+    --note-measure: 40rem;
+  }
+
+  .markdown-paper {
+    --note-leading: 1.85;
   }
 }

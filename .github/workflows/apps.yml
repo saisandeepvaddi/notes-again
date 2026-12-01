@@ -15,10 +15,13 @@ jobs:
       matrix:
         include:
           - app: frontend
+            also: mobile
             run: pnpm typecheck && pnpm lint && pnpm test
           - app: extension
+            also: ""
             run: pnpm typecheck && pnpm test
           - app: mobile
+            also: frontend
             run: pnpm typecheck && pnpm lint
     runs-on: ubuntu-latest
     defaults:
@@ -35,4 +38,8 @@ jobs:
           cache: pnpm
           cache-dependency-path: ${{ matrix.app }}/pnpm-lock.yaml
       - run: pnpm install --frozen-lockfile
+      - name: Install the app this one imports from
+        if: matrix.also != ''
+        working-directory: ${{ matrix.also }}
+        run: pnpm install --frozen-lockfile
       - run: ${{ matrix.run }}

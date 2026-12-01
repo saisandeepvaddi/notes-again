@@ -33,7 +33,7 @@ const SECTIONS: Record<
   appearance: { label: "Appearance", icon: PaintBrushIcon, content: <AppearanceSettings /> },
   notes: { label: "Notes", icon: NotePencilIcon, content: <NotesSettings /> },
   review: { label: "Review", icon: RepeatIcon, content: <SettingsForm /> },
-  discuss: { label: "Discuss", icon: ChatCircleTextIcon, content: <DiscussionSettings /> },
+  discuss: { label: "AI", icon: ChatCircleTextIcon, content: <DiscussionSettings /> },
   "sign-in": { label: "Sign-in", icon: SignInIcon, content: <SignInSettings /> },
   sync: { label: "Sync", icon: CloudCheckIcon, content: <SyncSettings /> },
   devices: {

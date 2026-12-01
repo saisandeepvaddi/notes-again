@@ -42,9 +42,9 @@ async function mockDiscuss(
 
 async function openDiscuss(page: Page, noteId: number) {
   await page.goto(`/notes/${noteId}`);
-  await page.getByRole("button", { name: "Discuss", exact: true }).click();
+  await page.getByRole("button", { name: "AI", exact: true }).click();
   const sheet = page.getByRole("dialog");
-  await expect(sheet.getByText("Discuss this note")).toBeVisible();
+  await expect(sheet.getByText("Ask AI", { exact: true })).toBeVisible();
   return sheet;
 }
 
@@ -54,8 +54,8 @@ async function configure(sheet: ReturnType<Page["getByRole"]>) {
     data: { provider: "openai", model: "gpt-4.1-mini", api_key: KEY },
   });
   await page.reload();
-  await page.getByRole("button", { name: "Discuss", exact: true }).click();
-  await expect(sheet.getByText("Discuss this note")).toBeVisible();
+  await page.getByRole("button", { name: "AI", exact: true }).click();
+  await expect(sheet.getByText("Ask AI", { exact: true })).toBeVisible();
 }
 
 test.describe("discuss a note", () => {
@@ -80,14 +80,14 @@ test.describe("discuss a note", () => {
     await configure(sheet);
     await sheet.getByRole("button", { name: "Explain" }).click();
     await expect(sheet.getByLabel("Your question")).toHaveValue(/Explain the key ideas/);
-    await sheet.getByRole("button", { name: "Send to provider" }).click();
+    await sheet.getByRole("button", { name: "Send", exact: true }).click();
 
     await expect(sheet.locator("strong", { hasText: "mitochondria" })).toBeVisible();
-    await expect(sheet.getByText("12 input · 5 output tokens")).toBeVisible();
+    await expect(sheet.getByText("12 in · 5 out")).toBeVisible();
     await expect(sheet.locator("img")).toHaveCount(0);
-    await sheet.getByText(/Context sent/).click();
+    await sheet.getByText("What was sent").click();
     await expect(sheet.locator("pre", { hasText: "Mitochondria make ATP." })).toBeVisible();
-    await expect(sheet.getByRole("link", { name: /Source \[1\]/ })).toBeVisible();
+    await expect(sheet.getByRole("link", { name: /\[1\]/ })).toBeVisible();
 
     expect(requests).toHaveLength(1);
     expect(requests[0]).toMatchObject({ stored: true, history: [] });
@@ -129,15 +129,15 @@ test.describe("discuss a note", () => {
     const sheet = await openDiscuss(page, note.id);
     await configure(sheet);
     await sheet.getByLabel("Your question").fill("What is this?");
-    await sheet.getByRole("button", { name: "Send to provider" }).click();
+    await sheet.getByRole("button", { name: "Send", exact: true }).click();
     await expect(sheet.getByText("Half an answer")).toBeVisible();
-    await expect(sheet.getByText("Interrupted · partial answer")).toBeVisible();
+    await expect(sheet.locator("[data-slot=message-footer]").getByText(/interrupted/)).toBeVisible();
     await expect(sheet.getByText("The provider interrupted this response.")).toBeVisible();
     await page.waitForTimeout(500);
     expect(requests).toHaveLength(1);
 
     await sheet.getByLabel("Your question").fill("Try again");
-    await sheet.getByRole("button", { name: "Send to provider" }).click();
+    await sheet.getByRole("button", { name: "Send", exact: true }).click();
     await expect(sheet.getByText("Whole answer")).toBeVisible();
     expect(requests).toHaveLength(2);
     expect(requests[1].history).toEqual([]);
@@ -152,10 +152,10 @@ test.describe("discuss a note", () => {
     const sheet = await openDiscuss(page, note.id);
     await configure(sheet);
     await sheet.getByLabel("Your question").fill("Hi");
-    await sheet.getByRole("button", { name: "Send to provider" }).click();
+    await sheet.getByRole("button", { name: "Send", exact: true }).click();
     await expect(sheet.getByText("The provider rejected the API key.")).toBeVisible();
     await sheet.getByLabel("Your question").fill("Hi again");
-    await expect(sheet.getByRole("button", { name: "Send to provider" })).toBeEnabled();
+    await expect(sheet.getByRole("button", { name: "Send", exact: true })).toBeEnabled();
   });
 
   test("stop ends the response without retrying", async ({ page, request }) => {
@@ -167,10 +167,10 @@ test.describe("discuss a note", () => {
     const sheet = await openDiscuss(page, note.id);
     await configure(sheet);
     await sheet.getByLabel("Your question").fill("Slow one");
-    await sheet.getByRole("button", { name: "Send to provider" }).click();
-    await sheet.getByRole("button", { name: "Stop response" }).click();
-    await expect(sheet.getByRole("button", { name: "Send to provider" })).toBeVisible();
-    await expect(sheet.getByText("Stopped · partial answer")).toBeVisible();
+    await sheet.getByRole("button", { name: "Send", exact: true }).click();
+    await sheet.getByRole("button", { name: "Stop", exact: true }).click();
+    await expect(sheet.getByRole("button", { name: "Send", exact: true })).toBeVisible();
+    await expect(sheet.getByText(/stopped/)).toBeVisible();
     await expect(sheet.getByText("late")).toHaveCount(0);
     expect(requests).toHaveLength(1);
   });
@@ -190,7 +190,7 @@ test.describe("discuss a note", () => {
     const sheet = await openDiscuss(page, note.id);
     await configure(sheet);
     await sheet.getByLabel("Your question").fill("Save me");
-    await sheet.getByRole("button", { name: "Send to provider" }).click();
+    await sheet.getByRole("button", { name: "Send", exact: true }).click();
     await expect(sheet.getByText("Saved answer text")).toBeVisible();
 
     const countBefore = (

@@ -45,11 +45,11 @@ test.describe("library chat", () => {
     });
     await page.goto("/chat");
     await page.getByLabel("Your question").fill("Where does ATP come from?");
-    await page.getByRole("button", { name: "Send to provider" }).click();
+    await page.getByRole("button", { name: "Send", exact: true }).click();
 
     await expect(page.getByRole("link", { name: "[1]", exact: true }).first()).toBeVisible();
     await expect(page.getByText("[3] did not match any passage that was sent")).toBeVisible();
-    await expect(page.getByText("Passages sent · 1")).toBeVisible();
+    await page.getByText("What was sent").click();
     await expect(page.getByText("Mitochondria make ATP.").first()).toBeVisible();
     expect(bodies[0]).toMatchObject({
       scope: { kind: "library" },
@@ -68,7 +68,7 @@ test.describe("library chat", () => {
     await page.goto("/chat");
     await page.getByLabel("Ask about").selectOption("project");
     await page.getByLabel("Your question").fill("Anything?");
-    await expect(page.getByRole("button", { name: "Send to provider" })).toBeDisabled();
+    await expect(page.getByRole("button", { name: "Send", exact: true })).toBeDisabled();
   });
 
   test("conversations are kept and can be reopened or deleted", async ({ page }) => {
@@ -89,14 +89,14 @@ test.describe("library chat", () => {
     const question = uniqueName("Remember me");
     await page.goto("/chat");
     await page.getByLabel("Your question").fill(question);
-    await page.getByRole("button", { name: "Send to provider" }).click();
+    await page.getByRole("button", { name: "Send", exact: true }).click();
     await expect(page.getByText("Kept answer.")).toBeVisible();
 
     await page.reload();
-    await page.getByText(/Earlier chats/).click();
+    await page.getByRole("button", { name: /History/ }).click();
     await page.getByRole("button", { name: question, exact: true }).click();
     await expect(page.getByText("Kept answer.")).toBeVisible();
-    await expect(page.getByRole("heading", { name: question })).toBeVisible();
+    await expect(page.locator("[data-slot=bubble-content]", { hasText: question })).toBeVisible();
 
     await page.getByRole("button", { name: `Delete chat: ${question}` }).click();
     await expect(page.getByRole("button", { name: question, exact: true })).toHaveCount(0);

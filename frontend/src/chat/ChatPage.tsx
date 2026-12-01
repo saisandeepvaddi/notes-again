@@ -1,12 +1,11 @@
-import { Link } from "@tanstack/react-router";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { ClockCounterClockwiseIcon, GearIcon, PlusIcon, TrashIcon } from "@phosphor-icons/react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { Field, FieldLabel } from "@/components/ui/field";
-import { Textarea } from "@/components/ui/textarea";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { toast } from "@/components/ui/toast";
-import { answerHtml } from "@/discussion/answerHtml";
-import { chatAnswerAsNote, checkCitations } from "@/discussion/citations";
+import { chatAnswerAsNote } from "@/discussion/citations";
+import { ChatComposer, ChatThread } from "@/discussion/ChatView";
 import type { ChatScope, DiscussionBody, Turn } from "@/discussion/core";
 import { DiscussionSettings } from "@/discussion/DiscussionSettings";
 import { useDiscussion } from "@/discussion/useDiscussion";
@@ -18,28 +17,6 @@ import { useCreateNewNote } from "@/notes/new-note-form/useCreateNewNote";
 import { getHeaders, getURL } from "@/utils/fetchers";
 
 type ScopeChoice = "library" | "project" | "tag";
-
-function Answer({ turn }: { turn: Turn }) {
-  const check = useMemo(
-    () => checkCitations(turn.answer, turn.sources ?? []),
-    [turn.answer, turn.sources],
-  );
-  return (
-    <>
-      <div
-        className="markdown-content min-w-0 text-sm wrap-break-word"
-        dangerouslySetInnerHTML={{ __html: answerHtml(check.text) }}
-      />
-      {turn.status !== "streaming" && check.unverified.length > 0 && (
-        <p role="status" className="text-xs text-destructive">
-          {check.unverified.map((n) => `[${n}]`).join(", ")} did not match any passage that was
-          sent, so treat {check.unverified.length === 1 ? "that citation" : "those citations"} as
-          unverified.
-        </p>
-      )}
-    </>
-  );
-}
 
 export function ChatPage() {
   const ai = useAiConfig();
@@ -128,19 +105,16 @@ export function ChatPage() {
     }
   };
 
+  const selectClass =
+    "h-7 rounded-md border border-input bg-input/20 px-2 text-xs dark:bg-input/30";
+  const configured = !!ai.data?.configured;
   return (
-    <div className="mx-auto flex max-w-3xl flex-col gap-5 px-4 py-6">
-      <p className="text-xs text-muted-foreground">
-        Your question and a few relevant passages (up to about 9,000 characters, never the whole
-        library) go to {providerLabel(ai.data)} via your Notes Again backend, using your own key.
-        Trashed notes are excluded. Charges and data policies apply. Nothing in your notes changes
-        unless you save an answer; chats are kept on this device.
-      </p>
-      <div className="flex flex-wrap items-center gap-2">
-        <label className="flex items-center gap-2 text-sm">
+    <div className="flex h-[calc(100svh-8.5rem)] min-h-96 flex-col rounded-lg border">
+      <div className="flex shrink-0 flex-wrap items-center gap-2 border-b px-3 py-2">
+        <label className="flex items-center gap-1.5 text-xs text-muted-foreground">
           Ask about
           <select
-            className="h-8 rounded-md border bg-background px-2 text-sm"
+            className={selectClass}
             value={choice}
             disabled={chat.running}
             onChange={(event) => {
@@ -156,7 +130,7 @@ export function ChatPage() {
         {choice !== "library" && (
           <select
             aria-label={choice === "project" ? "Project" : "Tag"}
-            className="h-8 rounded-md border bg-background px-2 text-sm"
+            className={selectClass}
             value={groupId ?? ""}
             disabled={chat.running}
             onChange={(event) => setGroupId(event.target.value ? Number(event.target.value) : null)}
@@ -169,173 +143,102 @@ export function ChatPage() {
             ))}
           </select>
         )}
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={() => setSettingsOpen((value) => !value)}
-          disabled={chat.running}
-        >
-          {settingsOpen ? "Hide settings" : "Discuss settings"}
-        </Button>
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={startNew}
-          disabled={chat.running || !chat.turns.length}
-        >
-          New chat
-        </Button>
-      </div>
-      {(settingsOpen || !ai.data?.configured) && <DiscussionSettings />}
-      {(threads.data?.length ?? 0) > 0 && (
-        <details className="text-sm">
-          <summary className="cursor-pointer text-muted-foreground">
-            Earlier chats · {threads.data?.length}
-          </summary>
-          <ul className="mt-2 flex flex-col gap-1">
-            {threads.data?.map((thread) => (
-              <li key={thread.id} className="flex items-center gap-2">
-                <button
-                  type="button"
-                  disabled={chat.running}
-                  onClick={() => void openThread(thread.id)}
-                  aria-current={thread.id === threadId}
-                  className="min-w-0 flex-1 truncate rounded px-2 py-1 text-left hover:bg-muted aria-[current=true]:bg-muted"
-                >
-                  {thread.title}
-                </button>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  disabled={chat.running}
-                  aria-label={`Delete chat: ${thread.title}`}
-                  onClick={() => {
-                    if (thread.id === threadId) startNew();
-                    deleteThread.mutate(thread.id);
-                  }}
-                >
-                  Delete
+        <div className="ml-auto flex items-center gap-1">
+          <Popover>
+            <PopoverTrigger
+              render={
+                <Button variant="ghost" size="xs" disabled={chat.running}>
+                  <ClockCounterClockwiseIcon /> History
+                  {(threads.data?.length ?? 0) > 0 ? ` · ${threads.data?.length}` : ""}
                 </Button>
-              </li>
-            ))}
-          </ul>
-        </details>
-      )}
-      {chat.turns.length === 0 && (
-        <p className="text-sm text-muted-foreground">
-          Ask about what you have written. Answers cite the passages they used; check them against
-          the notes.
-        </p>
-      )}
-      <div className="flex flex-col gap-6" aria-label="Chat transcript">
-        {chat.turns.map((turn) => (
-          <article key={turn.id} className="flex min-w-0 flex-col gap-3 border-b pb-5">
-            <h3 className="text-sm font-medium whitespace-pre-wrap wrap-break-word">
-              {turn.question}
-            </h3>
-            {turn.answer ? (
-              <Answer turn={turn} />
-            ) : (
-              <p role="status" className="text-xs text-muted-foreground">
-                {turn.status === "streaming"
-                  ? "Waiting for the provider…"
-                  : "No answer text received."}
-              </p>
-            )}
-            <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-              <span>
-                {turn.provider} · {turn.model}
-              </span>
-              {turn.status === "streaming" && <span role="status">Responding…</span>}
-              {turn.status === "stopped" && <span>Stopped · partial answer</span>}
-              {turn.status === "error" && <span>Interrupted · partial answer</span>}
-              {turn.usage && (
-                <span>
-                  {turn.usage.input ?? "—"} input · {turn.usage.output ?? "—"} output tokens
-                </span>
+              }
+            />
+            <PopoverContent align="end" className="w-80 gap-1 p-1">
+              {(threads.data?.length ?? 0) === 0 && (
+                <p className="p-2 text-xs text-muted-foreground">No earlier chats yet.</p>
               )}
-            </div>
-            {turn.notice && <p className="text-xs text-muted-foreground">{turn.notice}</p>}
-            {turn.sources && (
-              <details className="text-xs" open>
-                <summary className="cursor-pointer text-muted-foreground">
-                  Passages sent · {turn.sources.length}
-                </summary>
-                <ol className="mt-2 flex flex-col gap-2">
-                  {turn.sources.map((source) => (
-                    <li key={source.n}>
-                      <Link
-                        to="/notes/$noteId"
-                        params={{ noteId: String(source.note_id) }}
-                        className="underline underline-offset-4"
-                      >
-                        [{source.n}] {source.title || "Untitled"}
-                      </Link>
-                      <p className="mt-1 line-clamp-3 whitespace-pre-wrap text-muted-foreground">
-                        {source.text}
-                      </p>
-                    </li>
-                  ))}
-                </ol>
-              </details>
-            )}
-            {turn.answer && turn.status !== "streaming" && (
-              <div>
-                <Button
-                  size="sm"
-                  variant="outline"
-                  disabled={chat.running || createNote.isPending}
-                  onClick={() => void save(turn)}
-                >
-                  Save answer as note
-                </Button>
-              </div>
-            )}
-          </article>
-        ))}
+              {threads.data?.map((thread) => (
+                <div key={thread.id} className="flex items-center gap-1">
+                  <button
+                    type="button"
+                    onClick={() => void openThread(thread.id)}
+                    aria-current={thread.id === threadId}
+                    className="min-w-0 flex-1 truncate rounded px-2 py-1.5 text-left text-xs hover:bg-muted aria-[current=true]:bg-muted"
+                  >
+                    {thread.title}
+                  </button>
+                  <Button
+                    variant="ghost"
+                    size="icon-xs"
+                    aria-label={`Delete chat: ${thread.title}`}
+                    onClick={() => {
+                      if (thread.id === threadId) startNew();
+                      deleteThread.mutate(thread.id);
+                    }}
+                  >
+                    <TrashIcon />
+                  </Button>
+                </div>
+              ))}
+            </PopoverContent>
+          </Popover>
+          <Button
+            variant="ghost"
+            size="xs"
+            onClick={() => setSettingsOpen((value) => !value)}
+            disabled={chat.running}
+          >
+            <GearIcon /> {settingsOpen ? "Hide settings" : "Settings"}
+          </Button>
+          <Button
+            variant="ghost"
+            size="xs"
+            onClick={startNew}
+            disabled={chat.running || !chat.turns.length}
+          >
+            <PlusIcon /> New chat
+          </Button>
+        </div>
       </div>
+      {settingsOpen || !configured ? (
+        <div className="min-h-0 flex-1 overflow-y-auto p-4">
+          <DiscussionSettings />
+        </div>
+      ) : (
+        <div className="min-h-0 flex-1">
+          <ChatThread
+            turns={chat.turns}
+            citations
+            onSave={(turn) => void save(turn)}
+            saveDisabled={chat.running || createNote.isPending}
+            empty={
+              <div className="flex flex-col items-center gap-1 py-12 text-center">
+                <p className="text-sm font-medium">Ask about what you have written</p>
+                <p className="max-w-sm text-xs text-muted-foreground">
+                  A few relevant passages go to {providerLabel(ai.data)}, never the whole library.
+                  Answers cite their passages; check them against your notes.
+                </p>
+              </div>
+            }
+          />
+        </div>
+      )}
       {chat.error && (
-        <Alert variant="destructive">
+        <Alert variant="destructive" className="mx-4 mb-2 w-auto">
           <AlertDescription>{chat.error}</AlertDescription>
         </Alert>
       )}
-      <form
-        className="flex flex-col gap-3"
-        onSubmit={(event) => {
-          event.preventDefault();
-          void chat.send();
-        }}
-      >
-        <Field>
-          <FieldLabel htmlFor="chat-question">Your question</FieldLabel>
-          <Textarea
-            id="chat-question"
-            value={chat.question}
-            maxLength={2_000}
-            rows={3}
-            disabled={chat.running}
-            onChange={(event) => chat.setQuestion(event.target.value)}
-            placeholder="What do my notes say about…?"
-          />
-        </Field>
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <p className="text-xs text-muted-foreground">
-            1,200 output tokens max. No automatic retries.
-          </p>
-          {chat.running ? (
-            <Button type="button" variant="outline" onClick={chat.stop}>
-              Stop response
-            </Button>
-          ) : (
-            <Button
-              type="submit"
-              disabled={!ai.data?.configured || !chat.question.trim() || !scope}
-            >
-              Send to provider
-            </Button>
-          )}
-        </div>
-      </form>
+      {configured && !settingsOpen && (
+        <ChatComposer
+          value={chat.question}
+          onChange={chat.setQuestion}
+          onSend={() => void chat.send()}
+          onStop={chat.stop}
+          running={chat.running}
+          canSend={!!scope}
+          placeholder={scope ? "What do my notes say about…?" : "Choose a project or tag first"}
+        />
+      )}
     </div>
   );
 }

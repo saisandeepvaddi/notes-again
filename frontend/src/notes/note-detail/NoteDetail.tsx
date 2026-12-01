@@ -523,12 +523,12 @@ export function NoteDetail({ note }: NoteDetailProps) {
                 () =>
                   toast.add({
                     type: "error",
-                    description: "Save this note successfully before discussing it.",
+                    description: "Save this note successfully before asking AI about it.",
                   }),
               );
             }}
           >
-            Discuss
+            AI
           </Button>
           <span
             role="status"
@@ -688,7 +688,7 @@ export function NoteDetail({ note }: NoteDetailProps) {
         <Suspense
           fallback={
             <p role="status" className="px-4 text-xs text-muted-foreground">
-              Opening Discuss…
+              Opening AI…
             </p>
           }
         >

@@ -37,10 +37,10 @@ Research on what users of other note and review apps ask for (forum threads and 
 
 ## 2. Editor coverage and `[[` linking
 
-- [ ] The visual editor opens and round-trips notes with titled and foldable callouts and `<details>` without falling back to source; then wikilinks, sub and superscript, and comments. Anything it cannot represent stays an untouched raw block, as math and Mermaid are today.
-- [ ] Typing `[[` opens a note picker and inserts `[Title](note:<uid>)`; imported `[[Title]]` keeps rendering as a label.
-- [ ] Round-trip tests per syntax; Playwright for the picker.
-- [ ] Table keyboard flow: Tab in the last cell adds a row (open item from stage 7).
+- [x] The visual editor opens and round-trips notes with titled and foldable callouts and `<details>` without falling back to source; then wikilinks, sub and superscript, and comments. Anything it cannot represent stays an untouched raw block, as math and Mermaid are today.
+- [x] Typing `[[` opens a note picker and inserts `[Title](note:<uid>)`; imported `[[Title]]` keeps rendering as a label.
+- [x] Round-trip tests per syntax; Playwright for the picker.
+- [ ] Table keyboard flow: Tab in the last cell adds a row (open item from stage 7). Tried and dropped: table cells are nested editors in MDXEditor, so a root-editor Tab handler never fires; it needs a change inside the table editor itself.
 
 ## 3. Tabs and split panes
 
@@ -94,6 +94,8 @@ Follows [ai-workspace.md](ai-workspace.md): bounded tool loop, read tools over t
 Exact error wording; test coverage per item as listed; this checklist layout. Edits to AGENTS.md, the READMEs and the parity list land with each item. Mobile parity additions: the kill switch, opening Markdown files from the Files app, due-review notifications; tabs and split view are marked "not applicable" for the phone.
 
 ## Progress log
+
+- 2026-12-01: item 2 built. Probing the real editor showed it silently corrupted notes on save: `> [!note]` became `\[!note]`, `H~2~O` became strikethrough, `<!-- comments -->` were dropped, and `<details>`, `<https://…>` and `[a][1]` made the whole note fall back to source. A reversible protect/restore layer (`notes/editor/protect.ts`, 25 unit tests, 15 Playwright round-trip cases) now keeps all of them exact, shows callouts and details as rendered blocks you can edit as source, and typing `[[` opens the note picker. The same layer is applied in the phone editor. Not fixed: the editor still turns a bare URL into a Markdown link and normalises list markers and `---`; Tab in the last table cell still leaves the table.
 
 - 2026-12-01: plan drafted and confirmed.
 - 2026-12-01: item 1 (kill switch) built: server (`config.rs`, 403 on every AI route when off, `/api/ai/enabled`, `/api/ai/data`), Settings → AI switch with "Remove key and chats", AI button, sidebar entry and `/chat` hidden or redirected when off. Also fixed a mobile regression from the earlier AI settings change: the shared `useDiscussion` hook stopped sending the phone's own credentials, so the phone's Discuss would have been refused. The hook now takes an optional credentials getter and the phone passes its own. Server, Playwright and mobile typecheck/lint pass; the phone itself was not run.

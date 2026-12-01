@@ -5,6 +5,7 @@ import { codeFocusPlugin } from "@web/notes/editor/codeFocusPlugin";
 import { historyGroupingPlugin } from "@web/notes/editor/historyPlugin";
 import { codeBlockLanguages } from "@web/notes/editor/languages";
 import { mermaidDescriptor } from "@web/notes/editor/MermaidEditor";
+import { protectMarkdown, restoreMarkdown } from "@web/notes/editor/protect";
 import { rawMarkdownPlugin } from "@web/notes/editor/rawPlugin";
 import { $createLinkNode, $isLinkNode, $toggleLink } from "@lexical/link";
 import {
@@ -330,7 +331,7 @@ export default function RichEditor({
   const [isFocused, setIsFocused] = useState(false);
   const [pill, setPill] = useState<{ top: number; left: number } | null>(null);
   const [hub] = useState(() => new Hub());
-  const [initial] = useState(markdown);
+  const [initial] = useState(() => protectMarkdown(markdown));
   const [parseFailed, setParseFailed] = useState(false);
   const [plugins] = useState(() => [
     listsPlugin(),
@@ -504,7 +505,7 @@ export default function RichEditor({
           readOnly={parseFailed}
           onError={() => setParseFailed(true)}
           onChange={(next, initialNormalize) => {
-            if (!initialNormalize) void onChange(next);
+            if (!initialNormalize) void onChange(restoreMarkdown(next));
           }}
         />
         {isFocused && pill ? (

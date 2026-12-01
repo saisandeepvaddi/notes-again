@@ -966,3 +966,11 @@ html:has(.note-page) {
     --note-leading: 1.85;
   }
 }
+
+.raw-block-editor {
+  @apply my-3 flex flex-col gap-2 rounded-md border border-dashed border-border p-2;
+
+  & .raw-block-source {
+    @apply w-full resize-y rounded-sm border border-input bg-background p-2 font-mono text-xs leading-relaxed;
+  }
+}

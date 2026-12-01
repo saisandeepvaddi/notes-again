@@ -776,6 +776,7 @@ export function NoteDetail({ note }: NoteDetailProps) {
               key={editorKey}
               markdown={content}
               noteId={noteId}
+              excludeUid={note.uid}
               onChange={changeContent}
               className="rounded-none border-0 bg-transparent px-0 py-0 dark:bg-transparent"
               contentClassName="markdown-paper"

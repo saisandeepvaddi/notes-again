@@ -44,13 +44,14 @@ Hidden **text**
 ![talk](https://youtu.be/dQw4w9WgXcQ)
 `;
 
-test("notes the visual editor cannot open still show every construct in the preview", async ({
+test("the Read view shows every construct, including ones the visual editor shows as blocks", async ({
   page,
   request,
 }) => {
   const note = await createNote(request, { name: uniqueName("Rich"), content: CONTENT });
   await page.goto(`/notes/${note.id}`);
-  await expect(page.getByText("shown as source")).toBeVisible();
+  await expect(page.getByText("shown as source")).toHaveCount(0);
+  await page.getByRole("radio", { name: "Read" }).click();
   const body = page.locator(".markdown-content").first();
   await expect(body.locator(".katex-display")).toBeVisible();
   await expect(body.locator(".mermaid-block[data-rendered='true'] svg")).toBeVisible();

@@ -17,7 +17,7 @@ import {
   thematicBreakPlugin,
 } from "@mdxeditor/editor";
 import "@mdxeditor/editor/style.css";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { attachmentObjectUrl, uploadAttachment } from "@/attachments/api";
 import { attachmentUid } from "@/attachments/uri";
 import { codeMirrorTheme } from "./codeMirrorTheme";
@@ -29,8 +29,13 @@ import { pastePlugin } from "./editor/pastePlugin";
 import { historyGroupingPlugin } from "./editor/historyPlugin";
 import { codeBlockLanguages } from "./editor/languages";
 import { mermaidDescriptor } from "./editor/MermaidEditor";
+import { protectMarkdown, restoreMarkdown } from "./editor/protect";
+import { rawBlockDescriptor } from "./editor/RawBlockEditor";
 import { rawMarkdownPlugin } from "./editor/rawPlugin";
 import { LinkPopover } from "./LinkPopover";
+import { LinkNotePanel } from "@/links/LinkNotePanel";
+import { noteLinkMarkdown } from "@/links/uri";
+import { wikilinkPlugin, type WikilinkTrigger } from "./editor/wikilinkPlugin";
 
 interface MarkdownEditorProps {
   markdown: string;
@@ -39,6 +44,7 @@ interface MarkdownEditorProps {
   className?: string;
   contentClassName?: string;
   noteId?: number;
+  excludeUid?: string;
 }
 
 export function MarkdownEditor({
@@ -48,8 +54,15 @@ export function MarkdownEditor({
   className,
   contentClassName,
   noteId,
+  excludeUid,
 }: MarkdownEditorProps) {
+  const [picker, setPicker] = useState<WikilinkTrigger | null>(null);
   const [parseFailed, setParseFailed] = useState<string | null>(null);
+  const emitted = useRef<{ encoded: string; restored: string } | null>(null);
+  const encoded =
+    emitted.current && emitted.current.restored === markdown
+      ? emitted.current.encoded
+      : protectMarkdown(markdown);
   const images = useMemo(
     () =>
       imagePlugin({
@@ -86,7 +99,7 @@ export function MarkdownEditor({
           onError={({ error }) => setParseFailed(error)}
           contentEditableClassName={cn("prose markdown-content max-w-full", contentClassName)}
           className="h-full overflow-y-auto"
-          markdown={markdown}
+          markdown={encoded}
           plugins={[
             listsPlugin(),
             quotePlugin(),
@@ -99,7 +112,7 @@ export function MarkdownEditor({
             frontmatterPlugin(),
             codeBlockPlugin({
               defaultCodeBlockLanguage: "txt",
-              codeBlockEditorDescriptors: [mermaidDescriptor],
+              codeBlockEditorDescriptors: [rawBlockDescriptor, mermaidDescriptor],
             }),
             codeMirrorPlugin({
               codeBlockLanguages,
@@ -110,15 +123,34 @@ export function MarkdownEditor({
             historyGroupingPlugin(),
             codeFocusPlugin(),
             pastePlugin(),
+            wikilinkPlugin({ onTrigger: setPicker }),
             ...findPlugins(),
             markdownShortcutPlugin(),
           ]}
           placeholder={placeholder}
           onChange={(value, initialMarkdownNormalize) => {
-            if (!initialMarkdownNormalize) onChange(value);
+            if (initialMarkdownNormalize) return;
+            const restored = restoreMarkdown(value);
+            emitted.current = { encoded: value, restored };
+            onChange(restored);
           }}
         />
       )}
+      <LinkNotePanel
+        open={picker !== null}
+        excludeUid={excludeUid}
+        onOpenChange={(open) => {
+          if (!open) {
+            picker?.focus();
+            setPicker(null);
+          }
+        }}
+        onPick={(target) => {
+          picker?.focus();
+          picker?.insert(noteLinkMarkdown(target.title, target.uid));
+          setPicker(null);
+        }}
+      />
     </div>
   );
 }

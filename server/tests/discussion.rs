@@ -145,3 +145,139 @@ async fn library_chat_needs_a_scope_and_matching_passages_before_any_provider_ca
     .await;
     assert_eq!(none.code(), 422);
 }
+
+async fn upstream(reply: &'static str) -> (String, tokio::task::JoinHandle<String>) {
+    use tokio::io::{AsyncReadExt, AsyncWriteExt};
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let url = format!("http://{}/v1", listener.local_addr().unwrap());
+    let task = tokio::spawn(async move {
+        let (mut socket, _) = listener.accept().await.unwrap();
+        let mut seen = Vec::new();
+        let mut chunk = [0u8; 8192];
+        loop {
+            let n = socket.read(&mut chunk).await.unwrap();
+            seen.extend_from_slice(&chunk[..n]);
+            let text = String::from_utf8_lossy(&seen).to_string();
+            if let Some(split) = text.find("\r\n\r\n") {
+                let length = text
+                    .lines()
+                    .find_map(|l| {
+                        l.to_ascii_lowercase()
+                            .strip_prefix("content-length:")
+                            .map(|v| v.trim().parse::<usize>().unwrap())
+                    })
+                    .unwrap_or(0);
+                if seen.len() >= split + 4 + length {
+                    break;
+                }
+            }
+        }
+        socket.write_all(reply.as_bytes()).await.unwrap();
+        String::from_utf8_lossy(&seen).to_string()
+    });
+    (url, task)
+}
+
+#[tokio::test]
+async fn provider_settings_are_kept_encrypted_and_never_returned() {
+    let app = TestApp::new().await;
+    assert_eq!(
+        app.get("/api/ai/config").send().await.json()["configured"],
+        false
+    );
+    let saved = app
+        .put("/api/ai/config")
+        .json(json!({"provider": "openai", "model": "gpt-test", "api_key": "sk-very-secret"}))
+        .send()
+        .await;
+    assert_eq!(saved.code(), 200);
+    assert!(!saved.text().contains("sk-very-secret"));
+    let view = app.get("/api/ai/config").send().await.json();
+    assert_eq!(view["has_key"], true);
+    assert_eq!(view["model"], "gpt-test");
+    assert!(!view.to_string().contains("sk-very-secret"));
+
+    let again = app
+        .put("/api/ai/config")
+        .json(json!({"provider": "openai", "model": "gpt-other"}))
+        .send()
+        .await;
+    assert_eq!(again.json()["has_key"], true);
+
+    let stored: String =
+        sqlx::query_scalar("SELECT value FROM device_settings WHERE key = 'ai_config'")
+            .fetch_one(&app.state.db)
+            .await
+            .unwrap();
+    assert!(!stored.contains("sk-very-secret"));
+
+    assert_eq!(app.delete("/api/ai/config").send().await.code(), 200);
+    assert_eq!(
+        app.get("/api/ai/config").send().await.json()["configured"],
+        false
+    );
+}
+
+#[tokio::test]
+async fn provider_settings_reject_unsafe_addresses_and_keyless_remote() {
+    let app = TestApp::new().await;
+    for payload in [
+        json!({"provider": "openai", "model": "m"}),
+        json!({"provider": "openai", "model": "bad model", "api_key": "k"}),
+        json!({"provider": "openai", "model": "m", "base_url": "http://example.com/v1"}),
+        json!({"provider": "openai", "model": "m", "base_url": "https://user:pw@example.com/v1"}),
+        json!({"provider": "openai", "model": "m", "base_url": "https://example.com/v1?x=1"}),
+        json!({"provider": "openai", "model": "m", "base_url": "ftp://localhost/v1"}),
+    ] {
+        let response = app.put("/api/ai/config").json(payload.clone()).send().await;
+        assert_eq!(response.code(), 400, "{payload}");
+    }
+    let ok = app
+        .put("/api/ai/config")
+        .json(json!({"provider": "openai", "model": "llama3", "base_url": "http://localhost:11434/v1"}))
+        .send()
+        .await;
+    assert_eq!(ok.code(), 200);
+    assert_eq!(ok.json()["has_key"], false);
+}
+
+#[tokio::test]
+async fn stored_settings_drive_requests_and_the_connection_test() {
+    let app = TestApp::new().await;
+    let note = id(&app.named("n").await);
+    let missing = app
+        .post(&format!("/api/notes/{note}/discuss"))
+        .json(json!({"stored": true, "question": "hi"}))
+        .send()
+        .await;
+    assert_eq!(missing.code(), 400);
+    assert_eq!(app.post("/api/ai/test").send().await.code(), 400);
+
+    let (url, seen) = upstream(
+        "HTTP/1.1 200 OK\r\ncontent-type: text/event-stream\r\ncontent-length: 0\r\nconnection: close\r\n\r\n",
+    )
+    .await;
+    app.put("/api/ai/config")
+        .json(json!({"provider": "openai", "model": "local-1", "base_url": url, "api_key": "sk-local"}))
+        .send()
+        .await
+        .ok();
+    let tested = app.post("/api/ai/test").send().await;
+    assert_eq!(tested.code(), 200, "{}", tested.text());
+    let sent = seen.await.unwrap();
+    let lower = sent.to_ascii_lowercase();
+    assert!(sent.starts_with("POST /v1/chat/completions"));
+    assert!(lower.contains("authorization: bearer sk-local"));
+    assert!(sent.contains("\"max_tokens\"") && sent.contains("\"model\":\"local-1\""));
+
+    let (url, _) =
+        upstream("HTTP/1.1 401 No\r\ncontent-length: 0\r\nconnection: close\r\n\r\n").await;
+    app.put("/api/ai/config")
+        .json(json!({"provider": "openai", "model": "local-1", "base_url": url}))
+        .send()
+        .await
+        .ok();
+    let rejected = app.post("/api/ai/test").send().await;
+    assert_eq!(rejected.code(), 502);
+    assert!(rejected.text().contains("rejected the API key"));
+}

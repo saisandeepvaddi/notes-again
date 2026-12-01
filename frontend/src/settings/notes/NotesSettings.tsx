@@ -81,6 +81,20 @@ export function NotesSettings() {
       </fieldset>
       <label className="flex items-center justify-between gap-4">
         <span>
+          <span className="block text-sm font-medium">Ask for difficulty on new notes</span>
+          <span className="block text-xs text-muted-foreground">
+            Off: notes that go in review start as Medium, which is what scheduling uses until you
+            change it on the note.
+          </span>
+        </span>
+        <Switch
+          checked={defaults.askDifficulty}
+          onCheckedChange={(askDifficulty) => change({ askDifficulty })}
+          aria-label="Ask for difficulty on new notes"
+        />
+      </label>
+      <label className="flex items-center justify-between gap-4">
+        <span>
           <span className="block text-sm font-medium">No difficulty for note-only notes</span>
           <span className="block text-xs text-muted-foreground">
             Note-only notes are never scheduled, so the New note page skips the difficulty choice

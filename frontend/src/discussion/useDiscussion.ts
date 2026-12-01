@@ -1,13 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   consumeDiscussion,
-  CredentialsSchema,
   historyFor,
   type ChatScope,
   type DiscussionBody,
   type Turn,
 } from "./core";
-import { credentialSnapshot } from "./credentials";
 
 export type DiscussionTransport = (body: DiscussionBody, signal: AbortSignal) => Promise<Response>;
 
@@ -15,6 +13,7 @@ export function useDiscussion(
   transport: DiscussionTransport,
   beforeSend?: () => Promise<unknown>,
   scope?: ChatScope,
+  info: { provider: string; model: string } = { provider: "", model: "" },
 ) {
   const [turns, setTurns] = useState<Turn[]>([]);
   const [question, setQuestion] = useState("");
@@ -36,11 +35,6 @@ export function useDiscussion(
 
   const send = async (text = question) => {
     if (active.current) return;
-    const parsed = CredentialsSchema.safeParse(credentialSnapshot().config);
-    if (!parsed.success) {
-      setError("Set your provider, model and API key in Discuss settings first.");
-      return;
-    }
     if (!text.trim() || Array.from(text).length > 2_000) {
       setError("Ask a question of 1–2,000 characters.");
       return;
@@ -49,7 +43,6 @@ export function useDiscussion(
     active.current = controller;
     setError(null);
     setRunning(true);
-    const config = parsed.data;
     const id = `${Date.now()}-${Math.random().toString(36).slice(2)}`;
     const update = (change: Partial<Turn>) =>
       setTurns((current) =>
@@ -68,17 +61,15 @@ export function useDiscussion(
           question: text.trim(),
           answer: "",
           status: "streaming",
-          provider: config.provider,
-          model: config.model,
+          provider: info.provider,
+          model: info.model,
         },
       ]);
       started = true;
       setQuestion("");
       const response = await transport(
         {
-          provider: config.provider,
-          model: config.model,
-          api_key: config.apiKey,
+          stored: true,
           question: text.trim(),
           history,
           ...(scope ? { scope } : {}),

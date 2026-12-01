@@ -5,6 +5,7 @@ import { mark } from "@mdit/plugin-mark";
 import { tasklist } from "@mdit/plugin-tasklist";
 import Shiki from "@shikijs/markdown-exit";
 import { createMarkdownExit } from "markdown-exit";
+import { stripFrontmatter } from "./frontmatter";
 
 const ATTACHMENT = /^attachment:([a-f0-9]{32})$/;
 const NOTE = /^note:([a-f0-9]{32})$/;
@@ -60,6 +61,11 @@ export function createMarkdown({
   md.use(footnote);
   md.use(alert);
   md.use(mark);
+
+  const render = md.render.bind(md);
+  const renderAsync = md.renderAsync.bind(md);
+  md.render = (src, env) => render(stripFrontmatter(src), env);
+  md.renderAsync = (src, env) => renderAsync(stripFrontmatter(src), env);
 
   const fence = md.renderer.rules.fence;
   md.renderer.rules.fence = (tokens, index, options, env, renderer) => {

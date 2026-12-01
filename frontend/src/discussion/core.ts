@@ -195,9 +195,10 @@ export async function consumeDiscussion(
 }
 
 export interface DiscussionBody {
-  provider: Credentials["provider"];
-  model: string;
-  api_key: string;
+  provider?: Credentials["provider"];
+  model?: string;
+  api_key?: string;
+  stored?: boolean;
   question: string;
   history: ReturnType<typeof historyFor>;
   scope?: ChatScope;

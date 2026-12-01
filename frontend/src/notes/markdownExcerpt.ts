@@ -1,5 +1,7 @@
+import { stripFrontmatter } from "../markdown/frontmatter";
+
 export function markdownExcerpt(markdown: string, maxLength = 140): string {
-  const firstLine = markdown
+  const firstLine = stripFrontmatter(markdown)
     .split("\n")
     .map((line) => line.trim())
     .find((line) => line.length > 0);

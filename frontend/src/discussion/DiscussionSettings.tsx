@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
 import { Field, FieldDescription, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import {
@@ -12,54 +11,47 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { PROVIDERS } from "./core";
-import { forgetCredentials, saveCredentials } from "./credentials";
-import { useCredentials } from "./webCredentials";
+import {
+  AI_PROVIDERS,
+  choiceOf,
+  useAiConfig,
+  useForgetAiConfig,
+  useSaveAiConfig,
+  useTestAiConfig,
+  type AiConfigInput,
+} from "./aiConfig";
+
+const EMPTY: AiConfigInput = { choice: "openai", model: "gpt-4.1-mini", baseUrl: "", apiKey: "" };
 
 export function DiscussionSettings() {
-  const stored = useCredentials();
-  const [config, setConfig] = useState(stored.config);
-  const [remember, setRemember] = useState(stored.remembered);
+  const stored = useAiConfig();
+  const save = useSaveAiConfig();
+  const forget = useForgetAiConfig();
+  const test = useTestAiConfig();
+  const [config, setConfig] = useState<AiConfigInput>(EMPTY);
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
+  const view = stored.data;
   useEffect(() => {
-    if (stored.ready) {
-      setConfig(stored.config);
-      setRemember(stored.remembered);
-    }
-  }, [stored.ready, stored.config, stored.remembered]);
+    if (view?.configured)
+      setConfig({
+        choice: choiceOf(view),
+        model: view.model ?? "",
+        baseUrl: view.base_url ?? "",
+        apiKey: "",
+      });
+  }, [view]);
+  const busy = save.isPending || forget.isPending || test.isPending;
+  const compatible = config.choice === "compatible";
 
-  const save = async () => {
-    setBusy(true);
+  const run = async (action: () => Promise<unknown>, done: string) => {
     setError(null);
     setMessage(null);
     try {
-      await saveCredentials(config, remember);
-      setMessage(
-        remember
-          ? "Saved in macOS Keychain."
-          : "Ready for this app session. Reloading or quitting clears the key.",
-      );
-    } catch {
-      setError(
-        "Could not save these settings. Check the provider, model ID and key; try a session-only key if Keychain is unavailable.",
-      );
-    } finally {
-      setBusy(false);
-    }
-  };
-  const forget = async () => {
-    setBusy(true);
-    setError(null);
-    setMessage(null);
-    try {
-      await forgetCredentials();
-      setMessage("Key removed from this app session and secure storage.");
-    } catch {
-      setError("Could not remove the saved key. Try again before leaving this device.");
-    } finally {
-      setBusy(false);
+      await action();
+      setMessage(done);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "That did not work. Check the settings and retry.");
     }
   };
 
@@ -67,36 +59,42 @@ export function DiscussionSettings() {
     <section className="flex max-w-lg flex-col gap-5" aria-labelledby="discuss-settings-title">
       <div className="flex flex-col gap-1">
         <h2 id="discuss-settings-title" className="text-sm font-medium">
-          Discuss
+          AI assistant
         </h2>
         <p className="text-xs text-muted-foreground">
-          Optional AI conversations about one saved note, using your own provider account.
+          Chat about a note or your whole library with your own provider account, or a model running
+          on your own machine.
         </p>
       </div>
       <form
         onSubmit={(event) => {
           event.preventDefault();
-          void save();
+          void run(() => save.mutateAsync(config), "Saved on this device.");
         }}
       >
         <FieldGroup>
           <Field>
             <FieldLabel htmlFor="ai-provider">Provider</FieldLabel>
             <Select
-              value={config.provider}
+              value={config.choice}
               onValueChange={(value) => {
-                const provider = PROVIDERS.find((item) => item.value === value);
+                const provider = AI_PROVIDERS.find((item) => item.value === value);
                 if (provider)
-                  setConfig({ provider: provider.value, model: provider.model, apiKey: "" });
+                  setConfig({
+                    choice: provider.value,
+                    model: provider.model,
+                    baseUrl: provider.value === "compatible" ? "http://localhost:11434/v1" : "",
+                    apiKey: "",
+                  });
               }}
-              disabled={busy || !stored.ready}
+              disabled={busy}
             >
               <SelectTrigger id="ai-provider">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
                 <SelectGroup>
-                  {PROVIDERS.map((provider) => (
+                  {AI_PROVIDERS.map((provider) => (
                     <SelectItem key={provider.value} value={provider.value}>
                       {provider.label}
                     </SelectItem>
@@ -105,72 +103,87 @@ export function DiscussionSettings() {
               </SelectContent>
             </Select>
           </Field>
+          {compatible && (
+            <Field>
+              <FieldLabel htmlFor="ai-base-url">Server address</FieldLabel>
+              <Input
+                id="ai-base-url"
+                value={config.baseUrl}
+                disabled={busy}
+                onChange={(event) => setConfig({ ...config, baseUrl: event.target.value })}
+                autoComplete="off"
+                spellCheck={false}
+              />
+              <FieldDescription>
+                Anything that speaks the OpenAI chat API, such as Ollama
+                (http://localhost:11434/v1), LM Studio or OpenRouter. https, or http on this
+                computer or a private network.
+              </FieldDescription>
+            </Field>
+          )}
           <Field>
             <FieldLabel htmlFor="ai-model">Model ID</FieldLabel>
             <Input
               id="ai-model"
               value={config.model}
               maxLength={120}
-              disabled={busy || !stored.ready}
+              disabled={busy}
               onChange={(event) => setConfig({ ...config, model: event.target.value })}
               autoComplete="off"
             />
-            <FieldDescription>
-              Use a text model available to your provider account. Each response is capped at 1,200
-              output tokens.
-            </FieldDescription>
+            <FieldDescription>Each response is capped at 1,200 output tokens.</FieldDescription>
           </Field>
           <Field>
-            <FieldLabel htmlFor="ai-key">Provider API key</FieldLabel>
+            <FieldLabel htmlFor="ai-key">
+              API key{compatible ? " (optional for local models)" : ""}
+            </FieldLabel>
             <Input
               id="ai-key"
               type="password"
               value={config.apiKey}
               maxLength={512}
-              disabled={busy || !stored.ready}
+              placeholder={view?.has_key ? "Saved — leave blank to keep it" : ""}
+              disabled={busy}
               onChange={(event) => setConfig({ ...config, apiKey: event.target.value })}
               autoComplete="off"
               spellCheck={false}
             />
             <FieldDescription>
-              Never stored in notes, sync, browser storage, logs or database backups. Requests pass
-              through your Notes Again backend to the selected provider over HTTPS.
+              Stored encrypted on the machine running Notes Again. It is never shown again, synced,
+              exported or written to notes or logs.
             </FieldDescription>
           </Field>
-          {stored.canRemember && (
-            <Field orientation="horizontal">
-              <Checkbox
-                id="ai-remember"
-                checked={remember}
-                onCheckedChange={(checked) => setRemember(!!checked)}
-                disabled={busy}
-              />
-              <FieldLabel htmlFor="ai-remember">Remember on this Mac using Keychain</FieldLabel>
-            </Field>
-          )}
-          {!stored.canRemember && (
-            <p className="text-xs text-muted-foreground">
-              Browser keys stay in memory for this page session only. Reloading clears them.
-            </p>
-          )}
           <div className="flex flex-wrap gap-2">
-            <Button type="submit" disabled={busy || !stored.ready}>
-              Save Discuss settings
+            <Button type="submit" disabled={busy}>
+              Save
             </Button>
             <Button
               type="button"
               variant="outline"
-              disabled={busy || !stored.ready}
-              onClick={() => void forget()}
+              disabled={busy || !view?.configured}
+              onClick={() =>
+                void run(
+                  () => test.mutateAsync(),
+                  "Connected. The provider accepted a test message.",
+                )
+              }
             >
-              Forget key
+              Test connection
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              disabled={busy || !view?.configured}
+              onClick={() => void run(() => forget.mutateAsync(), "Settings and key removed.")}
+            >
+              Remove
             </Button>
           </div>
         </FieldGroup>
       </form>
-      {(error || stored.error) && (
+      {error && (
         <Alert variant="destructive">
-          <AlertDescription>{error || stored.error}</AlertDescription>
+          <AlertDescription>{error}</AlertDescription>
         </Alert>
       )}
       {message && (
@@ -179,9 +192,9 @@ export function DiscussionSettings() {
         </p>
       )}
       <p className="text-xs text-muted-foreground">
-        Nothing is sent until you ask a question. Only the current note, your question and bounded
-        recent conversation are sent—not your library. Your provider may charge and retain data
-        under its own policies. Chat is not synced or saved unless you explicitly create a note.
+        Nothing is sent until you ask. Only the note or retrieved passages, your question and recent
+        conversation go to the provider; your provider may charge and retain data under its own
+        policies. Conversations are not saved unless you create a note from an answer.
       </p>
     </section>
   );

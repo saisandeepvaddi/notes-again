@@ -7,6 +7,7 @@ edition = "2024"
 axum = { version = "0.8.9", features = ["macros"] }
 axum-server = { version = "0.8", default-features = false, features = ["tls-rustls-no-provider"] }
 base64 = "0.23.1"
+chacha20poly1305 = "0.11.0"
 chrono = { version = "0.4.45", features = ["serde"] }
 clap = { version = "4.6.7", features = ["derive", "env"] }
 fancy-regex = "0.20.0"

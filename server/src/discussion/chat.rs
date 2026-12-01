@@ -190,8 +190,9 @@ async fn candidates(
 
 pub(super) async fn chat(
     State(state): State<AppState>,
-    Body(request): Body<DiscussionRequest>,
+    Body(mut request): Body<DiscussionRequest>,
 ) -> Result<Response, ApiError> {
+    super::resolve(&state, &mut request).await?;
     validate(&request)?;
     let scope = request
         .scope

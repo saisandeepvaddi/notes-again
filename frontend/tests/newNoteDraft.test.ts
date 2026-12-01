@@ -80,6 +80,7 @@ describe("new note defaults", () => {
     status: "note-only",
     difficulty: "hard",
     skipDifficultyForNoteOnly: true,
+    askDifficulty: true,
   } as const;
 
   it("starts a blank draft from enabled defaults and does not count them as writing", () => {

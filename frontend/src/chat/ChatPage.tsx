@@ -10,7 +10,7 @@ import { chatAnswerAsNote, checkCitations } from "@/discussion/citations";
 import type { ChatScope, DiscussionBody, Turn } from "@/discussion/core";
 import { DiscussionSettings } from "@/discussion/DiscussionSettings";
 import { useDiscussion } from "@/discussion/useDiscussion";
-import { useCredentials } from "@/discussion/webCredentials";
+import { providerLabel, useAiConfig } from "@/discussion/aiConfig";
 import { useProjects } from "@/notes/hooks/useProjects";
 import { useTags } from "@/notes/hooks/useTags";
 import { useCreateNewNote } from "@/notes/new-note-form/useCreateNewNote";
@@ -41,7 +41,7 @@ function Answer({ turn }: { turn: Turn }) {
 }
 
 export function ChatPage() {
-  const credentials = useCredentials();
+  const ai = useAiConfig();
   const projects = useProjects();
   const tags = useTags();
   const [choice, setChoice] = useState<ScopeChoice>("library");
@@ -71,7 +71,10 @@ export function ChatPage() {
       }),
     [],
   );
-  const chat = useDiscussion(transport, undefined, scope);
+  const chat = useDiscussion(transport, undefined, scope, {
+    provider: ai.data?.provider ?? "",
+    model: ai.data?.model ?? "",
+  });
   const groups =
     choice === "project"
       ? (projects.data ?? [])
@@ -95,9 +98,9 @@ export function ChatPage() {
     <div className="mx-auto flex max-w-3xl flex-col gap-5 px-4 py-6">
       <p className="text-xs text-muted-foreground">
         Your question and a few relevant passages (up to about 9,000 characters, never the whole
-        library) go to {credentials.config.provider === "anthropic" ? "Anthropic" : "OpenAI"} via
-        your Notes Again backend, using your own key. Trashed notes are excluded. Charges and data
-        policies apply. Nothing is changed or saved unless you save an answer.
+        library) go to {providerLabel(ai.data)} via your Notes Again backend, using your own key.
+        Trashed notes are excluded. Charges and data policies apply. Nothing is changed or saved
+        unless you save an answer.
       </p>
       <div className="flex flex-wrap items-center gap-2">
         <label className="flex items-center gap-2 text-sm">
@@ -149,7 +152,7 @@ export function ChatPage() {
           New chat
         </Button>
       </div>
-      {(settingsOpen || !credentials.config.apiKey) && <DiscussionSettings />}
+      {(settingsOpen || !ai.data?.configured) && <DiscussionSettings />}
       {chat.turns.length === 0 && (
         <p className="text-sm text-muted-foreground">
           Ask about what you have written. Answers cite the passages they used; check them against
@@ -258,9 +261,7 @@ export function ChatPage() {
           ) : (
             <Button
               type="submit"
-              disabled={
-                !credentials.ready || !credentials.config.apiKey || !chat.question.trim() || !scope
-              }
+              disabled={!ai.data?.configured || !chat.question.trim() || !scope}
             >
               Send to provider
             </Button>

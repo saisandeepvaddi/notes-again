@@ -28,7 +28,7 @@ import { answerAsNote, ACTIONS, type Turn, type DiscussionBody } from "./core";
 import { answerHtml } from "./answerHtml";
 import { DiscussionSettings } from "./DiscussionSettings";
 import { useDiscussion } from "./useDiscussion";
-import { useCredentials } from "./webCredentials";
+import { providerLabel, useAiConfig } from "./aiConfig";
 
 interface Props {
   noteId: number;
@@ -39,7 +39,7 @@ interface Props {
 }
 
 export function DiscussionPanel({ noteId, title, open, onOpenChange, beforeSend }: Props) {
-  const credentials = useCredentials();
+  const ai = useAiConfig();
   const transport = useCallback(
     async (body: DiscussionBody, signal: AbortSignal) =>
       fetch(`${getURL()}/notes/${noteId}/discuss`, {
@@ -51,7 +51,10 @@ export function DiscussionPanel({ noteId, title, open, onOpenChange, beforeSend 
       }),
     [noteId],
   );
-  const chat = useDiscussion(transport, beforeSend);
+  const chat = useDiscussion(transport, beforeSend, undefined, {
+    provider: ai.data?.provider ?? "",
+    model: ai.data?.model ?? "",
+  });
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [saving, setSaving] = useState<Turn | null>(null);
   const createNote = useCreateNewNote();
@@ -84,10 +87,9 @@ export function DiscussionPanel({ noteId, title, open, onOpenChange, beforeSend 
           <div className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto px-6 pb-6">
             <p className="text-xs text-muted-foreground">
               Only the saved version of this note (up to 12,000 characters), your question and up to
-              three recent completed exchanges go to{" "}
-              {credentials.config.provider === "anthropic" ? "Anthropic" : "OpenAI"} via your Notes
-              Again backend. Provider charges and data policies apply. No library access or
-              automatic note changes.
+              three recent completed exchanges go to {providerLabel(ai.data)} via your Notes Again
+              backend. Provider charges and data policies apply. No library access or automatic note
+              changes.
             </p>
             <div className="flex flex-wrap items-center gap-2">
               <Button
@@ -107,7 +109,7 @@ export function DiscussionPanel({ noteId, title, open, onOpenChange, beforeSend 
                 New discussion
               </Button>
             </div>
-            {(settingsOpen || !credentials.config.apiKey) && <DiscussionSettings />}
+            {(settingsOpen || !ai.data?.configured) && <DiscussionSettings />}
             <div className="flex flex-wrap gap-2" aria-label="Suggested questions">
               {ACTIONS.map((action) => (
                 <Button
@@ -226,12 +228,7 @@ export function DiscussionPanel({ noteId, title, open, onOpenChange, beforeSend 
                     Stop response
                   </Button>
                 ) : (
-                  <Button
-                    type="submit"
-                    disabled={
-                      !credentials.ready || !credentials.config.apiKey || !chat.question.trim()
-                    }
-                  >
+                  <Button type="submit" disabled={!ai.data?.configured || !chat.question.trim()}>
                     Send to provider
                   </Button>
                 )}

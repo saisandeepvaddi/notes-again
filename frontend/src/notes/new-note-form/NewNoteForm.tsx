@@ -50,7 +50,9 @@ function NewNoteForm() {
   const request = useRef<Promise<unknown> | null>(null);
   const hasDraft = hasNewNoteDraft(recovery.draft, recovery.defaults);
   const status = statusChoice ?? (project?.paused ? "paused" : "active");
-  const withoutDifficulty = status === "note-only" && recovery.defaults.skipDifficultyForNoteOnly;
+  const noteOnlyWithoutDifficulty =
+    status === "note-only" && recovery.defaults.skipDifficultyForNoteOnly;
+  const withoutDifficulty = noteOnlyWithoutDifficulty || !recovery.defaults.askDifficulty;
   const toggleTag = (tag: Tag) => {
     recovery.update({
       tags: selectedTags.some((selected) => selected.id === tag.id)
@@ -72,7 +74,7 @@ function NewNoteForm() {
           content: value.content,
           first_reminder_at: new Date(),
           tag_ids: selectedTags.map((tag) => tag.id),
-          difficulty: withoutDifficulty ? null : difficulty,
+          difficulty: noteOnlyWithoutDifficulty ? null : withoutDifficulty ? "medium" : difficulty,
           project_id: project?.id ?? null,
           ...newNoteReviewFields(status),
         });

@@ -40,9 +40,10 @@ test.describe("library chat", () => {
       });
     });
 
+    await page.request.put(`${API_URL}/ai/config`, {
+      data: { provider: "openai", model: "gpt-4.1-mini", api_key: "sk-e2e-never-real" },
+    });
     await page.goto("/chat");
-    await page.getByLabel("Provider API key").fill("sk-e2e-never-real");
-    await page.getByRole("button", { name: "Save Discuss settings" }).click();
     await page.getByLabel("Your question").fill("Where does ATP come from?");
     await page.getByRole("button", { name: "Send to provider" }).click();
 
@@ -52,7 +53,7 @@ test.describe("library chat", () => {
     await expect(page.getByText("Mitochondria make ATP.").first()).toBeVisible();
     expect(bodies[0]).toMatchObject({
       scope: { kind: "library" },
-      api_key: "sk-e2e-never-real",
+      stored: true,
       question: "Where does ATP come from?",
     });
 
@@ -61,9 +62,10 @@ test.describe("library chat", () => {
   });
 
   test("a project scope must be chosen before sending", async ({ page }) => {
+    await page.request.put(`${API_URL}/ai/config`, {
+      data: { provider: "openai", model: "gpt-4.1-mini", api_key: "sk-e2e-never-real" },
+    });
     await page.goto("/chat");
-    await page.getByLabel("Provider API key").fill("sk-e2e-never-real");
-    await page.getByRole("button", { name: "Save Discuss settings" }).click();
     await page.getByLabel("Ask about").selectOption("project");
     await page.getByLabel("Your question").fill("Anything?");
     await expect(page.getByRole("button", { name: "Send to provider" })).toBeDisabled();

@@ -8,6 +8,7 @@ const DefaultsSchema = z.object({
   status: z.enum(["active", "paused", "note-only"]),
   difficulty: DifficultySchema.nullable(),
   skipDifficultyForNoteOnly: z.boolean().default(true),
+  askDifficulty: z.boolean().default(true),
 });
 
 export type NewNoteDefaults = z.infer<typeof DefaultsSchema>;
@@ -22,6 +23,7 @@ export const DEFAULT_NEW_NOTE_DEFAULTS: NewNoteDefaults = {
   status: "active",
   difficulty: "medium",
   skipDifficultyForNoteOnly: true,
+  askDifficulty: true,
 };
 
 export function readNewNoteDefaults(storage: DefaultsStorage): NewNoteDefaults {

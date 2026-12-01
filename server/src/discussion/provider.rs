@@ -21,7 +21,12 @@ pub(super) fn payload(request: &DiscussionRequest, prompt: &Prompt) -> Value {
     match request.provider {
         Provider::Openai => {
             messages.insert(0, json!({"role":"system", "content":prompt.system}));
-            json!({"model":request.model, "messages":messages, "max_completion_tokens":1200, "stream":true, "stream_options":{"include_usage":true}})
+            let limit = if request.base_url.is_some() {
+                "max_tokens"
+            } else {
+                "max_completion_tokens"
+            };
+            json!({"model":request.model, "messages":messages, limit:1200, "stream":true, "stream_options":{"include_usage":true}})
         }
         Provider::Anthropic => {
             json!({"model":request.model,"system":prompt.system,"messages":messages,"max_tokens":1200,"stream":true})
@@ -33,11 +38,37 @@ pub(super) async fn send(
     request: &DiscussionRequest,
     prompt: &Prompt,
 ) -> Result<reqwest::Response, ApiError> {
-    let endpoint = match request.provider {
-        Provider::Openai => "https://api.openai.com/v1/chat/completions",
-        Provider::Anthropic => "https://api.anthropic.com/v1/messages",
+    let endpoint = match (&request.base_url, request.provider) {
+        (Some(base), Provider::Openai) => {
+            format!("{}/chat/completions", base.trim().trim_end_matches('/'))
+        }
+        (Some(_), Provider::Anthropic) => {
+            return Err(ApiError::bad_request(
+                "A custom address works with the OpenAI-compatible provider.",
+            ));
+        }
+        (None, Provider::Openai) => "https://api.openai.com/v1/chat/completions".into(),
+        (None, Provider::Anthropic) => "https://api.anthropic.com/v1/messages".into(),
     };
-    send_to(&CLIENT, endpoint, request, prompt).await
+    send_to(&CLIENT, &endpoint, request, prompt).await
+}
+
+pub(super) async fn probe(stored: &super::config::Stored) -> Result<(), ApiError> {
+    let request = DiscussionRequest {
+        scope: None,
+        provider: stored.provider,
+        model: stored.model.clone(),
+        api_key: stored.api_key.clone(),
+        base_url: stored.base_url.clone(),
+        stored: false,
+        question: "Reply with the single word OK.".into(),
+        history: Vec::new(),
+    };
+    let prompt = Prompt {
+        system: "Reply briefly.",
+        reference: "Connection test.".into(),
+    };
+    send(&request, &prompt).await.map(drop)
 }
 
 async fn send_to(
@@ -49,12 +80,14 @@ async fn send_to(
     let mut key = HeaderValue::from_str(request.api_key.trim())
         .map_err(|_| ApiError::bad_request("Invalid provider API key."))?;
     key.set_sensitive(true);
+    let has_key = !request.api_key.trim().is_empty();
     let builder = client
         .post(endpoint)
         .header("accept", "text/event-stream")
         .json(&payload(request, prompt));
     let builder = match request.provider {
-        Provider::Openai => builder.bearer_auth(request.api_key.trim()),
+        Provider::Openai if has_key => builder.bearer_auth(request.api_key.trim()),
+        Provider::Openai => builder,
         Provider::Anthropic => builder
             .header("x-api-key", key)
             .header("anthropic-version", "2023-06-01"),
@@ -106,6 +139,8 @@ mod tests {
             api_key: "sk-secret".into(),
             question: " why? ".into(),
             scope: None,
+            base_url: None,
+            stored: false,
             history: vec![super::super::Message {
                 role: super::super::Role::Assistant,
                 content: "earlier".into(),

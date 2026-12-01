@@ -49,9 +49,13 @@ async function openDiscuss(page: Page, noteId: number) {
 }
 
 async function configure(sheet: ReturnType<Page["getByRole"]>) {
-  await sheet.getByLabel("Provider API key").fill(KEY);
-  await sheet.getByRole("button", { name: "Save Discuss settings" }).click();
-  await expect(sheet.getByLabel("Provider API key")).toHaveCount(0);
+  const page = sheet.page();
+  await page.request.put(`${API_URL}/ai/config`, {
+    data: { provider: "openai", model: "gpt-4.1-mini", api_key: KEY },
+  });
+  await page.reload();
+  await page.getByRole("button", { name: "Discuss", exact: true }).click();
+  await expect(sheet.getByText("Discuss this note")).toBeVisible();
 }
 
 test.describe("discuss a note", () => {
@@ -86,7 +90,8 @@ test.describe("discuss a note", () => {
     await expect(sheet.getByRole("link", { name: /Source \[1\]/ })).toBeVisible();
 
     expect(requests).toHaveLength(1);
-    expect(requests[0]).toMatchObject({ provider: "openai", api_key: KEY, history: [] });
+    expect(requests[0]).toMatchObject({ stored: true, history: [] });
+    expect(requests[0]).not.toHaveProperty("api_key");
 
     const after = await (await request.get(`${API_URL}/notes/${note.id}`)).json();
     expect(after.content).toBe(note.content);
@@ -101,9 +106,9 @@ test.describe("discuss a note", () => {
       () => JSON.stringify({ ...localStorage }) + JSON.stringify({ ...sessionStorage }),
     );
     expect(stored).not.toContain(KEY);
-    await page.reload();
-    const reopened = await openDiscuss(page, note.id);
-    await expect(reopened.getByLabel("Provider API key")).toHaveValue("");
+    const view = await (await request.get(`${API_URL}/ai/config`)).text();
+    expect(view).not.toContain(KEY);
+    expect(JSON.parse(view)).toMatchObject({ configured: true, has_key: true });
   });
 
   test("provider errors keep partial text and need an explicit retry", async ({

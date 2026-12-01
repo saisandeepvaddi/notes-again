@@ -1,9 +1,12 @@
 import { Stack } from "expo-router";
 import { useStackOptions } from "@/hooks/use-stack-options";
+import { ShareInHandler } from "@/share/share-in";
 
 export default function AppLayout() {
   const options = useStackOptions();
   return (
+    <>
+    <ShareInHandler />
     <Stack screenOptions={options}>
       <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
       <Stack.Screen name="note/[id]" options={{ title: "" }} />
@@ -25,5 +28,6 @@ export default function AppLayout() {
         options={{ presentation: "fullScreenModal", headerShown: false }}
       />
     </Stack>
+    </>
   );
 }

@@ -127,7 +127,7 @@ pub(super) fn pick_passages(
     passages
 }
 
-async fn candidates(
+pub(super) async fn candidates(
     db: &crate::db::Pool,
     scope: &Scope,
     words: &[String],

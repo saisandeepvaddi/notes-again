@@ -41,6 +41,7 @@ async function mockDiscuss(
 }
 
 async function openDiscuss(page: Page, noteId: number) {
+  await page.request.put(`${API_URL}/ai/enabled`, { data: { enabled: true } });
   await page.goto(`/notes/${noteId}`);
   await page.getByRole("button", { name: "AI", exact: true }).click();
   const sheet = page.getByRole("dialog");
@@ -132,7 +133,9 @@ test.describe("discuss a note", () => {
     await sheet.getByLabel("Your question").fill("What is this?");
     await sheet.getByRole("button", { name: "Send", exact: true }).click();
     await expect(sheet.getByText("Half an answer")).toBeVisible();
-    await expect(sheet.locator("[data-slot=message-footer]").getByText(/interrupted/)).toBeVisible();
+    await expect(
+      sheet.locator("[data-slot=message-footer]").getByText(/interrupted/),
+    ).toBeVisible();
     await expect(sheet.getByText("The provider interrupted this response.")).toBeVisible();
     await page.waitForTimeout(500);
     expect(requests).toHaveLength(1);
@@ -240,5 +243,49 @@ test.describe("discuss a note", () => {
     const source = await (await request.get(`${API_URL}/notes/${note.id}`)).json();
     expect(source.content).toBe("Source body");
     expect(source.reminders).toEqual(note.reminders);
+  });
+
+  test("review questions arrive as a suggestion and only change the note when applied", async ({
+    page,
+    request,
+  }) => {
+    const note = await createNote(request, {
+      name: uniqueName("Quiz"),
+      content: "Water boils at 100 C.",
+    });
+    const applied: string[] = [];
+    await page.route("**/api/notes/*/questions", (route) =>
+      route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({
+          proposal: {
+            id: "q1",
+            kind: "edit",
+            note_id: note.id,
+            title: note.name,
+            summary: "Add 1 review questions",
+            before: "Water boils at 100 C.",
+            after:
+              "Water boils at 100 C.\n\n> [!question]- At what temperature does water boil?\n> 100 C.",
+          },
+        }),
+      }),
+    );
+    await page.route("**/api/ai/proposals/*/apply", (route) => {
+      applied.push(route.request().url());
+      return route.fulfill({ status: 200, contentType: "application/json", body: "{}" });
+    });
+    const sheet = await openDiscuss(page, note.id);
+    await configure(sheet);
+    await sheet.getByRole("button", { name: "Review questions" }).click();
+    await expect(sheet.getByText("Add 1 review questions")).toBeVisible();
+    await expect(
+      sheet.getByText("+ > [!question]- At what temperature does water boil?"),
+    ).toBeVisible();
+    expect(applied).toHaveLength(0);
+    await sheet.getByRole("button", { name: "Apply" }).click();
+    await expect(sheet.getByText("Applied.")).toBeVisible();
+    expect(applied).toHaveLength(1);
   });
 });

@@ -4,6 +4,7 @@ import {
   historyFor,
   type ChatScope,
   type DiscussionBody,
+  type Proposal,
   type Turn,
 } from "./core";
 
@@ -50,6 +51,8 @@ export function useDiscussion(
         current.map((turn) => (turn.id === id ? { ...turn, ...change } : turn)),
       );
     let answer = "";
+    let steps: string[] = [];
+    let proposals: Proposal[] = [];
     let started = false;
     try {
       await beforeSend?.();
@@ -92,6 +95,14 @@ export function useDiscussion(
         else if (event.type === "usage")
           update({ usage: { input: event.input_tokens, output: event.output_tokens } });
         else if (event.type === "limit") update({ notice: event.message });
+        else if (event.type === "agent") update({ provider: event.provider, model: event.model });
+        else if (event.type === "step") {
+          steps = [...steps, event.label];
+          update({ steps });
+        } else if (event.type === "proposal") {
+          proposals = [...proposals, event.proposal];
+          update({ proposals });
+        }
       });
       if (!answer.trim())
         throw new Error(

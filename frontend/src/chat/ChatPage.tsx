@@ -26,8 +26,9 @@ export function ChatPage() {
   const [groupId, setGroupId] = useState<number | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const createNote = useCreateNewNote();
+  const [mode, setMode] = useState<"passages" | "agent">("passages");
   const scope: ChatScope | undefined =
-    choice === "library"
+    mode === "agent" || choice === "library"
       ? { kind: "library" }
       : groupId === null
         ? undefined
@@ -40,14 +41,14 @@ export function ChatPage() {
         : `Tag: ${tags.data?.find((item) => item.id === groupId)?.name ?? ""}`;
   const transport = useCallback(
     async (body: DiscussionBody, signal: AbortSignal) =>
-      fetch(`${getURL()}/chat`, {
+      fetch(`${getURL()}${mode === "agent" ? "/ai/agent" : "/chat"}`, {
         method: "POST",
         headers: await getHeaders(),
         body: JSON.stringify(body),
-        signal: AbortSignal.any([signal, AbortSignal.timeout(95_000)]),
+        signal: AbortSignal.any([signal, AbortSignal.timeout(mode === "agent" ? 170_000 : 95_000)]),
         credentials: "same-origin",
       }),
-    [],
+    [mode],
   );
   const chat = useDiscussion(transport, undefined, scope, {
     provider: ai.data?.provider ?? "",
@@ -112,22 +113,36 @@ export function ChatPage() {
     <div className="flex h-[calc(100svh-8.5rem)] min-h-96 flex-col rounded-lg border">
       <div className="flex shrink-0 flex-wrap items-center gap-2 border-b px-3 py-2">
         <label className="flex items-center gap-1.5 text-xs text-muted-foreground">
-          Ask about
+          Mode
           <select
             className={selectClass}
-            value={choice}
+            value={mode}
             disabled={chat.running}
-            onChange={(event) => {
-              setChoice(event.target.value as ScopeChoice);
-              setGroupId(null);
-            }}
+            onChange={(event) => setMode(event.target.value as "passages" | "agent")}
           >
-            <option value="library">Whole library</option>
-            <option value="project">A project</option>
-            <option value="tag">A tag</option>
+            <option value="passages">Answer from passages</option>
+            <option value="agent">Search and suggest edits</option>
           </select>
         </label>
-        {choice !== "library" && (
+        {mode === "passages" && (
+          <label className="flex items-center gap-1.5 text-xs text-muted-foreground">
+            Ask about
+            <select
+              className={selectClass}
+              value={choice}
+              disabled={chat.running}
+              onChange={(event) => {
+                setChoice(event.target.value as ScopeChoice);
+                setGroupId(null);
+              }}
+            >
+              <option value="library">Whole library</option>
+              <option value="project">A project</option>
+              <option value="tag">A tag</option>
+            </select>
+          </label>
+        )}
+        {mode === "passages" && choice !== "library" && (
           <select
             aria-label={choice === "project" ? "Project" : "Tag"}
             className={selectClass}
@@ -208,15 +223,16 @@ export function ChatPage() {
         <div className="min-h-0 flex-1">
           <ChatThread
             turns={chat.turns}
-            citations
+            citations={mode === "passages"}
             onSave={(turn) => void save(turn)}
             saveDisabled={chat.running || createNote.isPending}
             empty={
               <div className="flex flex-col items-center gap-1 py-12 text-center">
                 <p className="text-sm font-medium">Ask about what you have written</p>
                 <p className="max-w-sm text-xs text-muted-foreground">
-                  A few relevant passages go to {providerLabel(ai.data)}, never the whole library.
-                  Answers cite their passages; check them against your notes.
+                  {mode === "agent"
+                    ? `${providerLabel(ai.data)} can search and read your notes on its own and propose edits, new notes or tags. Nothing changes until you press Apply.`
+                    : `A few relevant passages go to ${providerLabel(ai.data)}, never the whole library. Answers cite their passages; check them against your notes.`}
                 </p>
               </div>
             }

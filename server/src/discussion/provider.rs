@@ -34,22 +34,81 @@ pub(super) fn payload(request: &DiscussionRequest, prompt: &Prompt) -> Value {
     }
 }
 
+fn endpoint_for(request: &DiscussionRequest) -> Result<String, ApiError> {
+    match (&request.base_url, request.provider) {
+        (Some(base), Provider::Openai) => Ok(format!(
+            "{}/chat/completions",
+            base.trim().trim_end_matches('/')
+        )),
+        (Some(_), Provider::Anthropic) => Err(ApiError::bad_request(
+            "A custom address works with the OpenAI-compatible provider.",
+        )),
+        (None, Provider::Openai) => Ok("https://api.openai.com/v1/chat/completions".into()),
+        (None, Provider::Anthropic) => Ok("https://api.anthropic.com/v1/messages".into()),
+    }
+}
+
+fn authorize(
+    builder: reqwest::RequestBuilder,
+    request: &DiscussionRequest,
+) -> Result<reqwest::RequestBuilder, ApiError> {
+    let mut key = HeaderValue::from_str(request.api_key.trim())
+        .map_err(|_| ApiError::bad_request("Invalid provider API key."))?;
+    key.set_sensitive(true);
+    let has_key = !request.api_key.trim().is_empty();
+    Ok(match request.provider {
+        Provider::Openai if has_key => builder.bearer_auth(request.api_key.trim()),
+        Provider::Openai => builder,
+        Provider::Anthropic => builder
+            .header("x-api-key", key)
+            .header("anthropic-version", "2023-06-01"),
+    })
+}
+
+fn status_error(status: u16) -> ApiError {
+    let message = match status {
+        401 | 403 => "The provider rejected the API key. Check its permissions and billing.",
+        429 => {
+            "The provider's rate or spending limit was reached. Check your provider account before trying again."
+        }
+        400 | 404 | 422 => {
+            "The provider rejected this model or request. Check the model ID and your account's model access."
+        }
+        _ => "The provider could not complete this request. No automatic retry was made.",
+    };
+    ApiError::new(axum::http::StatusCode::BAD_GATEWAY, message)
+}
+
+pub(super) async fn complete(
+    request: &DiscussionRequest,
+    payload: &Value,
+) -> Result<Value, ApiError> {
+    let endpoint = endpoint_for(request)?;
+    let response = authorize(CLIENT.post(&endpoint).json(payload), request)?
+        .send()
+        .await
+        .map_err(|_| {
+            ApiError::new(
+                axum::http::StatusCode::BAD_GATEWAY,
+                "Could not reach the AI provider. Check your connection; no automatic retry was made.",
+            )
+        })?;
+    if !response.status().is_success() {
+        return Err(status_error(response.status().as_u16()));
+    }
+    response.json::<Value>().await.map_err(|_| {
+        ApiError::new(
+            axum::http::StatusCode::BAD_GATEWAY,
+            "The provider returned an unreadable response.",
+        )
+    })
+}
+
 pub(super) async fn send(
     request: &DiscussionRequest,
     prompt: &Prompt,
 ) -> Result<reqwest::Response, ApiError> {
-    let endpoint = match (&request.base_url, request.provider) {
-        (Some(base), Provider::Openai) => {
-            format!("{}/chat/completions", base.trim().trim_end_matches('/'))
-        }
-        (Some(_), Provider::Anthropic) => {
-            return Err(ApiError::bad_request(
-                "A custom address works with the OpenAI-compatible provider.",
-            ));
-        }
-        (None, Provider::Openai) => "https://api.openai.com/v1/chat/completions".into(),
-        (None, Provider::Anthropic) => "https://api.anthropic.com/v1/messages".into(),
-    };
+    let endpoint = endpoint_for(request)?;
     send_to(&CLIENT, &endpoint, request, prompt).await
 }
 
@@ -77,21 +136,13 @@ async fn send_to(
     request: &DiscussionRequest,
     prompt: &Prompt,
 ) -> Result<reqwest::Response, ApiError> {
-    let mut key = HeaderValue::from_str(request.api_key.trim())
-        .map_err(|_| ApiError::bad_request("Invalid provider API key."))?;
-    key.set_sensitive(true);
-    let has_key = !request.api_key.trim().is_empty();
-    let builder = client
-        .post(endpoint)
-        .header("accept", "text/event-stream")
-        .json(&payload(request, prompt));
-    let builder = match request.provider {
-        Provider::Openai if has_key => builder.bearer_auth(request.api_key.trim()),
-        Provider::Openai => builder,
-        Provider::Anthropic => builder
-            .header("x-api-key", key)
-            .header("anthropic-version", "2023-06-01"),
-    };
+    let builder = authorize(
+        client
+            .post(endpoint)
+            .header("accept", "text/event-stream")
+            .json(&payload(request, prompt)),
+        request,
+    )?;
     let response = builder.send().await.map_err(|_| {
         ApiError::new(
             axum::http::StatusCode::BAD_GATEWAY,
@@ -99,17 +150,7 @@ async fn send_to(
         )
     })?;
     if !response.status().is_success() {
-        let message = match response.status().as_u16() {
-            401 | 403 => "The provider rejected the API key. Check its permissions and billing.",
-            429 => {
-                "The provider's rate or spending limit was reached. Check your provider account before trying again."
-            }
-            400 | 404 | 422 => {
-                "The provider rejected this model or request. Check the model ID and your account's model access."
-            }
-            _ => "The provider could not complete this request. No automatic retry was made.",
-        };
-        return Err(ApiError::new(axum::http::StatusCode::BAD_GATEWAY, message));
+        return Err(status_error(response.status().as_u16()));
     }
     if !response
         .headers()

@@ -9,6 +9,7 @@ import { StatusBar } from "expo-status-bar";
 import { useEffect, useState } from "react";
 import { AppState } from "react-native";
 import { KeyboardProvider } from "react-native-keyboard-controller";
+import { ShareIntentProvider } from "expo-share-intent";
 import { ApiError } from "@/api/client";
 import { ConnectionProvider, useConnection } from "@/api/connection";
 import { ReadingFontProvider, useReadingFont } from "@/hooks/use-reading-font";
@@ -89,6 +90,7 @@ function RootNavigator() {
 export default function RootLayout() {
   const [queryClient] = useState(createQueryClient);
   return (
+    <ShareIntentProvider>
     <KeyboardProvider>
       <QueryClientProvider client={queryClient}>
         <ConnectionProvider>
@@ -98,5 +100,6 @@ export default function RootLayout() {
         </ConnectionProvider>
       </QueryClientProvider>
     </KeyboardProvider>
+    </ShareIntentProvider>
   );
 }

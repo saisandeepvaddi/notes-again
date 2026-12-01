@@ -23,6 +23,9 @@ import { getHeaders, getURL } from "@/utils/fetchers";
 import { useCreateNewNote } from "@/notes/new-note-form/useCreateNewNote";
 import { answerAsNote, ACTIONS, type Turn, type DiscussionBody } from "./core";
 import { ChatComposer, ChatThread } from "./ChatView";
+import { ProposalCard } from "./ProposalCard";
+import { ProposalSchema, type Proposal } from "./core";
+import { postFetcher } from "@/utils/fetchers";
 import { DiscussionSettings } from "./DiscussionSettings";
 import { useDiscussion } from "./useDiscussion";
 import { providerLabel, useAiConfig } from "./aiConfig";
@@ -54,6 +57,28 @@ export function DiscussionPanel({ noteId, title, open, onOpenChange, beforeSend 
   });
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [saving, setSaving] = useState<Turn | null>(null);
+  const [questions, setQuestions] = useState<
+    | { status: "idle" }
+    | { status: "loading" }
+    | { status: "error"; message: string }
+    | { status: "ready"; proposal: Proposal }
+  >({ status: "idle" });
+  const makeQuestions = async () => {
+    setQuestions({ status: "loading" });
+    try {
+      await beforeSend();
+      const result = await postFetcher(`/notes/${noteId}/questions`)(
+        JSON.stringify({ stored: true, question: "questions" }),
+      );
+      const proposal = ProposalSchema.parse((result as { proposal: unknown }).proposal);
+      setQuestions({ status: "ready", proposal });
+    } catch (failure) {
+      setQuestions({
+        status: "error",
+        message: failure instanceof Error ? failure.message : "Could not write questions.",
+      });
+    }
+  };
   const createNote = useCreateNewNote();
   useEffect(() => {
     if (!open) chat.stop();
@@ -98,6 +123,14 @@ export function DiscussionPanel({ noteId, title, open, onOpenChange, beforeSend 
               <Button
                 variant="ghost"
                 size="xs"
+                onClick={() => void makeQuestions()}
+                disabled={chat.running || questions.status === "loading" || !configured}
+              >
+                {questions.status === "loading" ? "Writing questions…" : "Review questions"}
+              </Button>
+              <Button
+                variant="ghost"
+                size="xs"
                 onClick={chat.clear}
                 disabled={chat.running || !chat.turns.length}
               >
@@ -105,6 +138,16 @@ export function DiscussionPanel({ noteId, title, open, onOpenChange, beforeSend 
               </Button>
             </div>
           </div>
+          {questions.status === "ready" && (
+            <div className="max-h-[45%] shrink-0 overflow-y-auto border-b p-3">
+              <ProposalCard key={questions.proposal.id} proposal={questions.proposal} />
+            </div>
+          )}
+          {questions.status === "error" && (
+            <p role="alert" className="shrink-0 border-b px-4 py-2 text-xs text-destructive">
+              {questions.message}
+            </p>
+          )}
           {settingsOpen || !configured ? (
             <div className="min-h-0 flex-1 overflow-y-auto p-4">
               <DiscussionSettings />

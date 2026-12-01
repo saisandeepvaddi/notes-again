@@ -104,4 +104,58 @@ test.describe("library chat", () => {
     await page.getByRole("button", { name: `Delete chat: ${question}` }).click();
     await expect(page.getByRole("button", { name: question, exact: true })).toHaveCount(0);
   });
+
+  test("agent mode shows what the assistant did and applies a suggestion only on request", async ({
+    page,
+  }) => {
+    await page.request.put(`${API_URL}/ai/config`, {
+      data: { provider: "openai", model: "gpt-4.1-mini", api_key: "sk-e2e-never-real" },
+    });
+    await page.request.put(`${API_URL}/ai/enabled`, { data: { enabled: true } });
+    const applied: string[] = [];
+    await page.route("**/api/ai/agent", (route) =>
+      route.fulfill({
+        status: 200,
+        contentType: "text/event-stream",
+        body: sse([
+          { type: "agent", provider: "openai", model: "gpt-4.1-mini" },
+          { type: "step", tool: "search_notes", label: 'Searched notes for "tides" (2 passages)' },
+          {
+            type: "proposal",
+            proposal: {
+              id: "p1",
+              kind: "edit",
+              note_id: 1,
+              title: "Tides",
+              summary: "Add the cause",
+              before: "Tides rise.\nOld line.",
+              after: "Tides rise because of the moon.\nOld line.",
+            },
+          },
+          { type: "delta", text: "I suggested one edit." },
+          { type: "done" },
+        ]),
+      }),
+    );
+    await page.route("**/api/ai/proposals/*/apply", (route) => {
+      applied.push(route.request().url());
+      return route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: '{"kind":"edit","note_id":1}',
+      });
+    });
+    await page.goto("/chat");
+    await page.getByLabel("Mode").selectOption("agent");
+    await page.getByLabel("Your question").fill("Improve my tides note");
+    await page.getByRole("button", { name: "Send", exact: true }).click();
+    await expect(page.getByText('Searched notes for "tides" (2 passages)')).toBeVisible();
+    await expect(page.getByText("Suggested edit: Tides")).toBeVisible();
+    await expect(page.getByText("+ Tides rise because of the moon.")).toBeVisible();
+    await expect(page.getByText("I suggested one edit.")).toBeVisible();
+    expect(applied).toHaveLength(0);
+    await page.getByRole("button", { name: "Apply" }).click();
+    await expect(page.getByText("Applied.")).toBeVisible();
+    expect(applied).toHaveLength(1);
+  });
 });

@@ -1,0 +1,7 @@
+CREATE TABLE IF NOT EXISTS ai_proposals (
+	id VARCHAR NOT NULL PRIMARY KEY,
+	kind VARCHAR NOT NULL,
+	payload TEXT NOT NULL,
+	base_hash VARCHAR,
+	created_at DATETIME NOT NULL
+);

@@ -74,26 +74,33 @@ Desktop only (macOS, Windows, Linux through the Tauri bundle; verified on macOS 
 
 ## 6. Mobile verification and share-in
 
-- [ ] Prepare a local development build for the owner's iPhone (no App Store, no distribution signing).
-- [ ] Manual checklist the owner runs on the device: startup time, scrolling with a large library, sync with the desktop, attachments, Markdown rendering, keyboard toolbar.
-- [ ] iOS share-in saves a Note only with the URL, title, selected text and the extension's frontmatter; shared images become attachments. No article extraction on the phone.
-- [ ] Add due-review notifications to the parity list (none exist today).
+- [x] Prepare a local development build (`mobile/scripts/build-ios-device.sh`; it needs the owner's Apple team on first run) for the owner's iPhone (no App Store, no distribution signing).
+- [ ] Manual checklist the owner runs (written: [mobile-device-checklist.md](../mobile-device-checklist.md); not run) on the device: startup time, scrolling with a large library, sync with the desktop, attachments, Markdown rendering, keyboard toolbar.
+- [x] iOS share-in saves (built with `expo-share-intent`; `expo prebuild` generates the extension target, but nothing has run on a device or simulator) a Note only with the URL, title, selected text and the extension's frontmatter; shared images become attachments. No article extraction on the phone.
+- [x] Due-review notifications are on the parity list (none exist today).
 
 ## 7. AI harness
 
-Follows [ai-workspace.md](ai-workspace.md): bounded tool loop, read tools over the notebook, proposals the owner approves, mobile adoption. Every phase respects the kill switch.
+Follows [ai-workspace.md](ai-workspace.md); every phase respects the kill switch.
+
+- [x] Bounded tool loop for OpenAI, Anthropic and OpenAI-compatible servers (6 steps, 150 s, size caps), read tools over the notebook and write-shaped tools that only create proposals.
+- [x] Proposals the owner applies or dismisses: edit (with a diff and a hash check that refuses a note that changed), new note (Note only) and tag changes. The Chat page has a "Search and suggest edits" mode that shows each step and the proposal cards.
+- [x] Tests: a scripted upstream drives the OpenAI path end to end; Anthropic's response and tool formats are unit-tested but not run against the real API.
+- [ ] Mobile adoption of the agent and proposals, token streaming of the final answer, and a live-provider check (all not done).
 
 ## 8. Recall questions
 
-- [ ] The AI proposes questions for a note; the owner accepts or edits them. Each is a foldable callout in the note, for example `> [!question]- What does FSRS stand for?` with the answer inside, so it renders, exports and syncs as plain Markdown.
-- [ ] Review shows a note's questions one at a time with the answer hidden until revealed; the rating applies to the note's schedule.
-- [ ] Built on the harness's structured output and proposal cards; nothing is written without approval.
+- [x] The AI proposes questions (the note's AI panel has a "Review questions" button) for a note; the owner accepts or edits them. Each is a foldable callout in the note, for example `> [!question]- What does FSRS stand for?` with the answer inside, so it renders, exports and syncs as plain Markdown.
+- [x] Review shows each question collapsed with the answer hidden until opened (the foldable callout does this in the reader; a one-at-a-time view was not built), and the rating applies to the note's schedule.
+- [x] Built on the harness's structured output and proposal cards; nothing is written without approval.
 
 ## Details decided without asking
 
 Exact error wording; test coverage per item as listed; this checklist layout. Edits to AGENTS.md, the READMEs and the parity list land with each item. Mobile parity additions: the kill switch, opening Markdown files from the Files app, due-review notifications; tabs and split view are marked "not applicable" for the phone.
 
 ## Progress log
+
+- 2026-12-01: items 6 to 8 built to the extent listed above. Item 6 is the least verified: the share extension is only proven to generate in `expo prebuild`, and the device checks are the owner's. Item 7 has the whole server loop with Rust integration tests and the Chat UI with a Playwright flow against a mocked stream. Item 8 reuses the proposal flow, so questions are only written after Apply.
 
 - 2026-12-01: item 5 built. `POST /api/export/files` and `POST /api/import/files` (uids, project folders, tags, difficulty, status, dates and attachments survive; re-import is idempotent; review history does not travel in Markdown). The export dialog has a "Markdown files (ZIP)" option and the Import page accepts the ZIP. Rust round-trip tests (export from one library, import into a fresh one, compare) and a Playwright flow pass.
 

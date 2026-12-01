@@ -66,6 +66,20 @@ export type ChatScope =
   | { kind: "project"; id: number }
   | { kind: "tag"; id: number }
   | { kind: "notes"; ids: number[] };
+export const ProposalSchema = z.object({
+  id: z.string(),
+  kind: z.enum(["edit", "note", "tags"]),
+  title: z.string(),
+  summary: z.string().default(""),
+  note_id: z.number().optional(),
+  before: z.string().optional(),
+  after: z.string().optional(),
+  project: z.string().nullable().optional(),
+  tags: z.array(z.string()).optional(),
+  add: z.array(z.string()).optional(),
+  remove: z.array(z.string()).optional(),
+});
+export type Proposal = z.infer<typeof ProposalSchema>;
 const count = z.number().int().nonnegative().nullable();
 export const EventSchema = z.discriminatedUnion("type", [
   z.object({
@@ -80,6 +94,9 @@ export const EventSchema = z.discriminatedUnion("type", [
     provider: z.string(),
     model: z.string(),
   }),
+  z.object({ type: z.literal("agent"), provider: z.string(), model: z.string() }),
+  z.object({ type: z.literal("step"), tool: z.string(), label: z.string() }),
+  z.object({ type: z.literal("proposal"), proposal: ProposalSchema }),
   z.object({ type: z.literal("delta"), text: z.string() }),
   z.object({ type: z.literal("usage"), input_tokens: count, output_tokens: count }),
   z.object({ type: z.literal("limit"), message: z.string() }),
@@ -96,6 +113,8 @@ export interface Turn {
   sources?: Passage[];
   usage?: { input: number | null; output: number | null };
   notice?: string;
+  steps?: string[];
+  proposals?: Proposal[];
   provider: string;
   model: string;
 }

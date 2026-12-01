@@ -1,3 +1,4 @@
+mod agent;
 mod chat;
 mod config;
 mod provider;
@@ -267,6 +268,10 @@ pub fn router() -> Router<AppState> {
     Router::new()
         .route("/notes/{id}/discuss", post(discuss))
         .route("/chat", post(chat::chat))
+        .route("/ai/agent", post(agent::agent))
+        .route("/notes/{id}/questions", post(agent::questions))
+        .route("/ai/proposals/{id}/apply", post(agent::apply))
+        .route("/ai/proposals/{id}", axum::routing::delete(agent::reject))
         .merge(config::router())
         .layer(DefaultBodyLimit::max(128 * 1024))
         .merge(threads::router().layer(DefaultBodyLimit::max(640 * 1024)))

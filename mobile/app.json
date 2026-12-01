@@ -34,6 +34,19 @@
       "expo-router",
       "expo-secure-store",
       [
+        "expo-share-intent",
+        {
+          "iosActivationRules": {
+            "NSExtensionActivationSupportsWebURLWithMaxCount": 1,
+            "NSExtensionActivationSupportsWebPageWithMaxCount": 1,
+            "NSExtensionActivationSupportsText": true,
+            "NSExtensionActivationSupportsImageWithMaxCount": 5
+          },
+          "iosShareExtensionName": "Save to Notes Again",
+          "disableAndroid": true
+        }
+      ],
+      [
         "expo-camera",
         {
           "cameraPermission": "Notes Again uses the camera to scan the sign-in QR code from your Notes Again server.",

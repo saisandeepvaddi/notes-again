@@ -21,6 +21,7 @@ import {
 import { Spinner } from "@/components/ui/spinner";
 import { toast } from "@/components/ui/toast";
 import { answerHtml } from "./answerHtml";
+import { ProposalCard } from "./ProposalCard";
 import { checkCitations } from "./citations";
 import type { Turn } from "./core";
 
@@ -163,6 +164,16 @@ export function ChatThread({
                 <MessageScrollerItem messageId={`${turn.id}-a`}>
                   <Message>
                     <MessageContent className="gap-3">
+                      {turn.steps?.length ? (
+                        <ul
+                          className="flex flex-col gap-0.5 text-xs text-muted-foreground"
+                          aria-label="What the assistant did"
+                        >
+                          {turn.steps.map((step, index) => (
+                            <li key={index}>• {step}</li>
+                          ))}
+                        </ul>
+                      ) : null}
                       {turn.answer ? (
                         <AnswerText turn={turn} citations={citations} />
                       ) : (
@@ -179,6 +190,9 @@ export function ChatThread({
                           )}
                         </p>
                       )}
+                      {turn.proposals?.map((proposal) => (
+                        <ProposalCard key={proposal.id} proposal={proposal} />
+                      ))}
                       {turn.notice && (
                         <p className="text-xs text-muted-foreground">{turn.notice}</p>
                       )}

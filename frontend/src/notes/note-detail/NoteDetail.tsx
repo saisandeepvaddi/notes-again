@@ -10,7 +10,10 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { usePageCommands, type PaletteCommand } from "@/command-palette/PaletteContext";
+import { displayAttributes } from "@/lib/noteDisplay";
 import { setZen } from "@/lib/zenMode";
+import { DisplayMenu } from "./DisplayMenu";
+import { useNoteDisplay } from "./useNoteDisplay";
 import { ZenExit } from "../ZenExit";
 import { forgetRecentNote, rememberRecentNote } from "@/command-palette/recentNotes";
 import { Button } from "@/components/ui/button";
@@ -25,6 +28,9 @@ import { Link, useBlocker, useNavigate } from "@tanstack/react-router";
 import {
   ArrowLeftIcon,
   ArrowsInSimpleIcon,
+  ClockCounterClockwiseIcon,
+  LinkSimpleIcon,
+  PaperclipIcon,
   CheckCircleIcon,
   ClockIcon,
   DotsThreeIcon,
@@ -126,6 +132,11 @@ export function NoteDetail({ note }: NoteDetailProps) {
     }
   };
   const [linkOpen, setLinkOpen] = useState(false);
+  const {
+    display,
+    change: changeDisplay,
+    reset: resetDisplay,
+  } = useNoteDisplay(note.uid ?? `id-${noteId}`);
   const [historyOpen, setHistoryOpen] = useState(false);
   const [historyMounted, setHistoryMounted] = useState(false);
   const { mutateAsync: attachTag } = useAttachTag({ noteId });
@@ -444,7 +455,10 @@ export function NoteDetail({ note }: NoteDetailProps) {
   };
 
   return (
-    <div className="note-page -m-4 flex min-h-[calc(100dvh-3rem)] flex-col md:min-h-dvh">
+    <div
+      className="note-page -m-4 flex min-h-[calc(100dvh-3rem)] flex-col md:min-h-dvh"
+      {...displayAttributes(display)}
+    >
       <div
         ref={barRef}
         data-condensed={condensed}
@@ -494,39 +508,6 @@ export function NoteDetail({ note }: NoteDetailProps) {
           <Button
             size="sm"
             variant="outline"
-            disabled={attaching}
-            onClick={() => fileInput.current?.click()}
-          >
-            {attaching ? "Attaching…" : "Attach"}
-          </Button>
-          <Button size="sm" variant="outline" onClick={() => setLinkOpen(true)}>
-            Link note
-          </Button>
-          <Button size="sm" variant="outline" onClick={() => setZen(true)} title="Zen mode">
-            Zen
-          </Button>
-          <Button
-            size="sm"
-            variant="outline"
-            onClick={() => {
-              void flushSave().then(
-                () => {
-                  setHistoryMounted(true);
-                  setHistoryOpen(true);
-                },
-                () =>
-                  toast.add({
-                    type: "error",
-                    description: "Save this note successfully before opening its history.",
-                  }),
-              );
-            }}
-          >
-            History
-          </Button>
-          <Button
-            size="sm"
-            variant="outline"
             onClick={() => {
               void flushSave().then(
                 () => {
@@ -560,6 +541,7 @@ export function NoteDetail({ note }: NoteDetailProps) {
               </button>
             ) : null}
           </span>
+          <DisplayMenu display={display} onChange={changeDisplay} onReset={resetDisplay} />
           <Popover open={actionsOpen} onOpenChange={setActionsOpen}>
             <PopoverTrigger
               render={
@@ -595,6 +577,27 @@ export function NoteDetail({ note }: NoteDetailProps) {
                 }}
               >
                 <DownloadSimpleIcon /> Download as Markdown
+              </Button>
+              <Button
+                size="sm"
+                variant="ghost"
+                className="w-full justify-start"
+                onClick={() => {
+                  setActionsOpen(false);
+                  void flushSave().then(
+                    () => {
+                      setHistoryMounted(true);
+                      setHistoryOpen(true);
+                    },
+                    () =>
+                      toast.add({
+                        type: "error",
+                        description: "Save this note successfully before opening its history.",
+                      }),
+                  );
+                }}
+              >
+                <ClockCounterClockwiseIcon /> History
               </Button>
               <Separator className="my-1" />
               <Button
@@ -739,11 +742,30 @@ export function NoteDetail({ note }: NoteDetailProps) {
 
       <div className="flex-1 px-4 pt-6 pb-20 md:px-8">
         <div className="note-column note-sheet">
-          <div className="mb-3 flex items-center justify-end gap-2">
-            {viewMode === "source" ? null : (
-              <OutlineButton markdown={content} scope=".note-sheet" />
-            )}
-            <ViewModeSwitch value={viewMode} onChange={changeViewMode} />
+          <div className="mb-3 flex items-center justify-between gap-2">
+            <div data-zen-hide className="flex items-center gap-1">
+              {viewMode === "read" ? null : (
+                <>
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    disabled={attaching}
+                    onClick={() => fileInput.current?.click()}
+                  >
+                    <PaperclipIcon /> {attaching ? "Attaching…" : "Attach"}
+                  </Button>
+                  <Button size="sm" variant="ghost" onClick={() => setLinkOpen(true)}>
+                    <LinkSimpleIcon /> Link note
+                  </Button>
+                </>
+              )}
+            </div>
+            <div className="flex items-center gap-2">
+              {viewMode === "source" ? null : (
+                <OutlineButton markdown={content} scope=".note-sheet" />
+              )}
+              <ViewModeSwitch value={viewMode} onChange={changeViewMode} />
+            </div>
           </div>
           {viewMode === "edit" ? (
             <MarkdownEditor

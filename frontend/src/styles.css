@@ -89,8 +89,14 @@
   --sidebar-ring: oklch(0.62 0.11 152);
 }
 
-:root[data-reading-font="serif"] {
+:is(:root, .note-page)[data-reading-font="serif"] {
   --reading-font: "Literata Variable", serif;
+  --font-reading: var(--reading-font);
+}
+
+.note-page[data-reading-font="sans"] {
+  --reading-font: "Geist Variable", sans-serif;
+  --font-reading: var(--reading-font);
 }
 
 .dark {
@@ -514,40 +520,56 @@
   --note-gap: 0.85em;
 }
 
-:root[data-measure="narrow"] {
+:is(:root, .note-page)[data-measure="narrow"] {
   --note-measure: 36rem;
 }
 
-:root[data-measure="wide"] {
+:is(:root, .note-page)[data-measure="wide"] {
   --note-measure: 62rem;
 }
 
-:root[data-text-size="small"] {
+:is(:root, .note-page)[data-text-size="small"] {
   --note-size: 0.9375rem;
 }
 
-:root[data-text-size="large"] {
+:is(:root, .note-page)[data-text-size="large"] {
   --note-size: 1.125rem;
 }
 
-:root[data-text-size="xlarge"] {
+:is(:root, .note-page)[data-text-size="xlarge"] {
   --note-size: 1.3125rem;
 }
 
-:root[data-line="compact"] {
+:is(:root, .note-page)[data-line="compact"] {
   --note-leading: 1.5;
 }
 
-:root[data-line="relaxed"] {
+:is(:root, .note-page)[data-line="relaxed"] {
   --note-leading: 1.95;
 }
 
-:root[data-gap="tight"] {
+:is(:root, .note-page)[data-gap="tight"] {
   --note-gap: 0.5em;
 }
 
-:root[data-gap="airy"] {
+:is(:root, .note-page)[data-gap="airy"] {
   --note-gap: 1.3em;
+}
+
+.note-page[data-measure="comfortable"] {
+  --note-measure: 44rem;
+}
+
+.note-page[data-text-size="medium"] {
+  --note-size: 1rem;
+}
+
+.note-page[data-line="normal"] {
+  --note-leading: 1.7;
+}
+
+.note-page[data-gap="normal"] {
+  --note-gap: 0.85em;
 }
 
 .note-column {
@@ -556,20 +578,29 @@
   margin-inline: auto;
 }
 
-:root[data-note-align="left"] .note-column {
+:is(:root, .note-page)[data-note-align="left"] .note-column {
   margin-inline: 0;
 }
 
-:root[data-note-align="full"] .note-column {
+:is(:root, .note-page)[data-note-align="full"] .note-column {
   max-width: none;
+}
+
+.note-page[data-note-align="center"] .note-column {
+  margin-inline: auto;
+  max-width: var(--note-measure);
 }
 
 .note-bar {
   grid-template-columns: 1fr minmax(0, var(--note-measure)) 1fr;
 }
 
-:root:is([data-note-align="left"], [data-note-align="full"]) .note-bar {
+:is(:root, .note-page):is([data-note-align="left"], [data-note-align="full"]) .note-bar {
   grid-template-columns: auto minmax(0, 1fr) auto;
+}
+
+.note-page[data-note-align="center"] .note-bar {
+  grid-template-columns: 1fr minmax(0, var(--note-measure)) 1fr;
 }
 
 :root[data-note-border="on"] .note-sheet {

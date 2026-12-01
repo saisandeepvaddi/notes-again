@@ -15,6 +15,7 @@ test.describe("note history", () => {
     });
 
     await page.goto(`/notes/${note.id}`);
+    await page.getByRole("button", { name: "More note actions" }).click();
     await page.getByRole("button", { name: "History", exact: true }).click();
     const sheet = page.getByRole("dialog", { name: "History" });
     await sheet.getByRole("button", { name: /characters/ }).click();
@@ -44,6 +45,7 @@ test.describe("note history", () => {
   test("a note without edits shows an empty history", async ({ page, request }) => {
     const note = await createNote(request, { name: uniqueName("Fresh") });
     await page.goto(`/notes/${note.id}`);
+    await page.getByRole("button", { name: "More note actions" }).click();
     await page.getByRole("button", { name: "History", exact: true }).click();
     await expect(
       page.getByRole("dialog", { name: "History" }).getByText("No earlier versions yet."),

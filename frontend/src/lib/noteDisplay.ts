@@ -1,0 +1,66 @@
+import {
+  LINE_HEIGHTS,
+  MEASURES,
+  PARAGRAPH_GAPS,
+  TEXT_SIZES,
+  type ReadingPrefs,
+} from "./readingPrefs";
+import type { NoteAlign } from "./noteLayout";
+import type { ReadingFont } from "./readingFont";
+
+export type NoteDisplay = Partial<ReadingPrefs> & { font?: ReadingFont; align?: NoteAlign };
+
+const KEY = "note-display.v1";
+const LIMIT = 300;
+
+const pick = <T extends string>(value: unknown, allowed: readonly T[]): T | undefined =>
+  allowed.includes(value as T) ? (value as T) : undefined;
+
+export function sanitizeNoteDisplay(value: unknown): NoteDisplay {
+  const raw = (typeof value === "object" && value ? value : {}) as Record<string, unknown>;
+  const out: NoteDisplay = {
+    measure: pick(raw.measure, MEASURES),
+    size: pick(raw.size, TEXT_SIZES),
+    line: pick(raw.line, LINE_HEIGHTS),
+    gap: pick(raw.gap, PARAGRAPH_GAPS),
+    font: pick(raw.font, ["sans", "serif"] as const),
+    align: pick(raw.align, ["center", "left", "full"] as const),
+  };
+  return Object.fromEntries(Object.entries(out).filter(([, v]) => v !== undefined));
+}
+
+function readAll(): Record<string, NoteDisplay> {
+  try {
+    const parsed = JSON.parse(window.localStorage.getItem(KEY) ?? "{}") as Record<string, unknown>;
+    return Object.fromEntries(
+      Object.entries(parsed).map(([uid, display]) => [uid, sanitizeNoteDisplay(display)]),
+    );
+  } catch {
+    return {};
+  }
+}
+
+export function getNoteDisplay(uid: string): NoteDisplay {
+  return readAll()[uid] ?? {};
+}
+
+export function setNoteDisplay(uid: string, display: NoteDisplay) {
+  try {
+    const all = readAll();
+    delete all[uid];
+    if (Object.keys(display).length) all[uid] = display;
+    const entries = Object.entries(all).slice(-LIMIT);
+    window.localStorage.setItem(KEY, JSON.stringify(Object.fromEntries(entries)));
+  } catch {}
+}
+
+export function displayAttributes(display: NoteDisplay) {
+  return {
+    "data-measure": display.measure,
+    "data-text-size": display.size,
+    "data-line": display.line,
+    "data-gap": display.gap,
+    "data-reading-font": display.font,
+    "data-note-align": display.align,
+  };
+}

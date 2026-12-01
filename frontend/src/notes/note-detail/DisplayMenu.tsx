@@ -1,0 +1,183 @@
+import { TextAaIcon } from "@phosphor-icons/react";
+import { useState } from "react";
+import { Button } from "@/components/ui/button";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Separator } from "@/components/ui/separator";
+import { cn } from "@/lib/utils";
+import { getStoredNoteAlign, type NoteAlign } from "@/lib/noteLayout";
+import type { NoteDisplay } from "@/lib/noteDisplay";
+import { getStoredReadingFont, type ReadingFont } from "@/lib/readingFont";
+import {
+  getStoredReadingPrefs,
+  LINE_HEIGHTS,
+  MEASURES,
+  PARAGRAPH_GAPS,
+  READING_PRESETS,
+  TEXT_SIZES,
+  type ReadingPrefs,
+} from "@/lib/readingPrefs";
+import { setZen } from "@/lib/zenMode";
+
+const LABELS = {
+  size: { small: "S", medium: "M", large: "L", xlarge: "XL" },
+  measure: { narrow: "Narrow", comfortable: "Medium", wide: "Wide" },
+  line: { compact: "Tight", normal: "Normal", relaxed: "Loose" },
+  gap: { tight: "Tight", normal: "Normal", airy: "Airy" },
+} as const;
+
+const GROUPS = [
+  { key: "size", title: "Text size", options: TEXT_SIZES },
+  { key: "measure", title: "Line length", options: MEASURES },
+  { key: "line", title: "Line spacing", options: LINE_HEIGHTS },
+  { key: "gap", title: "Paragraph spacing", options: PARAGRAPH_GAPS },
+] as const;
+
+function Segmented<T extends string>({
+  label,
+  value,
+  options,
+  names,
+  onChange,
+}: {
+  label: string;
+  value: T;
+  options: readonly T[];
+  names: Record<string, string>;
+  onChange: (value: T) => void;
+}) {
+  return (
+    <div className="flex flex-col gap-1">
+      <p className="text-xs text-muted-foreground">{label}</p>
+      <div
+        role="radiogroup"
+        aria-label={label}
+        className="grid w-full auto-cols-fr grid-flow-col gap-0.5 rounded-md border p-0.5"
+      >
+        {options.map((option) => (
+          <Button
+            key={option}
+            type="button"
+            size="xs"
+            variant="ghost"
+            role="radio"
+            aria-checked={value === option}
+            className={cn(value === option && "bg-muted text-foreground")}
+            onClick={() => onChange(option)}
+          >
+            {names[option]}
+          </Button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+interface Props {
+  display: NoteDisplay;
+  onChange: (patch: NoteDisplay) => void;
+  onReset: () => void;
+}
+
+export function DisplayMenu({ display, onChange, onReset }: Props) {
+  const [open, setOpen] = useState(false);
+  const defaults: ReadingPrefs = getStoredReadingPrefs();
+  const effective: ReadingPrefs = { ...defaults, ...stripUndefined(display) };
+  const font: ReadingFont = display.font ?? getStoredReadingFont();
+  const align: NoteAlign = display.align ?? getStoredNoteAlign();
+  const customised = Object.keys(display).length > 0;
+  const activePreset = READING_PRESETS.find((preset) =>
+    (Object.keys(preset.prefs) as (keyof ReadingPrefs)[]).every(
+      (key) => preset.prefs[key] === effective[key],
+    ),
+  );
+
+  return (
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger
+        render={
+          <Button
+            size="icon-sm"
+            variant={customised ? "secondary" : "ghost"}
+            aria-label="Display options"
+            title="Display options for this note"
+          >
+            <TextAaIcon />
+          </Button>
+        }
+      />
+      <PopoverContent align="end" className="w-80 gap-3 p-3">
+        <div className="flex flex-col gap-0.5">
+          <p className="text-sm font-medium">Display</p>
+          <p className="text-xs text-muted-foreground">
+            Applies to this note only. Your defaults live in Settings.
+          </p>
+        </div>
+        <div role="radiogroup" aria-label="Layout" className="grid grid-cols-3 gap-1">
+          {READING_PRESETS.map((preset) => (
+            <Button
+              key={preset.id}
+              type="button"
+              size="xs"
+              variant="outline"
+              role="radio"
+              aria-checked={activePreset?.id === preset.id}
+              title={preset.description}
+              className={cn(activePreset?.id === preset.id && "border-primary bg-primary/5")}
+              onClick={() => onChange(preset.prefs)}
+            >
+              {preset.label}
+            </Button>
+          ))}
+        </div>
+        {GROUPS.map((group) => (
+          <Segmented
+            key={group.key}
+            label={group.title}
+            value={effective[group.key]}
+            options={group.options as readonly string[]}
+            names={LABELS[group.key]}
+            onChange={(value) => onChange({ [group.key]: value } as NoteDisplay)}
+          />
+        ))}
+        <Segmented
+          label="Font"
+          value={font}
+          options={["sans", "serif"] as const}
+          names={{ sans: "Sans", serif: "Serif" }}
+          onChange={(value) => onChange({ font: value })}
+        />
+        <Segmented
+          label="Alignment"
+          value={align}
+          options={["center", "left", "full"] as const}
+          names={{ center: "Centered", left: "Left", full: "Full width" }}
+          onChange={(value) => onChange({ align: value })}
+        />
+        <Separator />
+        <div className="flex items-center justify-between gap-2">
+          <Button type="button" size="xs" variant="ghost" disabled={!customised} onClick={onReset}>
+            Use my defaults
+          </Button>
+          <Button
+            type="button"
+            size="xs"
+            variant="outline"
+            onClick={() => {
+              setOpen(false);
+              setZen(true);
+            }}
+          >
+            Zen mode
+          </Button>
+        </div>
+      </PopoverContent>
+    </Popover>
+  );
+}
+
+function stripUndefined(display: NoteDisplay): Partial<ReadingPrefs> {
+  const { measure, size, line, gap } = display;
+  return Object.fromEntries(
+    Object.entries({ measure, size, line, gap }).filter(([, v]) => v !== undefined),
+  );
+}

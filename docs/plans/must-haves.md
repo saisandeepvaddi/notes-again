@@ -1,0 +1,98 @@
+# Plan: must-have features from user research
+
+Status: drafted 2026-12-01 from an owner interview; waiting for the owner's confirmation before any work starts. Supersedes the "evaluate" items of stage 6 in [knowledge-workflow.md](knowledge-workflow.md) for tabs and split view. The AI harness itself stays in [ai-workspace.md](ai-workspace.md).
+
+## Why these
+
+Research on what users of other note and review apps ask for (forum threads and review sites; no direct social-media access, so treat it as directional) gave 18 needs. The owner picked the must-haves below. Deferred: Android, full mobile parity, encryption at rest and end-to-end, peek review, passage highlights, semantic search, MCP/API docs, pinned notes and saved searches and templates, offline web, accessibility pass.
+
+## Decisions
+
+- Scope: web, desktop and the extension first; iOS follows. No Android for now. Tabs and split view do not apply to the phone.
+- Recall stays note-level: questions are written inside the note, there is no separate card object.
+- AI is opt-in with a per-device kill switch.
+- The URL scheme stays `notesagain://` (the phone and the connect links already use it).
+- Files opened from disk are edited in place and are not copied into the library unless the owner adds them.
+- A change counts as done only when it passes: unit tests, the full Playwright suite against the production build (`E2E_BUILT=1`), `make check-clients`, and a clean GitHub CI run. Anything that needs a real iPhone gets a manual checklist the owner runs.
+
+## Order
+
+1. AI kill switch
+2. Editor coverage and `[[` linking
+3. Tabs, then split panes
+4. `notesagain://` links and opening Markdown files (as tabs)
+5. Plain-files export
+6. Mobile device verification and iOS share-in
+7. AI harness (ai-workspace.md phases 3 to 5)
+8. Recall questions
+
+## 1. AI kill switch
+
+- [ ] Settings → AI has one switch, "Use AI features", off by default. A device that already has a saved provider starts on.
+- [ ] Off hides the AI button on notes, the "AI chat" sidebar entry, AI command-palette entries and provider setup; `/chat` redirects to Settings → AI.
+- [ ] The server refuses `/api/chat`, `/api/notes/{id}/discuss`, `/api/ai/test` and the thread endpoints with 403 and "AI features are turned off on this device." The state is a `device_settings` row, so no migration and no sync.
+- [ ] Off keeps the key and chats; "Remove key and chats" deletes both.
+- [ ] Tests: server (403 when off, default derived from an existing config), Playwright (hidden when off, visible when on, existing AI specs keep passing).
+- [ ] Mobile gets its own switch later (parity list).
+
+## 2. Editor coverage and `[[` linking
+
+- [ ] The visual editor opens and round-trips notes with titled and foldable callouts and `<details>` without falling back to source; then wikilinks, sub and superscript, and comments. Anything it cannot represent stays an untouched raw block, as math and Mermaid are today.
+- [ ] Typing `[[` opens a note picker and inserts `[Title](note:<uid>)`; imported `[[Title]]` keeps rendering as a label.
+- [ ] Round-trip tests per syntax; Playwright for the picker.
+- [ ] Table keyboard flow: Tab in the last cell adds a row (open item from stage 7).
+
+## 3. Tabs and split panes
+
+- [ ] Tab strip appears with two or more open items. A click on a note in a list or a link replaces the preview tab (italic); Cmd/Ctrl+click or middle-click opens a new tab; editing or double-clicking keeps a preview tab. Pin, Cmd/Ctrl+W, drag to reorder, at most 20 tabs (oldest unpinned closes).
+- [ ] Only notes and files are tabs. Review, the list, Settings and AI chat stay pages.
+- [ ] Split view: up to two panes, each with its own tab strip, using `ui/resizable.tsx`. Open to the side with Alt+click or a tab menu, or drag a tab to the right edge. Minimum 320 px per pane, ratio remembered, one pane below about 900 px wide, closing the last tab closes the pane.
+- [ ] A note can be open in only one tab; opening it again focuses the existing tab.
+- [ ] Links: plain click replaces the current tab, Cmd/Ctrl+click opens a new tab, Alt+click opens in the other pane.
+- [ ] The address bar follows the active tab. Open tabs, pins, split ratio and the active tab persist per device (localStorage) and are restored on launch.
+- [ ] Playwright: open, replace, pin, close, split, resize, reload restore, one-instance rule.
+
+## 4. `notesagain://` links and Markdown files
+
+Desktop only (macOS, Windows, Linux through the Tauri bundle; verified on macOS only).
+
+- [ ] Links: `note/<uid>` opens a note; `new?title=&text=&url=` opens the New note page prefilled and saves nothing; `search?q=`; `connect?…` unchanged; `open?path=` for `.md`, `.markdown` and `.txt` files with an absolute path. Outside links never save, delete, sync or change settings. `open` asks "Open this file?" with the path each time unless the file is inside a folder the owner already opened; it opens read-only until edited.
+- [ ] File associations for `.md` and `.markdown`; a second launch hands the file to the running app (single-instance plugin).
+- [ ] An opened file is a tab with Read, Edit and Source and saves to disk. "Add to library" imports it as a Note only. Opening an open file focuses its tab; "Move to new window" is available.
+- [ ] Inside a file, `./other.md` opens that file as a tab; relative images load read-only from the file's folder and below; `http(s)` links open in the browser; `note:` links open the library note.
+- [ ] Writes only go to files the owner opened (Finder or Explorer Open With, File → Open file… with Cmd/Ctrl+O, or a confirmed link). Saves write a temporary file and rename it; the file is checked for outside changes first and the owner chooses Reload, Overwrite or Save a copy. No file is created except by Save as; no folder is listed.
+- [ ] Saving is explicit (Cmd/Ctrl+S, a modified dot, a prompt when closing) with an autosave-for-files setting in Settings → Notes.
+- [ ] Recent files (last 20, path only, this device) in the command palette. Nothing in the sidebar.
+- [ ] Endpoints live under `/api/desktop/files/*` and need a real session, never a token. Rust tests for path rules, atomic save, change detection and refusal outside opened paths.
+- [ ] Manual checks on macOS (the unsigned app must be in `/Applications` and may need a Launch Services refresh); Windows and Linux are checked by CI builds only.
+
+## 5. Plain-files export
+
+- [ ] Export the whole library as a ZIP: one `.md` file per note, projects as folders, an `attachments/` folder with relative links, and tags, review state and source details in the frontmatter, so it can be re-imported.
+- [ ] Round-trip test: export, import into a fresh database, compare notes.
+- [ ] Two-way sync with a folder on disk is a separate later decision.
+
+## 6. Mobile verification and share-in
+
+- [ ] Prepare a local development build for the owner's iPhone (no App Store, no distribution signing).
+- [ ] Manual checklist the owner runs on the device: startup time, scrolling with a large library, sync with the desktop, attachments, Markdown rendering, keyboard toolbar.
+- [ ] iOS share-in saves a Note only with the URL, title, selected text and the extension's frontmatter; shared images become attachments. No article extraction on the phone.
+- [ ] Add due-review notifications to the parity list (none exist today).
+
+## 7. AI harness
+
+Follows [ai-workspace.md](ai-workspace.md): bounded tool loop, read tools over the notebook, proposals the owner approves, mobile adoption. Every phase respects the kill switch.
+
+## 8. Recall questions
+
+- [ ] The AI proposes questions for a note; the owner accepts or edits them. Each is a foldable callout in the note, for example `> [!question]- What does FSRS stand for?` with the answer inside, so it renders, exports and syncs as plain Markdown.
+- [ ] Review shows a note's questions one at a time with the answer hidden until revealed; the rating applies to the note's schedule.
+- [ ] Built on the harness's structured output and proposal cards; nothing is written without approval.
+
+## Details decided without asking
+
+Exact error wording; test coverage per item as listed; this checklist layout. Edits to AGENTS.md, the READMEs and the parity list land with each item. Mobile parity additions: the kill switch, opening Markdown files from the Files app, due-review notifications; tabs and split view are marked "not applicable" for the phone.
+
+## Progress log
+
+- 2026-12-01: plan drafted; nothing started.

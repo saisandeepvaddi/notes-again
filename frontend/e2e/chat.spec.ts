@@ -70,4 +70,35 @@ test.describe("library chat", () => {
     await page.getByLabel("Your question").fill("Anything?");
     await expect(page.getByRole("button", { name: "Send to provider" })).toBeDisabled();
   });
+
+  test("conversations are kept and can be reopened or deleted", async ({ page }) => {
+    await page.request.put(`${API_URL}/ai/config`, {
+      data: { provider: "openai", model: "gpt-4.1-mini", api_key: "sk-e2e-never-real" },
+    });
+    await page.route("**/api/chat", (route) =>
+      route.fulfill({
+        status: 200,
+        contentType: "text/event-stream",
+        body: sse([
+          { type: "sources", passages: [], provider: "openai", model: "gpt-4.1-mini" },
+          { type: "delta", text: "Kept answer." },
+          { type: "done" },
+        ]),
+      }),
+    );
+    const question = uniqueName("Remember me");
+    await page.goto("/chat");
+    await page.getByLabel("Your question").fill(question);
+    await page.getByRole("button", { name: "Send to provider" }).click();
+    await expect(page.getByText("Kept answer.")).toBeVisible();
+
+    await page.reload();
+    await page.getByText(/Earlier chats/).click();
+    await page.getByRole("button", { name: question, exact: true }).click();
+    await expect(page.getByText("Kept answer.")).toBeVisible();
+    await expect(page.getByRole("heading", { name: question })).toBeVisible();
+
+    await page.getByRole("button", { name: `Delete chat: ${question}` }).click();
+    await expect(page.getByRole("button", { name: question, exact: true })).toHaveCount(0);
+  });
 });

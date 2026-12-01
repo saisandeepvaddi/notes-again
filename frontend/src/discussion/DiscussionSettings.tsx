@@ -194,7 +194,8 @@ export function DiscussionSettings() {
       <p className="text-xs text-muted-foreground">
         Nothing is sent until you ask. Only the note or retrieved passages, your question and recent
         conversation go to the provider; your provider may charge and retain data under its own
-        policies. Conversations are not saved unless you create a note from an answer.
+        policies. Library chats are kept on this device; Discuss on a note is not saved unless you
+        create a note from an answer.
       </p>
     </section>
   );

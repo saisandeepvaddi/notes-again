@@ -111,11 +111,19 @@ export function useDiscussion(
     }
   };
 
+  const load = (saved: Turn[]) => {
+    if (active.current) return;
+    setTurns(
+      saved.map((turn) => (turn.status === "streaming" ? { ...turn, status: "error" } : turn)),
+    );
+    setError(null);
+  };
+
   const clear = () => {
     if (!active.current) {
       setTurns([]);
       setError(null);
     }
   };
-  return { turns, question, setQuestion, running, error, send, stop, clear };
+  return { turns, question, setQuestion, running, error, send, stop, clear, load };
 }

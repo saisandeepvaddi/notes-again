@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Field, FieldLabel } from "@/components/ui/field";
@@ -11,6 +11,7 @@ import type { ChatScope, DiscussionBody, Turn } from "@/discussion/core";
 import { DiscussionSettings } from "@/discussion/DiscussionSettings";
 import { useDiscussion } from "@/discussion/useDiscussion";
 import { providerLabel, useAiConfig } from "@/discussion/aiConfig";
+import { fetchThread, useDeleteThread, useSaveThread, useThreads } from "@/discussion/aiThreads";
 import { useProjects } from "@/notes/hooks/useProjects";
 import { useTags } from "@/notes/hooks/useTags";
 import { useCreateNewNote } from "@/notes/new-note-form/useCreateNewNote";
@@ -75,6 +76,39 @@ export function ChatPage() {
     provider: ai.data?.provider ?? "",
     model: ai.data?.model ?? "",
   });
+  const threads = useThreads();
+  const saveThread = useSaveThread();
+  const deleteThread = useDeleteThread();
+  const [threadId, setThreadId] = useState<number | null>(null);
+  const savedTurns = useRef<Turn[]>([]);
+  useEffect(() => {
+    if (chat.running || !chat.turns.length || !scope) return;
+    if (chat.turns === savedTurns.current) return;
+    savedTurns.current = chat.turns;
+    saveThread.mutate(
+      { id: threadId, scope, turns: chat.turns },
+      { onSuccess: (id) => setThreadId(id) },
+    );
+  }, [chat.running, chat.turns]);
+  const openThread = async (id: number) => {
+    try {
+      const thread = await fetchThread(id);
+      const kind = thread.scope?.kind;
+      const target = thread.scope as { id?: number } | null;
+      setChoice(kind === "project" || kind === "tag" ? kind : "library");
+      setGroupId(kind === "project" || kind === "tag" ? (target?.id ?? null) : null);
+      savedTurns.current = thread.turns;
+      chat.load(thread.turns);
+      setThreadId(id);
+    } catch {
+      toast.add({ type: "error", description: "Could not open that conversation." });
+    }
+  };
+  const startNew = () => {
+    chat.clear();
+    savedTurns.current = [];
+    setThreadId(null);
+  };
   const groups =
     choice === "project"
       ? (projects.data ?? [])
@@ -99,8 +133,8 @@ export function ChatPage() {
       <p className="text-xs text-muted-foreground">
         Your question and a few relevant passages (up to about 9,000 characters, never the whole
         library) go to {providerLabel(ai.data)} via your Notes Again backend, using your own key.
-        Trashed notes are excluded. Charges and data policies apply. Nothing is changed or saved
-        unless you save an answer.
+        Trashed notes are excluded. Charges and data policies apply. Nothing in your notes changes
+        unless you save an answer; chats are kept on this device.
       </p>
       <div className="flex flex-wrap items-center gap-2">
         <label className="flex items-center gap-2 text-sm">
@@ -146,13 +180,47 @@ export function ChatPage() {
         <Button
           variant="ghost"
           size="sm"
-          onClick={chat.clear}
+          onClick={startNew}
           disabled={chat.running || !chat.turns.length}
         >
           New chat
         </Button>
       </div>
       {(settingsOpen || !ai.data?.configured) && <DiscussionSettings />}
+      {(threads.data?.length ?? 0) > 0 && (
+        <details className="text-sm">
+          <summary className="cursor-pointer text-muted-foreground">
+            Earlier chats · {threads.data?.length}
+          </summary>
+          <ul className="mt-2 flex flex-col gap-1">
+            {threads.data?.map((thread) => (
+              <li key={thread.id} className="flex items-center gap-2">
+                <button
+                  type="button"
+                  disabled={chat.running}
+                  onClick={() => void openThread(thread.id)}
+                  aria-current={thread.id === threadId}
+                  className="min-w-0 flex-1 truncate rounded px-2 py-1 text-left hover:bg-muted aria-[current=true]:bg-muted"
+                >
+                  {thread.title}
+                </button>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  disabled={chat.running}
+                  aria-label={`Delete chat: ${thread.title}`}
+                  onClick={() => {
+                    if (thread.id === threadId) startNew();
+                    deleteThread.mutate(thread.id);
+                  }}
+                >
+                  Delete
+                </Button>
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
       {chat.turns.length === 0 && (
         <p className="text-sm text-muted-foreground">
           Ask about what you have written. Answers cite the passages they used; check them against

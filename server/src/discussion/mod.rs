@@ -2,6 +2,7 @@ mod chat;
 mod config;
 mod provider;
 mod stream;
+mod threads;
 
 use axum::Router;
 use axum::extract::{DefaultBodyLimit, State};
@@ -267,4 +268,5 @@ pub fn router() -> Router<AppState> {
         .route("/chat", post(chat::chat))
         .merge(config::router())
         .layer(DefaultBodyLimit::max(128 * 1024))
+        .merge(threads::router().layer(DefaultBodyLimit::max(640 * 1024)))
 }

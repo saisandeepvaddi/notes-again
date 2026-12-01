@@ -24,7 +24,7 @@ Discuss and Chat work in mocked tests but could not be tried for real: on the we
 
 ### 2. One assistant, persisted
 
-- [ ] Conversations saved per device (threads, messages, sources), listed, renamed, deleted; not synced.
+- [x] Library chats saved per device (`ai_threads`, `/api/ai/threads`), listed, reopened, deleted; not synced. Renaming and saving note-page Discuss turns are not done.
 - [ ] One chat surface: a docked panel on the note page (scope: this note) and the Chat page (scope chips: note, selected notes, project, tag, library), same component.
 - [ ] Larger, configurable output limit and conversation window; show usage.
 
@@ -50,3 +50,4 @@ Keys never appear in logs, errors, notes, sync or exports. Note and clip text is
 ## Progress log
 
 - 2026-11-30: Phase 1 on web and desktop: `/api/ai/config` (get, put, delete) and `/api/ai/test`; config sealed with ChaCha20-Poly1305 in `device_settings`, secret in `<db>.ai-key` (0600) beside the database; Discuss and Chat send `stored: true`. The macOS Keychain commands and the browser credential store are no longer used by the web app (mobile still uses its own). Server and Playwright tests use a mock upstream; not verified against a live provider or a local Ollama. Mobile still needs to adopt the stored config (Phase 5).
+- 2026-11-30: Phase 2 (part): library chats persist and can be reopened or deleted from "Earlier chats". Still open: one shared chat component with the note panel, larger output limit, rename.

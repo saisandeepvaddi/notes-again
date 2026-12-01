@@ -281,3 +281,60 @@ async fn stored_settings_drive_requests_and_the_connection_test() {
     assert_eq!(rejected.code(), 502);
     assert!(rejected.text().contains("rejected the API key"));
 }
+
+#[tokio::test]
+async fn conversations_are_saved_listed_replaced_and_deleted() {
+    let app = TestApp::new().await;
+    let turns =
+        json!([{"id": "t1", "question": "Why?", "answer": "Because [1].", "status": "done"}]);
+    let created = app
+        .post("/api/ai/threads")
+        .json(json!({"title": "  ATP  ", "scope": {"kind": "library"}, "turns": turns}))
+        .send()
+        .await
+        .ok();
+    let id = created["id"].as_i64().unwrap();
+    let list = app.get("/api/ai/threads").send().await.json();
+    assert_eq!(list[0]["title"], "ATP");
+    assert_eq!(list[0]["scope"]["kind"], "library");
+    let shown = app
+        .get(&format!("/api/ai/threads/{id}"))
+        .send()
+        .await
+        .json();
+    assert_eq!(shown["turns"][0]["answer"], "Because [1].");
+    app.put(&format!("/api/ai/threads/{id}"))
+        .json(json!({"title": "", "scope": {"kind": "library"}, "turns": []}))
+        .send()
+        .await
+        .ok();
+    let shown = app
+        .get(&format!("/api/ai/threads/{id}"))
+        .send()
+        .await
+        .json();
+    assert_eq!(shown["title"], "Untitled chat");
+    assert_eq!(shown["turns"].as_array().unwrap().len(), 0);
+    let huge = json!([{"answer": "x".repeat(600_000)}]);
+    let rejected = app
+        .post("/api/ai/threads")
+        .json(json!({"title": "big", "scope": {}, "turns": huge}))
+        .send()
+        .await;
+    assert_eq!(rejected.code(), 400);
+    assert_eq!(app.get("/api/ai/threads/999").send().await.code(), 404);
+    app.delete(&format!("/api/ai/threads/{id}"))
+        .send()
+        .await
+        .ok();
+    assert_eq!(
+        app.get("/api/ai/threads")
+            .send()
+            .await
+            .json()
+            .as_array()
+            .unwrap()
+            .len(),
+        0
+    );
+}

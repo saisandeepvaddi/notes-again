@@ -363,12 +363,35 @@
   }
 
   & .markdown-alert-warning,
-  & .markdown-alert-caution {
+  & .markdown-alert-caution,
+  & .markdown-alert-danger {
     @apply border-destructive;
 
     & .markdown-alert-title {
       @apply text-destructive;
     }
+  }
+
+  & .markdown-alert-quote,
+  & .markdown-alert-example,
+  & .markdown-alert-question {
+    @apply border-muted-foreground;
+
+    & .markdown-alert-title {
+      @apply text-muted-foreground;
+    }
+  }
+
+  & details.markdown-alert {
+    @apply rounded-md border-0 border-l-4 py-2;
+
+    & > summary {
+      @apply cursor-pointer select-none;
+    }
+  }
+
+  & .wikilink {
+    @apply rounded-sm bg-muted px-1 text-primary;
   }
 
   & .mermaid-block {

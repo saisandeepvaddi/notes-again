@@ -57,3 +57,57 @@ describe("markdown renderer", () => {
     expect(html).toContain("<strong>text</strong>");
   });
 });
+
+describe("note syntax beyond CommonMark", () => {
+  it("renders titled, typed and foldable callouts", async () => {
+    const titled = await render("> [!note] My title\n> body text\n");
+    expect(titled).toContain("markdown-alert");
+    expect(titled).toContain("My title");
+    expect(titled).toContain("body text");
+    expect(titled).not.toContain("[!note]");
+    const folded = await render("> [!TIP]- Hidden\n> secret\n");
+    expect(folded).toContain("<details");
+    expect(folded).not.toMatch(/<details[^>]* open/);
+    expect(folded).toContain("<summary");
+    const open = await render("> [!warning]+ Open\n> x\n");
+    expect(open).toMatch(/<details[^>]* open/);
+    expect(open).toContain("markdown-alert-warning");
+    const bare = await render("> [!danger]\n");
+    expect(bare).toContain("Danger");
+    const quote = await render("> a plain quote\n");
+    expect(quote).not.toContain("markdown-alert");
+  });
+
+  it("renders nested callouts and keeps markdown inside", async () => {
+    const html = await render("> [!info] Outer\n> **bold**\n>\n> > [!bug] Inner\n> > text\n");
+    expect(html).toContain("<strong>bold</strong>");
+    expect(html).toContain("markdown-alert-danger");
+    expect(html.match(/markdown-alert-title/g)?.length).toBe(2);
+  });
+
+  it("renders super and subscripts, hides comments, and shows wikilinks as labels", async () => {
+    const html = await render("x^2^ H~2~O a %%hidden%% b [[Some note|alias]] ![[Embedded]]\n");
+    expect(html).toContain("<sup>2</sup>");
+    expect(html).toContain("<sub>2</sub>");
+    expect(html).not.toContain("hidden");
+    expect(html).toContain(">alias</span>");
+    expect(html).toContain("wikilink-embed");
+    const block = await render(
+      "before\n\n%%\nsecret\nlines\n%%\n\nafter\n\n```\n%% kept %%\n```\n",
+    );
+    expect(block).not.toContain("secret");
+    expect(block).toContain("after");
+    expect(block).toContain("%% kept %%");
+  });
+
+  it("supports image sizes, heading anchors and PDFs", async () => {
+    const html = await render(
+      "![diagram|300](https://e.com/a.png)\n\n# A title\n\n# A title\n\n![doc](https://e.com/a.pdf)\n",
+    );
+    expect(html).toContain('width="300"');
+    expect(html).toContain('alt="diagram"');
+    expect(html).toContain('id="a-title"');
+    expect(html).toContain('id="a-title-1"');
+    expect(html).toContain('<a href="https://e.com/a.pdf"');
+  });
+});

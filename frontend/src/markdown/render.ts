@@ -1,16 +1,20 @@
-import { alert } from "@mdit/plugin-alert";
 import { footnote } from "@mdit/plugin-footnote";
 import { katex } from "@mdit/plugin-katex";
 import { mark } from "@mdit/plugin-mark";
+import { sub } from "@mdit/plugin-sub";
+import { sup } from "@mdit/plugin-sup";
 import { tasklist } from "@mdit/plugin-tasklist";
 import Shiki from "@shikijs/markdown-exit";
 import { createMarkdownExit } from "markdown-exit";
+import { callouts, headingIds, stripComments, wikilinks } from "./extensions";
 import { stripFrontmatter } from "./frontmatter";
 import { repairLegacyImageLinks } from "./legacyClips";
 
 const ATTACHMENT = /^attachment:([a-f0-9]{32})$/;
 const NOTE = /^note:([a-f0-9]{32})$/;
 const VIDEO = /\.(mp4|webm|mov|m4v|ogv)(?:[?#].*)?$/i;
+const PDF = /\.pdf(?:[?#].*)?$/i;
+const SIZED_ALT = /^(.*)\|(\d{1,4})(?:x(\d{1,4}))?$/s;
 const AUDIO = /\.(mp3|m4a|wav|ogg|oga|flac)(?:[?#].*)?$/i;
 
 export type LinkMode = "data" | "raw";
@@ -60,13 +64,18 @@ export function createMarkdown({
   md.use(katex, { throwOnError: false, output: "htmlAndMathml", mathFence: true });
   md.use(tasklist, { disabled: true });
   md.use(footnote);
-  md.use(alert);
   md.use(mark);
+  md.use(sup);
+  md.use(sub);
+  callouts(md);
+  wikilinks(md);
+  headingIds(md);
 
   const render = md.render.bind(md);
   const renderAsync = md.renderAsync.bind(md);
-  md.render = (src, env) => render(repairLegacyImageLinks(stripFrontmatter(src)), env);
-  md.renderAsync = (src, env) => renderAsync(repairLegacyImageLinks(stripFrontmatter(src)), env);
+  const prepare = (src: string) => stripComments(repairLegacyImageLinks(stripFrontmatter(src)));
+  md.render = (src, env) => render(prepare(src), env);
+  md.renderAsync = (src, env) => renderAsync(prepare(src), env);
 
   const fence = md.renderer.rules.fence;
   md.renderer.rules.fence = (tokens, index, options, env, renderer) => {
@@ -84,9 +93,13 @@ export function createMarkdown({
   md.renderer.rules.image = (tokens, index) => {
     const token = tokens[index];
     const src = (token.attrGet("src") ?? "").trim();
-    const alt = md.utils.escapeHtml(token.content);
+    const sized = SIZED_ALT.exec(token.content);
+    const alt = md.utils.escapeHtml(sized ? sized[1].trim() : token.content);
+    const size = sized
+      ? ` width="${sized[2]}"${sized[3] ? ` height="${sized[3]}"` : ""} style="max-width:100%;height:auto"`
+      : "";
     const uid = ATTACHMENT.exec(src)?.[1];
-    if (uid) return `<img data-attachment="${uid}" alt="${alt}" loading="lazy">`;
+    if (uid) return `<img data-attachment="${uid}" alt="${alt}"${size} loading="lazy">`;
     const escaped = md.utils.escapeHtml(src);
     const embed = embedUrl(src);
     if (embed) {
@@ -98,7 +111,10 @@ export function createMarkdown({
     if (AUDIO.test(src)) {
       return `<audio src="${escaped}" controls preload="none" aria-label="${alt}"></audio>`;
     }
-    return `<img src="${escaped}" alt="${alt}" loading="lazy">`;
+    if (PDF.test(src) && /^https?:/i.test(src)) {
+      return `<a href="${escaped}" target="_blank" rel="noopener noreferrer">${alt || escaped}</a>`;
+    }
+    return `<img src="${escaped}" alt="${alt}"${size} loading="lazy">`;
   };
 
   const linkOpen =

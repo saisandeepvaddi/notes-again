@@ -724,6 +724,7 @@ async fn bytes_that_are_missing_arrive_on_a_later_sync() {
     let pair = Pair::new().await;
     let first = pair.desktop().await;
     let second = pair.desktop().await;
+    let hold = second.state.sync_lock.lock().await;
     let note = add_note(&first, "Late bytes", "body", None, &[]).await;
     let attachment = attach(&first, &note, "late.pdf", FILE).await;
     sync(&first).await;
@@ -732,6 +733,7 @@ async fn bytes_that_are_missing_arrive_on_a_later_sync() {
         .await
         .unwrap();
     pair.server.exec("DELETE FROM attachment_blobs").await;
+    drop(hold);
 
     sync(&second).await;
     assert_eq!(file_of(&second, &attachment).await.0, 404);

@@ -8,6 +8,8 @@ import { hydrate } from "@/markdown/hydrate";
 import { createMarkdown } from "@/markdown/render";
 import { sanitizeHtml } from "@/markdown/sanitize";
 import { saveBlob } from "@/lib/saveFile";
+import { openingFor } from "@/workspace/openNote";
+import { workspace } from "@/workspace/store";
 
 const md = createMarkdown();
 
@@ -101,7 +103,11 @@ export function NoteContent({ markdown, className }: NoteContentProps) {
       event.preventDefault();
       event.stopPropagation();
       const known = noteLink.dataset.noteId;
-      const go = (id: string) => void navigate({ to: "/notes/$noteId", params: { noteId: id } });
+      const how = openingFor(event);
+      const go = (id: string) => {
+        if (how !== "replace") workspace.openNote(Number(id), how);
+        void navigate({ to: "/notes/$noteId", params: { noteId: id } });
+      };
       if (known) go(known);
       else
         fetchLinkTargets([noteLink.dataset.noteLink ?? ""]).then(

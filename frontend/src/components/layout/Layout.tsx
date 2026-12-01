@@ -6,10 +6,20 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import AuthGate from "@/auth/AuthGate";
 import { AuthProvider } from "@/auth/AuthProvider";
 import { ThemeProvider } from "@/theme/ThemeProvider";
-import { Outlet } from "@tanstack/react-router";
+import { Outlet, useNavigate } from "@tanstack/react-router";
+import { useEffect } from "react";
+import { installNoteLinkModifiers } from "@/workspace/openNote";
 import { SyncWatcher } from "@/sync/SyncIndicator";
 import AppSidebar from "../AppSidebar";
 function Layout() {
+  const navigate = useNavigate();
+  useEffect(
+    () =>
+      installNoteLinkModifiers((noteId) =>
+        navigate({ to: "/notes/$noteId", params: { noteId: String(noteId) } }),
+      ),
+    [navigate],
+  );
   return (
     <ThemeProvider>
       <TooltipProvider>

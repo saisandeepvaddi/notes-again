@@ -1,0 +1,123 @@
+import { expect, test } from "@playwright/test";
+import { createNote, uniqueName } from "./support/api";
+
+test.describe("tabs and split view", () => {
+  test("preview tabs, new tabs, the one-instance rule, split panes and restore after reload", async ({
+    page,
+    request,
+  }) => {
+    const prefix = uniqueName("Tabs");
+    const one = await createNote(request, { name: `${prefix} one`, content: "First body" });
+    const two = await createNote(request, { name: `${prefix} two`, content: "Second body" });
+    const three = await createNote(request, { name: `${prefix} three`, content: "Third body" });
+    const list = `/notes?q=${encodeURIComponent(prefix)}`;
+    const link = (id: number) => page.locator(`a[href="/notes/${id}"]`).first();
+    const tabs = page.getByRole("tablist", { name: "Open notes" });
+
+    await page.goto(list);
+    await link(one.id).click();
+    await expect(page).toHaveURL(new RegExp(`/notes/${one.id}$`));
+    await expect(page.locator(".note-page")).toBeVisible();
+    await expect(tabs).toHaveCount(0);
+
+    await page.goBack();
+    await link(two.id).click();
+    await expect(page).toHaveURL(new RegExp(`/notes/${two.id}$`));
+    await expect(page.locator(".note-page")).toBeVisible();
+    await expect(tabs).toHaveCount(0);
+
+    await page.goBack();
+    await link(three.id).click({ button: "middle" });
+    await expect(page).toHaveURL(new RegExp(`/notes/${three.id}$`));
+    await expect(tabs).toHaveCount(1);
+    await expect(tabs.getByRole("tab")).toHaveCount(2);
+    await expect(tabs.getByRole("tab", { name: new RegExp(`${prefix} two`) })).toBeVisible();
+
+    await tabs.getByRole("tab", { name: new RegExp(`${prefix} two`) }).click();
+    await expect(page).toHaveURL(new RegExp(`/notes/${two.id}$`));
+    await expect(page.getByText("Second body").first()).toBeVisible();
+
+    await page.goto(list);
+    await link(two.id).click({ button: "middle" });
+    await expect(tabs.getByRole("tab")).toHaveCount(2);
+
+    await page.goto(list);
+    await link(one.id).click({ modifiers: ["Alt"] });
+    await expect(page).toHaveURL(new RegExp(`/notes/${one.id}$`));
+    await expect(tabs).toHaveCount(2);
+    await expect(page.locator('[data-slot="resizable-handle"]')).toBeVisible();
+
+    await page.reload();
+    await expect(tabs).toHaveCount(2);
+    await expect(page.getByText("First body").first()).toBeVisible();
+
+    await tabs.nth(1).getByRole("button", { name: "Close tab" }).first().click();
+    await expect(tabs).toHaveCount(1);
+    await expect(page.locator('[data-slot="resizable-handle"]')).toHaveCount(0);
+  });
+
+  test("editing keeps a preview tab and pinned tabs survive a plain open", async ({
+    page,
+    request,
+  }) => {
+    const prefix = uniqueName("Keep");
+    const a = await createNote(request, { name: `${prefix} a`, content: "Alpha" });
+    const b = await createNote(request, { name: `${prefix} b`, content: "Beta" });
+    const c = await createNote(request, { name: `${prefix} c`, content: "Gamma" });
+    const list = `/notes?q=${encodeURIComponent(prefix)}`;
+    const tabs = page.getByRole("tablist", { name: "Open notes" });
+    const link = (id: number) => page.locator(`a[href="/notes/${id}"]`).first();
+
+    await page.goto(list);
+    await link(a.id).click();
+    await page.locator(".mdxeditor-root-contenteditable").click();
+    await page.keyboard.press("Control+End");
+    await page.keyboard.type(" edited");
+    await expect(page.getByText("Saved")).toBeVisible();
+
+    await page.goto(list);
+    await link(b.id).click();
+    await expect(tabs.getByRole("tab")).toHaveCount(2);
+
+    await tabs.getByRole("tab", { name: new RegExp(`${prefix} a`) }).hover();
+    await tabs.getByRole("button", { name: "Tab actions" }).first().click();
+    await page.getByRole("button", { name: "Pin tab" }).click();
+    await page.keyboard.press("Escape");
+
+    await page.goto(list);
+    await link(c.id).click();
+    await expect(tabs.getByRole("tab", { name: new RegExp(`${prefix} a`) })).toBeVisible();
+    await expect(tabs.getByRole("tab", { name: new RegExp(`${prefix} c`) })).toBeVisible();
+    await expect(tabs.getByRole("tab", { name: new RegExp(`${prefix} b`) })).toHaveCount(0);
+  });
+
+  test("a narrow window shows one pane and merges both panes' tabs into one strip", async ({
+    page,
+    request,
+  }) => {
+    const prefix = uniqueName("Narrow");
+    const a = await createNote(request, { name: `${prefix} a`, content: "Alpha" });
+    const b = await createNote(request, { name: `${prefix} b`, content: "Beta" });
+    const list = `/notes?q=${encodeURIComponent(prefix)}`;
+    const link = (id: number) => page.locator(`a[href="/notes/${id}"]`).first();
+    await page.setViewportSize({ width: 1400, height: 800 });
+    await page.goto("/notes");
+    await page.goto(list);
+    await link(a.id).click();
+    await expect(page.locator(".note-page")).toBeVisible();
+    await page.goBack();
+    await link(b.id).click({ modifiers: ["Alt"] });
+    await expect(page.locator('[data-slot="resizable-handle"]')).toBeVisible();
+
+    await page.setViewportSize({ width: 800, height: 800 });
+    await expect(page.locator('[data-slot="resizable-handle"]')).toHaveCount(0);
+    const tabs = page.getByRole("tablist", { name: "Open notes" });
+    await expect(tabs).toHaveCount(1);
+    await expect(tabs.getByRole("tab")).toHaveCount(2);
+    await tabs.getByRole("tab", { name: new RegExp(`${prefix} a`) }).click();
+    await expect(page).toHaveURL(new RegExp(`/notes/${a.id}$`));
+
+    await page.setViewportSize({ width: 1400, height: 800 });
+    await expect(page.locator('[data-slot="resizable-handle"]')).toBeVisible();
+  });
+});

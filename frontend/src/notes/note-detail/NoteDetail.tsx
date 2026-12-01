@@ -12,6 +12,8 @@ import {
 import { usePageCommands, type PaletteCommand } from "@/command-palette/PaletteContext";
 import { useAiEnabled } from "@/discussion/aiConfig";
 import { displayAttributes } from "@/lib/noteDisplay";
+import { useScrollRoot } from "@/workspace/scrollRoot";
+import { workspace } from "@/workspace/store";
 import { setZen } from "@/lib/zenMode";
 import { DisplayMenu } from "./DisplayMenu";
 import { useNoteDisplay } from "./useNoteDisplay";
@@ -160,11 +162,13 @@ export function NoteDetail({ note }: NoteDetailProps) {
 
   const changeName = (value: string) => {
     editVersion.current += 1;
+    workspace.keep(noteId);
     setSaveState("unsaved");
     setName(value);
   };
   const changeContent = (value: string) => {
     editVersion.current += 1;
+    workspace.keep(noteId);
     setSaveState("unsaved");
     setContent(value);
   };
@@ -375,6 +379,7 @@ export function NoteDetail({ note }: NoteDetailProps) {
   const titleRef = useRef<HTMLDivElement>(null);
   const barRef = useRef<HTMLDivElement>(null);
   const [condensed, setCondensed] = useState(false);
+  const scrollRoot = useScrollRoot();
   useEffect(() => {
     let frame = 0;
     const update = () => {
@@ -388,14 +393,15 @@ export function NoteDetail({ note }: NoteDetailProps) {
       if (!frame) frame = requestAnimationFrame(update);
     };
     update();
-    window.addEventListener("scroll", schedule, { passive: true });
+    const target: HTMLElement | Window = scrollRoot ?? window;
+    target.addEventListener("scroll", schedule, { passive: true });
     window.addEventListener("resize", schedule);
     return () => {
       cancelAnimationFrame(frame);
-      window.removeEventListener("scroll", schedule);
+      target.removeEventListener("scroll", schedule);
       window.removeEventListener("resize", schedule);
     };
-  }, []);
+  }, [scrollRoot]);
 
   const trimmedContent = content.trim();
   const wordCount = trimmedContent ? trimmedContent.split(/\s+/).length : 0;
@@ -483,7 +489,7 @@ export function NoteDetail({ note }: NoteDetailProps) {
           tabIndex={condensed ? 0 : -1}
           title="Back to top"
           onClick={() =>
-            window.scrollTo({
+            (scrollRoot ?? window).scrollTo({
               top: 0,
               behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches
                 ? "auto"

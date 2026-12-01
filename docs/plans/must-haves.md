@@ -44,13 +44,13 @@ Research on what users of other note and review apps ask for (forum threads and 
 
 ## 3. Tabs and split panes
 
-- [ ] Tab strip appears with two or more open items. A click on a note in a list or a link replaces the preview tab (italic); Cmd/Ctrl+click or middle-click opens a new tab; editing or double-clicking keeps a preview tab. Pin, Cmd/Ctrl+W, drag to reorder, at most 20 tabs (oldest unpinned closes).
-- [ ] Only notes and files are tabs. Review, the list, Settings and AI chat stay pages.
-- [ ] Split view: up to two panes, each with its own tab strip, using `ui/resizable.tsx`. Open to the side with Alt+click or a tab menu, or drag a tab to the right edge. Minimum 320 px per pane, ratio remembered, one pane below about 900 px wide, closing the last tab closes the pane.
-- [ ] A note can be open in only one tab; opening it again focuses the existing tab.
-- [ ] Links: plain click replaces the current tab, Cmd/Ctrl+click opens a new tab, Alt+click opens in the other pane.
-- [ ] The address bar follows the active tab. Open tabs, pins, split ratio and the active tab persist per device (localStorage) and are restored on launch.
-- [ ] Playwright: open, replace, pin, close, split, resize, reload restore, one-instance rule.
+- [x] Tab strip appears with two or more open items. A click on a note in a list or a link replaces the preview tab (italic); Cmd/Ctrl+click or middle-click opens a new tab; editing or double-clicking keeps a preview tab. Pin, close (Alt+W on the web, Cmd/Ctrl+W in the desktop app, because browsers keep Cmd/Ctrl+W), drag to reorder, at most 20 tabs (oldest unpinned closes).
+- [x] Only notes and files are tabs. Review, the list, Settings and AI chat stay pages.
+- [x] Split view: up to two panes, each with its own tab strip, using `ui/resizable.tsx`. Open to the side with Alt+click or a tab menu, or drag a tab to the right edge. Minimum 320 px per pane, ratio remembered, one pane below about 900 px wide, closing the last tab closes the pane.
+- [x] A note can be open in only one tab; opening it again focuses the existing tab.
+- [x] Links: plain click replaces the preview tab, Alt+click opens in the other pane, and a new tab opens with middle-click anywhere and Cmd/Ctrl+click on `note:` links. Deviation from the interview: Cmd/Ctrl+click on a row in the notes list stays multi-select, which already existed.
+- [x] The address bar follows the active tab. Open tabs, pins, split ratio and the active tab persist per device (localStorage) and are restored on launch.
+- [x] Playwright: open, replace, pin, close, split, resize, reload restore, one-instance rule.
 
 ## 4. `notesagain://` links and Markdown files
 
@@ -94,6 +94,8 @@ Follows [ai-workspace.md](ai-workspace.md): bounded tool loop, read tools over t
 Exact error wording; test coverage per item as listed; this checklist layout. Edits to AGENTS.md, the READMEs and the parity list land with each item. Mobile parity additions: the kill switch, opening Markdown files from the Files app, due-review notifications; tabs and split view are marked "not applicable" for the phone.
 
 ## Progress log
+
+- 2026-12-01: item 3 built (tabs, split panes, persistence, drag to reorder and to the right edge, pin, one-instance rule, narrow-window merge). Unit tests for the layout reducers and three Playwright flows.
 
 - 2026-12-01: item 2 built. Probing the real editor showed it silently corrupted notes on save: `> [!note]` became `\[!note]`, `H~2~O` became strikethrough, `<!-- comments -->` were dropped, and `<details>`, `<https://…>` and `[a][1]` made the whole note fall back to source. A reversible protect/restore layer (`notes/editor/protect.ts`, 25 unit tests, 15 Playwright round-trip cases) now keeps all of them exact, shows callouts and details as rendered blocks you can edit as source, and typing `[[` opens the note picker. The same layer is applied in the phone editor. Not fixed: the editor still turns a bare URL into a Markdown link and normalises list markers and `---`; Tab in the last table cell still leaves the table.
 

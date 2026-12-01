@@ -111,3 +111,12 @@ describe("note syntax beyond CommonMark", () => {
     expect(html).toContain('<a href="https://e.com/a.pdf"');
   });
 });
+
+describe("wikilinks do not swallow ordinary links", () => {
+  it("keeps a bracketed link text such as a citation", async () => {
+    const html = await render("see [[1]](/notes/7) and [[2]][ref]\n\n[ref]: https://e.com\n");
+    expect(html).toContain('<a href="/notes/7"');
+    expect(html).not.toContain("wikilink");
+    expect(html).toContain('<a href="https://e.com"');
+  });
+});

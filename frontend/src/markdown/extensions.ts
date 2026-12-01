@@ -97,6 +97,7 @@ export function wikilinks(md: NoteMarkdown) {
     if (end < 0) return false;
     const inner = src.slice(start + 2, end);
     if (!inner || inner.includes("\n") || inner.includes("[")) return false;
+    if (/^[([]/.test(src.slice(end + 2, end + 3))) return false;
     if (!silent) {
       const bar = inner.indexOf("|");
       const target = (bar < 0 ? inner : inner.slice(0, bar)).trim();

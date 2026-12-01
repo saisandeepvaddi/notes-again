@@ -5,7 +5,9 @@ import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from "@/componen
 import { cn } from "@/lib/utils";
 import { lastNotesSearch } from "@/notes/notes-list/notesSearch";
 import { NoteDetailContainer } from "@/notes/note-detail/NoteDetailContainer";
-import { activeNoteId, type Pane } from "./layout";
+import { FileView } from "@/files/FileView";
+import { isFileDirty } from "@/files/dirty";
+import { activeTarget, type Pane, type Target } from "./layout";
 import { ScrollRootContext } from "./scrollRoot";
 import { workspace, useWorkspace } from "./store";
 import { TAB_DRAG, TabStrip, type TabEntry } from "./TabStrip";
@@ -13,10 +15,20 @@ import { useNarrow } from "./useNarrow";
 
 function useGoto() {
   const navigate = useNavigate();
-  return (noteId: number | null) => {
-    if (noteId === null) void navigate({ to: "/notes", search: lastNotesSearch() });
-    else void navigate({ to: "/notes/$noteId", params: { noteId: String(noteId) } });
+  return (target: Target | null) => {
+    if (target === null) void navigate({ to: "/notes", search: lastNotesSearch() });
+    else if (target.kind === "note")
+      void navigate({ to: "/notes/$noteId", params: { noteId: String(target.noteId) } });
+    else void navigate({ to: "/file", search: { path: target.path } });
   };
+}
+
+function confirmClose(target: Target): boolean {
+  return (
+    target.kind !== "file" ||
+    !isFileDirty(target.path) ||
+    window.confirm("This file has unsaved changes. Close it and discard them?")
+  );
 }
 
 interface PaneViewProps {
@@ -43,8 +55,9 @@ function PaneView({
   const [dropSide, setDropSide] = useState(false);
   const active = pane.tabs.find((tab) => tab.id === pane.active) ?? null;
   const close = (entry: TabEntry) => {
+    if (!confirmClose(entry.tab.target)) return;
     workspace.close(entry.paneIndex, entry.tab.id);
-    goto(activeNoteId(workspace.get()));
+    goto(activeTarget(workspace.get()));
   };
   return (
     <div
@@ -56,7 +69,7 @@ function PaneView({
       onMouseDownCapture={() => {
         if (focusedPane !== paneIndex) {
           workspace.focus(paneIndex);
-          const next = activeNoteId(workspace.get());
+          const next = activeTarget(workspace.get());
           if (next !== null) goto(next);
         }
       }}
@@ -74,7 +87,7 @@ function PaneView({
         if (dropSide && id) {
           event.preventDefault();
           workspace.toSide(id);
-          const next = activeNoteId(workspace.get());
+          const next = activeTarget(workspace.get());
           if (next !== null) goto(next);
         }
         setDropSide(false);
@@ -87,7 +100,7 @@ function PaneView({
           canSplit={canSplit}
           onActivate={(entry) => {
             workspace.activate(entry.paneIndex, entry.tab.id);
-            goto(entry.tab.noteId);
+            goto(entry.tab.target);
           }}
           onClose={close}
         />
@@ -97,7 +110,12 @@ function PaneView({
         className={cn("min-h-0 flex-1", showStrip && "pane-scroller overflow-y-auto")}
       >
         <ScrollRootContext.Provider value={showStrip ? scroller : null}>
-          {active && <NoteDetailContainer key={active.noteId} noteId={active.noteId} />}
+          {active?.target.kind === "note" && (
+            <NoteDetailContainer key={active.target.noteId} noteId={active.target.noteId} />
+          )}
+          {active?.target.kind === "file" && (
+            <FileView key={active.target.path} path={active.target.path} />
+          )}
         </ScrollRootContext.Provider>
       </div>
       {dropSide && (
@@ -107,14 +125,16 @@ function PaneView({
   );
 }
 
-export function Workspace({ routeNoteId }: { routeNoteId: number }) {
+export function Workspace({ routeTarget }: { routeTarget: Target }) {
   const ws = useWorkspace();
   const narrow = useNarrow();
   const goto = useGoto();
 
+  const routeKey = routeTarget.kind === "note" ? `n${routeTarget.noteId}` : `f${routeTarget.path}`;
   useLayoutEffect(() => {
-    workspace.syncRoute(routeNoteId);
-  }, [routeNoteId]);
+    workspace.syncTarget(routeTarget);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [routeKey]);
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -124,10 +144,12 @@ export function Workspace({ routeNoteId }: { routeNoteId: number }) {
       if (!close) return;
       const state = workspace.get();
       const pane = state.panes[state.focused];
-      if (!pane?.active) return;
+      const current = pane?.tabs.find((tab) => tab.id === pane.active);
+      if (!pane || !current) return;
       event.preventDefault();
-      workspace.close(state.focused, pane.active);
-      goto(activeNoteId(workspace.get()));
+      if (!confirmClose(current.target)) return;
+      workspace.close(state.focused, current.id);
+      goto(activeTarget(workspace.get()));
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);

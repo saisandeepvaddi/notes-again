@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
   MAX_TABS,
+  fileTarget,
+  openTarget,
+  targetKey,
   activeNoteId,
   closeTab,
   emptyWorkspace,
@@ -17,7 +20,20 @@ import {
 } from "../src/workspace/layout";
 
 const ids = (state: ReturnType<typeof emptyWorkspace>, pane = 0) =>
-  state.panes[pane].tabs.map((tab) => tab.noteId);
+  state.panes[pane].tabs.map((tab) => (tab.target.kind === "note" ? tab.target.noteId : -1));
+
+describe("file tabs", () => {
+  it("open once per path, sit beside notes, and replace the preview like notes do", () => {
+    let state = openTarget(emptyWorkspace(), fileTarget("/docs/a.md"), "replace");
+    expect(state.panes[0].tabs[0].preview).toBe(true);
+    state = openTarget(state, fileTarget("/docs/b.md"), "replace");
+    expect(state.panes[0].tabs.map((tab) => targetKey(tab.target))).toEqual(["file:/docs/b.md"]);
+    state = openNote(state, 7, "tab");
+    state = openTarget(state, fileTarget("/docs/b.md"), "tab");
+    expect(state.panes[0].tabs).toHaveLength(2);
+    expect(findNote(state, 7)).not.toBeNull();
+  });
+});
 
 describe("workspace tabs", () => {
   it("replaces the preview tab on a plain open and keeps regular tabs", () => {
@@ -110,6 +126,7 @@ describe("workspace tabs", () => {
             { id: "x", noteId: 1 },
             { id: "y", noteId: 1 },
             { id: "z", noteId: -4 },
+            { id: "w", target: { kind: "file", path: "/a.md" } },
           ],
           active: "nope",
         },
@@ -119,7 +136,7 @@ describe("workspace tabs", () => {
       ratio: 5,
     });
     expect(repaired.panes).toHaveLength(1);
-    expect(ids(repaired)).toEqual([1]);
+    expect(ids(repaired)).toEqual([1, -1]);
     expect(repaired.panes[0].active).toBe("x");
     expect(repaired.focused).toBe(0);
     expect(repaired.ratio).toBe(0.8);

@@ -1,9 +1,17 @@
+export type Target = { kind: "note"; noteId: number } | { kind: "file"; path: string };
+
 export interface Tab {
   id: string;
-  noteId: number;
+  target: Target;
   pinned: boolean;
   preview: boolean;
 }
+
+export const noteTarget = (noteId: number): Target => ({ kind: "note", noteId });
+export const fileTarget = (path: string): Target => ({ kind: "file", path });
+export const targetKey = (target: Target) =>
+  target.kind === "note" ? `note:${target.noteId}` : `file:${target.path}`;
+const sameTarget = (a: Target, b: Target) => targetKey(a) === targetKey(b);
 
 export interface Pane {
   id: string;
@@ -36,17 +44,25 @@ export function tabCount(state: WorkspaceState) {
   return state.panes.reduce((total, pane) => total + pane.tabs.length, 0);
 }
 
-export function findNote(state: WorkspaceState, noteId: number) {
+export function findTarget(state: WorkspaceState, target: Target) {
   for (let paneIndex = 0; paneIndex < state.panes.length; paneIndex++) {
-    const tab = state.panes[paneIndex].tabs.find((item) => item.noteId === noteId);
+    const tab = state.panes[paneIndex].tabs.find((item) => sameTarget(item.target, target));
     if (tab) return { paneIndex, tab };
   }
   return null;
 }
 
-export function activeNoteId(state: WorkspaceState): number | null {
+export const findNote = (state: WorkspaceState, noteId: number) =>
+  findTarget(state, noteTarget(noteId));
+
+export function activeTarget(state: WorkspaceState): Target | null {
   const pane = state.panes[state.focused];
-  return pane?.tabs.find((tab) => tab.id === pane.active)?.noteId ?? null;
+  return pane?.tabs.find((tab) => tab.id === pane.active)?.target ?? null;
+}
+
+export function activeNoteId(state: WorkspaceState): number | null {
+  const target = activeTarget(state);
+  return target?.kind === "note" ? target.noteId : null;
 }
 
 function trim(state: WorkspaceState): WorkspaceState {
@@ -84,8 +100,8 @@ function activate(state: WorkspaceState, paneIndex: number, tabId: string): Work
   };
 }
 
-export function openNote(state: WorkspaceState, noteId: number, how: OpenHow): WorkspaceState {
-  const existing = findNote(state, noteId);
+export function openTarget(state: WorkspaceState, target: Target, how: OpenHow): WorkspaceState {
+  const existing = findTarget(state, target);
   if (existing) return activate(state, existing.paneIndex, existing.tab.id);
 
   if (how === "side") {
@@ -93,12 +109,12 @@ export function openNote(state: WorkspaceState, noteId: number, how: OpenHow): W
       state.panes.length > 1
         ? state.panes
         : [...state.panes, { id: nextId("p"), tabs: [], active: null }];
-    const target = state.panes.length > 1 ? 1 - state.focused : 1;
-    const tab: Tab = { id: nextId("t"), noteId, pinned: false, preview: false };
+    const side = state.panes.length > 1 ? 1 - state.focused : 1;
+    const tab: Tab = { id: nextId("t"), target, pinned: false, preview: false };
     return trim(
       activate(
-        withPane({ ...state, panes }, target, (pane) => ({ ...pane, tabs: [...pane.tabs, tab] })),
-        target,
+        withPane({ ...state, panes }, side, (pane) => ({ ...pane, tabs: [...pane.tabs, tab] })),
+        side,
         tab.id,
       ),
     );
@@ -109,7 +125,7 @@ export function openNote(state: WorkspaceState, noteId: number, how: OpenHow): W
   if (how === "replace") {
     const preview = pane.tabs.find((tab) => tab.preview && !tab.pinned);
     if (preview) {
-      const replaced: Tab = { ...preview, noteId };
+      const replaced: Tab = { ...preview, target };
       return activate(
         withPane(state, index, (item) => ({
           ...item,
@@ -120,7 +136,7 @@ export function openNote(state: WorkspaceState, noteId: number, how: OpenHow): W
       );
     }
   }
-  const tab: Tab = { id: nextId("t"), noteId, pinned: false, preview: how === "replace" };
+  const tab: Tab = { id: nextId("t"), target, pinned: false, preview: how === "replace" };
   const at = pane.tabs.findIndex((item) => item.id === pane.active);
   return trim(
     activate(
@@ -134,6 +150,9 @@ export function openNote(state: WorkspaceState, noteId: number, how: OpenHow): W
     ),
   );
 }
+
+export const openNote = (state: WorkspaceState, noteId: number, how: OpenHow) =>
+  openTarget(state, noteTarget(noteId), how);
 
 export function closeTab(state: WorkspaceState, paneIndex: number, tabId: string): WorkspaceState {
   const pane = state.panes[paneIndex];
@@ -168,14 +187,19 @@ export function focusPane(state: WorkspaceState, paneIndex: number): WorkspaceSt
     : { ...state, focused: paneIndex };
 }
 
-export function keepNote(state: WorkspaceState, noteId: number): WorkspaceState {
-  const found = findNote(state, noteId);
+export function keepTarget(state: WorkspaceState, target: Target): WorkspaceState {
+  const found = findTarget(state, target);
   if (!found || !found.tab.preview) return state;
   return withPane(state, found.paneIndex, (pane) => ({
     ...pane,
-    tabs: pane.tabs.map((tab) => (tab.noteId === noteId ? { ...tab, preview: false } : tab)),
+    tabs: pane.tabs.map((tab) =>
+      sameTarget(tab.target, target) ? { ...tab, preview: false } : tab,
+    ),
   }));
 }
+
+export const keepNote = (state: WorkspaceState, noteId: number) =>
+  keepTarget(state, noteTarget(noteId));
 
 export function pinTab(state: WorkspaceState, tabId: string, pinned: boolean): WorkspaceState {
   return {
@@ -242,15 +266,18 @@ function closeTabKeepingPane(state: WorkspaceState, paneIndex: number, tabId: st
   });
 }
 
-export function syncRoute(state: WorkspaceState, noteId: number): WorkspaceState {
-  const existing = findNote(state, noteId);
+export function syncTarget(state: WorkspaceState, target: Target): WorkspaceState {
+  const existing = findTarget(state, target);
   if (existing) {
     const pane = state.panes[existing.paneIndex];
     if (pane.active === existing.tab.id && state.focused === existing.paneIndex) return state;
     return activate(state, existing.paneIndex, existing.tab.id);
   }
-  return openNote(state, noteId, "replace");
+  return openTarget(state, target, "replace");
 }
+
+export const syncRoute = (state: WorkspaceState, noteId: number) =>
+  syncTarget(state, noteTarget(noteId));
 
 export function setRatio(state: WorkspaceState, ratio: number): WorkspaceState {
   const clamped = Math.min(MAX_RATIO, Math.max(MIN_RATIO, ratio));
@@ -263,25 +290,31 @@ export function sanitizeWorkspace(value: unknown): WorkspaceState {
     if (!raw || !Array.isArray(raw.panes) || raw.panes.length < 1 || raw.panes.length > 2) {
       return emptyWorkspace();
     }
-    const seen = new Set<number>();
+    const seen = new Set<string>();
     const panes: Pane[] = raw.panes.map((pane) => {
       const tabs: Tab[] = [];
       for (const tab of Array.isArray(pane?.tabs) ? pane.tabs : []) {
+        const legacy = tab as unknown as { noteId?: unknown; target?: Target };
+        const target: Target | null = legacy?.target
+          ? legacy.target.kind === "file" && typeof legacy.target.path === "string"
+            ? fileTarget(legacy.target.path)
+            : legacy.target.kind === "note" &&
+                Number.isSafeInteger(legacy.target.noteId) &&
+                legacy.target.noteId > 0
+              ? noteTarget(legacy.target.noteId)
+              : null
+          : Number.isSafeInteger(legacy?.noteId) && (legacy.noteId as number) > 0
+            ? noteTarget(legacy.noteId as number)
+            : null;
         if (
           tab &&
-          Number.isSafeInteger(tab.noteId) &&
-          tab.noteId > 0 &&
+          target &&
           typeof tab.id === "string" &&
-          !seen.has(tab.noteId) &&
+          !seen.has(targetKey(target)) &&
           tabs.length < MAX_TABS
         ) {
-          seen.add(tab.noteId);
-          tabs.push({
-            id: tab.id,
-            noteId: tab.noteId,
-            pinned: !!tab.pinned,
-            preview: !!tab.preview,
-          });
+          seen.add(targetKey(target));
+          tabs.push({ id: tab.id, target, pinned: !!tab.pinned, preview: !!tab.preview });
         }
       }
       const active = tabs.some((tab) => tab.id === pane?.active)

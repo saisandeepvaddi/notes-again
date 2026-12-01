@@ -1,4 +1,4 @@
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::ops::Deref;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -23,6 +23,7 @@ pub struct Inner {
     pub desktop_port: OnceLock<u16>,
     pub lan: tokio::sync::Mutex<Option<crate::lan::LanListener>>,
     pub discussion_slots: Arc<tokio::sync::Semaphore>,
+    pub opened_files: Mutex<HashSet<PathBuf>>,
 }
 
 #[derive(Clone)]
@@ -54,6 +55,7 @@ impl AppState {
             desktop_port: OnceLock::new(),
             lan: tokio::sync::Mutex::new(None),
             discussion_slots: Arc::new(tokio::sync::Semaphore::new(2)),
+            opened_files: Mutex::new(HashSet::new()),
         }))
     }
 

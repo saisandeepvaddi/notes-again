@@ -12,7 +12,8 @@ import { ReviewStatusPicker } from "@/notes/ReviewStatusPicker";
 import type { ReviewStatus } from "@/notes/reviewStatus";
 import { ImportSummary } from "./ImportSummary";
 import { EXAMPLE_IMPORT, type ImportResult } from "./types";
-import { useImportNotes } from "./useImportNotes";
+import { importLibraryZip, useImportNotes } from "./useImportNotes";
+import { useQueryClient } from "@tanstack/react-query";
 
 const DEFAULT_PER_DAY = "10";
 
@@ -90,6 +91,8 @@ export function ImportForm() {
   const [preview, setPreview] = useState<ImportResult | null>(null);
   const [done, setDone] = useState<ImportResult | null>(null);
   const { mutateAsync, isPending } = useImportNotes();
+  const [zip, setZip] = useState<File | null>(null);
+  const client = useQueryClient();
 
   const perDayNumber = Number.parseInt(perDay, 10);
   const perDayValid = Number.isInteger(perDayNumber) && perDayNumber >= 0 && perDayNumber <= 1000;
@@ -104,10 +107,39 @@ export function ImportForm() {
     if (!file) return;
     edit();
     setFileName(file.name);
+    const head = new Uint8Array(await file.slice(0, 2).arrayBuffer());
+    if (head[0] === 0x50 && head[1] === 0x4b) {
+      setZip(file);
+      setText("");
+      return;
+    }
+    setZip(null);
     setText(await file.text());
   };
 
   const run = async (dryRun: boolean) => {
+    if (zip) {
+      setError(null);
+      try {
+        const result = await importLibraryZip(zip, perDayNumber, dryRun);
+        if (dryRun) {
+          setPreview(result);
+        } else {
+          setDone(result);
+          setPreview(null);
+          for (const key of ["notes", "due-notes", "notes-calendar", "projects", "tags"]) {
+            void client.invalidateQueries({ queryKey: [key] });
+          }
+          toast.add({
+            type: "success",
+            description: `Imported ${result.notes_created.toLocaleString()} notes`,
+          });
+        }
+      } catch (requestError) {
+        setError(requestError instanceof Error ? requestError.message : "Import failed");
+      }
+      return;
+    }
     let payload: unknown;
     try {
       payload = JSON.parse(text);
@@ -143,6 +175,7 @@ export function ImportForm() {
 
   const reset = () => {
     setText("");
+    setZip(null);
     setFileName(null);
     setPreview(null);
     setDone(null);
@@ -181,12 +214,22 @@ export function ImportForm() {
           <TabsTrigger value="paste">Paste JSON</TabsTrigger>
         </TabsList>
         <TabsContent value="file" className="flex flex-col gap-2">
-          <Input type="file" accept=".json,application/json" onChange={onFile} />
+          <Input
+            type="file"
+            accept=".json,.zip,application/json,application/zip"
+            onChange={onFile}
+          />
+          <p className="text-xs text-muted-foreground">
+            A JSON file, or a ZIP of Markdown files (one folder per project, as written by Export →
+            Markdown files). A ZIP keeps each note’s own review status, tags, attachments and links.
+          </p>
           {fileName && (
             <p className="text-xs text-muted-foreground">
               {fileName},{" "}
-              {(text.length / 1024).toLocaleString(undefined, { maximumFractionDigits: 0 })} KB
-              loaded
+              {((zip ? zip.size : text.length) / 1024).toLocaleString(undefined, {
+                maximumFractionDigits: 0,
+              })}{" "}
+              KB loaded
             </p>
           )}
         </TabsContent>
@@ -277,7 +320,7 @@ export function ImportForm() {
       <div className="flex flex-wrap items-center gap-2">
         <Button
           variant={preview ? "outline" : "default"}
-          disabled={isPending || !text.trim() || (paced && !perDayValid)}
+          disabled={isPending || (!zip && !text.trim()) || (paced && !perDayValid)}
           onClick={() => run(true)}
         >
           {isPending && !preview ? <Spinner /> : null} Preview

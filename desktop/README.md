@@ -41,6 +41,12 @@ Settings → Phone & extension (`src/settings/devices/` in the frontend, `server
 
 The network listener only answers `/healthz`, `/api/auth/status` and API calls with a bearer token; it drops cookies, so the desktop's own launch cookie never works there, and it serves no web app. Tokens can't manage tokens, read `/api/system`, change phone access, or touch the desktop's sync settings. The listener serves HTTPS with a self-signed certificate the app generates once and keeps (`device_settings`); the QR code carries its SHA-256 fingerprint, and the phone's sync client accepts only that certificate, so nobody else on the network can read the traffic or pose as this computer. Because the app isn't code-signed, macOS and Windows ask whether Notes Again may accept incoming connections the first time this is turned on (and possibly after an update); choose Allow.
 
+## Links and files
+
+- `notesagain://note/<uid>` opens a note, `notesagain://new?title=…&text=…&url=…` opens the New note page pre-filled (it saves nothing), `notesagain://search?q=…` opens search and `notesagain://open?path=…` opens a Markdown file after asking you. Links from outside never save, delete or change anything.
+- The app is registered for `.md` and `.markdown`. Double-click a file, or use File → Open file… (Cmd/Ctrl+O, or "Open file…" in the command palette). It opens as a tab, read-only at first, and saves back to the file with Cmd/Ctrl+S (Settings → Notes can turn on autosave for files). If another program changed the file meanwhile you choose Reload, Overwrite or Save a copy. "Add to library" copies it into your notes as a Note only. Relative links to other `.md` files and relative images work from the file's folder.
+- The app only writes to files you opened, writes through a temporary file, and never creates files except through Save a copy.
+
 ## Where things live
 
 | | macOS | Windows | Linux |

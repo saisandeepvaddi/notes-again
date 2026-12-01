@@ -382,6 +382,7 @@ async fn create_note(
     let note_id = insert_note(
         &mut tx,
         NewNote {
+            uid: None,
             name: &body.name,
             content: &body.content,
             algorithm,

@@ -4,6 +4,7 @@ pub mod auth;
 pub mod backups;
 pub mod config;
 pub mod db;
+pub mod desktop_files;
 pub mod difficulty;
 pub mod discussion;
 pub mod error;
@@ -65,7 +66,9 @@ pub async fn prepare(config: Config) -> Result<AppState, String> {
     tokio::spawn(backups::run_schedule(state.clone()));
     tokio::spawn(attachments::run_cleanup(state.clone()));
     if state.config.auth_mode == AuthMode::Desktop {
-        tokio::spawn(sync::local::run_schedule(state.clone()));
+        if state.config.background_sync {
+            tokio::spawn(sync::local::run_schedule(state.clone()));
+        }
         lan::restore(&state).await;
     }
     Ok(state)

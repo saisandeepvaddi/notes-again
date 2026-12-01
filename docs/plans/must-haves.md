@@ -56,21 +56,21 @@ Research on what users of other note and review apps ask for (forum threads and 
 
 Desktop only (macOS, Windows, Linux through the Tauri bundle; verified on macOS only).
 
-- [ ] Links: `note/<uid>` opens a note; `new?title=&text=&url=` opens the New note page prefilled and saves nothing; `search?q=`; `connect?…` unchanged; `open?path=` for `.md`, `.markdown` and `.txt` files with an absolute path. Outside links never save, delete, sync or change settings. `open` asks "Open this file?" with the path each time unless the file is inside a folder the owner already opened; it opens read-only until edited.
-- [ ] File associations for `.md` and `.markdown`; a second launch hands the file to the running app (single-instance plugin).
-- [ ] An opened file is a tab with Read, Edit and Source and saves to disk. "Add to library" imports it as a Note only. Opening an open file focuses its tab; "Move to new window" is available.
-- [ ] Inside a file, `./other.md` opens that file as a tab; relative images load read-only from the file's folder and below; `http(s)` links open in the browser; `note:` links open the library note.
-- [ ] Writes only go to files the owner opened (Finder or Explorer Open With, File → Open file… with Cmd/Ctrl+O, or a confirmed link). Saves write a temporary file and rename it; the file is checked for outside changes first and the owner chooses Reload, Overwrite or Save a copy. No file is created except by Save as; no folder is listed.
-- [ ] Saving is explicit (Cmd/Ctrl+S, a modified dot, a prompt when closing) with an autosave-for-files setting in Settings → Notes.
-- [ ] Recent files (last 20, path only, this device) in the command palette. Nothing in the sidebar.
-- [ ] Endpoints live under `/api/desktop/files/*` and need a real session, never a token. Rust tests for path rules, atomic save, change detection and refusal outside opened paths.
-- [ ] Manual checks on macOS (the unsigned app must be in `/Applications` and may need a Launch Services refresh); Windows and Linux are checked by CI builds only.
+- [x] Links: `note/<uid>` opens a note; `new?title=&text=&url=` opens the New note page prefilled and saves nothing; `search?q=`; `connect?…` unchanged; `open?path=` for `.md`, `.markdown` and `.txt` files with an absolute path. Outside links never save, delete, sync or change settings. `open` asks "Open this file?" with the path each time unless the file is inside a folder the owner already opened; it opens read-only until edited.
+- [x] File associations for `.md` and `.markdown`; a second launch hands the file to the running app (single-instance plugin).
+- [x] An opened file is a tab with Read, Edit and Source and saves to disk. "Add to library" imports it as a Note only. Opening an open file focuses its tab; "Move to new window" is available.
+- [x] Inside a file, `./other.md` opens that file as a tab; relative images load read-only from the file's folder and below; `http(s)` links open in the browser; `note:` links open the library note.
+- [x] Writes only go to files the owner opened (Finder or Explorer Open With, File → Open file… with Cmd/Ctrl+O, or a confirmed link). Saves write a temporary file and rename it; the file is checked for outside changes first and the owner chooses Reload, Overwrite or Save a copy. No file is created except by Save as; no folder is listed.
+- [x] Saving is explicit (Cmd/Ctrl+S, a modified dot, a prompt when closing) with an autosave-for-files setting in Settings → Notes.
+- [x] Recent files (last 20, path only, this device) in the command palette. Nothing in the sidebar.
+- [x] Endpoints live under `/api/desktop/files/*` and need a real session, never a token. Rust tests for path rules, atomic save, change detection and refusal outside opened paths.
+- [ ] Manual checks on macOS by the owner (the unsigned app must be in `/Applications` and may need a Launch Services refresh): double-click a `.md` file, `open notesagain://search?q=test` in Terminal, `open "notesagain://open?path=/tmp/x.md"`, edit and save a file, change it in another editor and save again. Windows and Linux are checked by CI builds only.
 
 ## 5. Plain-files export
 
-- [ ] Export the whole library as a ZIP: one `.md` file per note, projects as folders, an `attachments/` folder with relative links, and tags, review state and source details in the frontmatter, so it can be re-imported.
-- [ ] Round-trip test: export, import into a fresh database, compare notes.
-- [ ] Two-way sync with a folder on disk is a separate later decision.
+- [x] Export the whole library as a ZIP: one `.md` file per note, projects as folders, an `attachments/` folder with relative links, and tags, review state and source details in the frontmatter, so it can be re-imported.
+- [x] Round-trip test: export, import into a fresh database, compare notes.
+- [x] Two-way sync with a folder on disk is a separate later decision.
 
 ## 6. Mobile verification and share-in
 
@@ -94,6 +94,10 @@ Follows [ai-workspace.md](ai-workspace.md): bounded tool loop, read tools over t
 Exact error wording; test coverage per item as listed; this checklist layout. Edits to AGENTS.md, the READMEs and the parity list land with each item. Mobile parity additions: the kill switch, opening Markdown files from the Files app, due-review notifications; tabs and split view are marked "not applicable" for the phone.
 
 ## Progress log
+
+- 2026-12-01: item 5 built. `POST /api/export/files` and `POST /api/import/files` (uids, project folders, tags, difficulty, status, dates and attachments survive; re-import is idempotent; review history does not travel in Markdown). The export dialog has a "Markdown files (ZIP)" option and the Import page accepts the ZIP. Rust round-trip tests (export from one library, import into a fresh one, compare) and a Playwright flow pass.
+
+- 2026-12-01: item 4 built. Server: `desktop_files.rs` with six Rust integration tests (path rules, confirmation, atomic save, hash conflicts, asset folder escape and symlinks, recents). Desktop: `notesagain://` and `.md`/`.markdown` associations in the Tauri config, an open queue that survives cold start (`opens.rs`, unit-tested), `RunEvent::Opened` on macOS and argv on Windows and Linux. Web: files as workspace tabs, `FileView` (read, edit, source, explicit save, conflict dialog, autosave setting, add to library), relative links and images, palette commands (Open file…, recent files) and Cmd/Ctrl+O. Playwright covers the file view against a mocked disk; nothing here has been run inside the real desktop app yet.
 
 - 2026-12-01: item 3 built (tabs, split panes, persistence, drag to reorder and to the right edge, pin, one-instance rule, narrow-window merge). Unit tests for the layout reducers and three Playwright flows.
 

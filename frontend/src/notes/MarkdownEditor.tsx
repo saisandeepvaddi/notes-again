@@ -45,6 +45,7 @@ interface MarkdownEditorProps {
   contentClassName?: string;
   noteId?: number;
   excludeUid?: string;
+  resolveImage?: (src: string) => string;
 }
 
 export function MarkdownEditor({
@@ -55,6 +56,7 @@ export function MarkdownEditor({
   contentClassName,
   noteId,
   excludeUid,
+  resolveImage,
 }: MarkdownEditorProps) {
   const [picker, setPicker] = useState<WikilinkTrigger | null>(null);
   const [parseFailed, setParseFailed] = useState<string | null>(null);
@@ -72,10 +74,10 @@ export function MarkdownEditor({
             : async (file) => `attachment:${(await uploadAttachment(noteId, file)).uid}`,
         imagePreviewHandler: async (src) => {
           const uid = attachmentUid(src);
-          return uid ? attachmentObjectUrl(uid) : src;
+          return uid ? attachmentObjectUrl(uid) : (resolveImage?.(src) ?? src);
         },
       }),
-    [noteId],
+    [noteId, resolveImage],
   );
   return (
     <div

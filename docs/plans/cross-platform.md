@@ -117,6 +117,8 @@ Web and desktop features that mobile does not have yet. Mobile follows on a slow
 
 - AI settings stored on the server and saved library chats (mobile keeps its own provider settings and has no chat history); the note screen still says "Discuss" instead of "AI".
 - The AI kill switch (the phone has no switch of its own; it turns its on-device server's switch on when it sends).
+- Exporting and importing the library as a ZIP of Markdown files (the phone still exports JSON).
+- Opening Markdown files from the Files app and `notesagain://` links on the phone (desktop only for now).
 - Per-note display options, reading layout presets and zen mode.
 - Callout, wikilink and sub/superscript styling in the shared renderer's mobile stylesheet (the markup renders; the styles live in `frontend/src/styles.css`).
 - The extension's capture defaults live in the extension only and need nothing from mobile.

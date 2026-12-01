@@ -81,6 +81,7 @@ pub struct FirebaseWebConfig {
 pub struct Config {
     pub auth_mode: AuthMode,
     pub desktop_secret: Option<String>,
+    pub background_sync: bool,
     pub firebase_project_id: Option<String>,
     pub firebase_web: Option<FirebaseWebConfig>,
     pub allowed_emails: HashSet<String>,
@@ -303,6 +304,7 @@ impl Config {
         Ok(Config {
             auth_mode,
             desktop_secret: opt_var("DESKTOP_SECRET"),
+            background_sync: true,
             firebase_project_id: firebase_project,
             firebase_web,
             allowed_emails: var("ALLOWED_EMAILS")
@@ -344,6 +346,7 @@ impl Config {
         Config {
             auth_mode: AuthMode::Desktop,
             desktop_secret: Some(secret),
+            background_sync: true,
             firebase_project_id: None,
             firebase_web: None,
             allowed_emails: HashSet::new(),

@@ -284,6 +284,7 @@ pub async fn insert_reminder(
 }
 
 pub struct NewNote<'a> {
+    pub uid: Option<&'a str>,
     pub name: &'a str,
     pub content: &'a str,
     pub algorithm: Algorithm,
@@ -347,7 +348,7 @@ pub async fn insert_note(
          ease_factor, interval_days, algorithm, fsrs_card, user_id, project_id) \
          VALUES (?, 0, ?, ?, ?, ?, NULL, ?, ?, ?, ?, ?, ?, 1, ?)",
     )
-    .bind(new_uid())
+    .bind(new.uid.map(str::to_string).unwrap_or_else(new_uid))
     .bind(new.name)
     .bind(new.content)
     .bind(created_at)

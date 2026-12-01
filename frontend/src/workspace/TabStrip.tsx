@@ -11,7 +11,8 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { cn } from "@/lib/utils";
 import { useNote } from "@/notes/hooks/useNote";
 import { noteTitleText } from "@/notes/NoteTitle";
-import type { Tab } from "./layout";
+import { fileName } from "@/files/api";
+import type { Tab, Target } from "./layout";
 import { workspace } from "./store";
 
 export const TAB_DRAG = "application/x-notes-again-tab";
@@ -22,7 +23,18 @@ export interface TabEntry {
   active: boolean;
 }
 
-function TabTitle({ noteId, preview }: { noteId: number; preview: boolean }) {
+function TabTitle({ target, preview }: { target: Target; preview: boolean }) {
+  if (target.kind === "file") {
+    return (
+      <span className={cn("min-w-0 truncate", preview && "italic")} title={target.path}>
+        {fileName(target.path)}
+      </span>
+    );
+  }
+  return <NoteTabTitle noteId={target.noteId} preview={preview} />;
+}
+
+function NoteTabTitle({ noteId, preview }: { noteId: number; preview: boolean }) {
   const note = useNote(noteId);
   const title = note.data ? noteTitleText(note.data.name).trim() : "";
   return (
@@ -95,11 +107,15 @@ export function TabStrip({ entries, focusedPane, canSplit, onActivate, onClose }
               aria-selected={active}
               title={undefined}
               onClick={() => onActivate(entry)}
-              onDoubleClick={() => workspace.keep(tab.noteId)}
+              onDoubleClick={() =>
+                tab.target.kind === "note"
+                  ? workspace.keep(tab.target.noteId)
+                  : workspace.keepFile(tab.target.path)
+              }
               className="flex min-w-0 flex-1 items-center gap-1 py-1 text-left outline-none focus-visible:underline"
             >
               {tab.pinned && <PushPinIcon className="size-3 shrink-0" weight="fill" />}
-              <TabTitle noteId={tab.noteId} preview={tab.preview} />
+              <TabTitle target={tab.target} preview={tab.preview} />
             </button>
             <Popover>
               <PopoverTrigger

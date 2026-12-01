@@ -85,6 +85,7 @@ pub fn base_config(dir: &TempDir) -> Config {
     config.auth_mode = AuthMode::None;
     config.desktop_secret = None;
     config.backup_interval_hours = 0;
+    config.background_sync = false;
     config
 }
 

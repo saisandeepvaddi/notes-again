@@ -1,6 +1,6 @@
 import { filenameFromDisposition, saveBlob } from "@/lib/saveFile";
 import { getHeaders, getURL, postFetcher } from "@/utils/fetchers";
-import { format } from "date-fns";
+import { format as formatDate } from "date-fns";
 import { z } from "zod";
 
 export interface ExportOptions {
@@ -19,8 +19,13 @@ export async function fetchExportCount(options: ExportOptions): Promise<ExportCo
   return ExportCountSchema.parse(await postFetcher("/export/count")(JSON.stringify(options)));
 }
 
-export async function downloadExport(options: ExportOptions): Promise<void> {
-  const response = await fetch(`${getURL()}/export/notes`, {
+const dateStamp = () => formatDate(new Date(), "yyyy-MM-dd");
+
+export async function downloadExport(
+  options: ExportOptions,
+  format: "json" | "files" = "json",
+): Promise<void> {
+  const response = await fetch(`${getURL()}/export/${format === "files" ? "files" : "notes"}`, {
     method: "POST",
     headers: await getHeaders(),
     credentials: "include",
@@ -30,6 +35,6 @@ export async function downloadExport(options: ExportOptions): Promise<void> {
   saveBlob(
     await response.blob(),
     filenameFromDisposition(response.headers.get("Content-Disposition")) ??
-      `notes-again-${format(new Date(), "yyyy-MM-dd")}.json`,
+      `notes-again-${dateStamp()}.${format === "files" ? "zip" : "json"}`,
   );
 }

@@ -23,6 +23,7 @@ use crate::params::id_list;
 use crate::state::AppState;
 use crate::text::python_strip;
 use crate::time::Ts;
+mod files;
 use review_state::{ReviewState, export_review, parse_datetime, parse_review};
 
 const MAX_NOTES: usize = 10_000;
@@ -80,6 +81,8 @@ fn parse_per_day(value: &Value, place: &str) -> Result<i64, String> {
 type RowExtras = (Option<ReviewState>, Option<Ts>, Option<Ts>);
 
 struct Row {
+    uid: Option<String>,
+    attachments: Vec<files::FileIn>,
     index: usize,
     name: String,
     content: String,
@@ -273,6 +276,8 @@ fn normalize(payload: &Value) -> Result<(Vec<Row>, Vec<ImportIssue>, FileOptions
             }
         };
         rows.push(Row {
+            uid: None,
+            attachments: vec![],
             index,
             name,
             content,
@@ -646,9 +651,10 @@ async fn execute_plan(conn: &mut Conn, plan: Plan) -> ApiResult<()> {
     for planned in plan.kept {
         let row = planned.row;
         let restored = row.review.as_ref().map(|r| r.restored(planned.remind_at));
-        insert_note(
+        let note_id = insert_note(
             conn,
             NewNote {
+                uid: row.uid.as_deref(),
                 name: &row.name,
                 content: &row.content,
                 algorithm,
@@ -664,6 +670,7 @@ async fn execute_plan(conn: &mut Conn, plan: Plan) -> ApiResult<()> {
             restored,
         )
         .await?;
+        files::attach_all(conn, note_id, &row.attachments).await?;
     }
     Ok(())
 }
@@ -852,4 +859,9 @@ pub fn router() -> Router<AppState> {
         .route("/import/notes", post(import_notes))
         .route("/export/notes", post(export_notes))
         .route("/export/count", post(count_notes_to_export))
+        .route("/export/files", post(files::export))
+        .route(
+            "/import/files",
+            post(files::import).layer(axum::extract::DefaultBodyLimit::max(files::MAX_ZIP)),
+        )
 }

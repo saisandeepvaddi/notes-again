@@ -135,6 +135,7 @@ export function ExportDialog({
   const [includePaused, setIncludePaused] = useState(true);
   const [includeReview, setIncludeReview] = useState(true);
   const [isExporting, setIsExporting] = useState(false);
+  const [asFiles, setAsFiles] = useState(false);
 
   const onOpenChange = (next: boolean) => {
     setOpen(next);
@@ -173,7 +174,7 @@ export function ExportDialog({
   const runExport = async () => {
     setIsExporting(true);
     try {
-      await downloadExport(options);
+      await downloadExport(options, asFiles ? "files" : "json");
       toast.add({ type: "success", description: `Exported ${notesLabel(noteCount)}` });
       setOpen(false);
     } catch (error) {
@@ -273,6 +274,20 @@ export function ExportDialog({
               <span className="text-muted-foreground">
                 Schedule, rating history and paused state. Turn off to share notes that start fresh
                 when imported.
+              </span>
+            </span>
+          </label>
+          <label className="flex cursor-pointer items-start gap-2.5">
+            <Checkbox
+              className="mt-0.5"
+              checked={asFiles}
+              onCheckedChange={(checked) => setAsFiles(checked === true)}
+            />
+            <span className="flex flex-col">
+              <span className="font-medium">Markdown files (ZIP)</span>
+              <span className="text-muted-foreground">
+                One .md file per note in a folder per project, with attachments alongside. Tags,
+                status and links are kept in each file, and Import can read the ZIP back.
               </span>
             </span>
           </label>

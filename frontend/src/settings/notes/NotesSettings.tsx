@@ -1,4 +1,6 @@
 import { Button } from "@/components/ui/button";
+import { isTauri } from "@tauri-apps/api/core";
+import { getFileAutosave, setFileAutosave } from "@/files/FileView";
 import { Switch } from "@/components/ui/switch";
 import { cn } from "@/lib/utils";
 import { useState } from "react";
@@ -13,6 +15,7 @@ import { ReviewStatusPicker } from "@/notes/ReviewStatusPicker";
 export function NotesSettings() {
   const [defaults, setDefaults] = useState(() => readNewNoteDefaults(window.localStorage));
   const [unsaved, setUnsaved] = useState(false);
+  const [fileAutosave, setFileAutosaveState] = useState(() => getFileAutosave());
   const change = (patch: Partial<NewNoteDefaults>) => {
     const next = { ...defaults, ...patch };
     setDefaults(next);
@@ -107,6 +110,24 @@ export function NotesSettings() {
           aria-label="No difficulty for note-only notes"
         />
       </label>
+      {isTauri() && (
+        <label className="flex items-center justify-between gap-4">
+          <span>
+            <span className="block text-sm font-medium">Autosave files opened from disk</span>
+            <span className="block text-xs text-muted-foreground">
+              Off: save with Cmd/Ctrl+S. Notes in your library always save by themselves.
+            </span>
+          </span>
+          <Switch
+            checked={fileAutosave}
+            onCheckedChange={(next) => {
+              setFileAutosave(next);
+              setFileAutosaveState(next);
+            }}
+            aria-label="Autosave files opened from disk"
+          />
+        </label>
+      )}
       {unsaved ? (
         <p role="alert" className="text-xs text-destructive">
           This browser couldn’t save the choices, so they apply only until you reload.

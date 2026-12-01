@@ -38,7 +38,7 @@ fn status(note: &NoteRow) -> &'static str {
     }
 }
 
-fn split_frontmatter(content: &str) -> (Vec<String>, String) {
+pub fn split_frontmatter(content: &str) -> (Vec<String>, String) {
     match FRONTMATTER.captures(content) {
         None => (vec![], content.to_string()),
         Some(caps) => {
@@ -51,7 +51,7 @@ fn split_frontmatter(content: &str) -> (Vec<String>, String) {
     }
 }
 
-fn key_of(line: &str) -> Option<String> {
+pub fn key_of(line: &str) -> Option<String> {
     FRONTMATTER_KEY
         .captures(line)
         .and_then(|c| c.get(1))

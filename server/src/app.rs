@@ -41,6 +41,7 @@ fn api_router(state: &AppState) -> Router<AppState> {
         .merge(crate::sync::server::router())
         .merge(crate::sync::blobs::router())
         .merge(crate::sync::local::router(state.clone()))
+        .merge(crate::desktop_files::router(state.clone()))
         .merge(crate::lan::router())
         .route_layer(axum::middleware::from_fn_with_state(
             state.clone(),

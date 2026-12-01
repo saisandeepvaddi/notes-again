@@ -8,6 +8,7 @@ import { AuthProvider } from "@/auth/AuthProvider";
 import { ThemeProvider } from "@/theme/ThemeProvider";
 import { Outlet, useNavigate } from "@tanstack/react-router";
 import { useEffect } from "react";
+import { DesktopOpenHandler } from "@/files/DesktopOpenHandler";
 import { installNoteLinkModifiers } from "@/workspace/openNote";
 import { SyncWatcher } from "@/sync/SyncIndicator";
 import AppSidebar from "../AppSidebar";
@@ -38,6 +39,7 @@ function Layout() {
                     <Outlet />
                   </main>
                 </div>
+                <DesktopOpenHandler />
                 <CommandPalette />
                 <SyncWatcher />
               </CommandPaletteProvider>

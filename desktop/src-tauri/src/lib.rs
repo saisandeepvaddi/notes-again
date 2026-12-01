@@ -1,5 +1,6 @@
 mod backend;
 mod credentials;
+mod opens;
 mod tray;
 mod updates;
 
@@ -132,11 +133,17 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             credentials::read_ai_key,
             credentials::write_ai_key,
-            credentials::forget_ai_key
+            credentials::forget_ai_key,
+            opens::take_open_requests
         ])
-        .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
-            show_main(app)
+        .plugin(tauri_plugin_single_instance::init(|app, args, cwd| {
+            show_main(app);
+            let cwd = std::path::PathBuf::from(cwd);
+            for arg in args.iter().skip(1) {
+                opens::push(app, arg, Some(&cwd));
+            }
         }))
+        .plugin(tauri_plugin_deep_link::init())
         .plugin(
             tauri_plugin_window_state::Builder::default()
                 .with_state_flags(StateFlags::all() - StateFlags::VISIBLE)
@@ -156,6 +163,7 @@ pub fn run() {
                 })
                 .build(),
         )
+        .manage(opens::OpenQueue::default())
         .manage(backend::Backend::default())
         .manage(updates::Updates::default())
         .setup(move |app| {
@@ -167,6 +175,21 @@ pub fn run() {
                 eprintln!("Couldn't register {QUICK_CAPTURE}: {error}");
             }
             updates::watch(handle.clone());
+            {
+                use tauri_plugin_deep_link::DeepLinkExt;
+                let links = handle.clone();
+                app.deep_link().on_open_url(move |event| {
+                    for url in event.urls() {
+                        opens::push(&links, url.as_str(), None);
+                    }
+                });
+                #[cfg(any(target_os = "linux", all(debug_assertions, windows)))]
+                let _ = app.deep_link().register_all();
+            }
+            let launch_dir = std::env::current_dir().ok();
+            for arg in std::env::args().skip(1) {
+                opens::push(&handle, &arg, launch_dir.as_deref());
+            }
             let window = create_main_window(&handle)?;
             thread::spawn(move || start(handle, window));
             Ok(())
@@ -185,6 +208,12 @@ pub fn run() {
             RunEvent::Exit => backend::stop(app),
             #[cfg(target_os = "macos")]
             RunEvent::Reopen { .. } => show_main(app),
+            #[cfg(target_os = "macos")]
+            RunEvent::Opened { urls } => {
+                for url in urls {
+                    opens::push(app, url.as_str(), None);
+                }
+            }
             _ => {}
         });
 }

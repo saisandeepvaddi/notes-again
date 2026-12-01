@@ -1,4 +1,5 @@
 import { NotFoundPage } from "@/components/NotFoundPage";
+import { noteTarget } from "@/workspace/layout";
 import { Workspace } from "@/workspace/Workspace";
 import { createFileRoute } from "@tanstack/react-router";
 
@@ -13,5 +14,5 @@ function NoteDetailPage() {
   if (!/^[1-9]\d*$/.test(noteId) || !Number.isSafeInteger(id)) {
     return <NotFoundPage title="Note not found" detail="That note link isn't valid." />;
   }
-  return <Workspace routeNoteId={id} />;
+  return <Workspace routeTarget={noteTarget(id)} />;
 }

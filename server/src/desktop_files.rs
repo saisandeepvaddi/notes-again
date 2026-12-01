@@ -339,7 +339,17 @@ async fn asset(
         ));
     }
     let relative = PathBuf::from(&query.rel);
-    if relative.is_absolute() || query.rel.contains('\0') {
+    let rooted = relative.components().any(|part| {
+        matches!(
+            part,
+            std::path::Component::Prefix(_) | std::path::Component::RootDir
+        )
+    });
+    if rooted
+        || relative.is_absolute()
+        || query.rel.starts_with(['/', '\\'])
+        || query.rel.contains('\0')
+    {
         return Err(ApiError::bad_request("Use a path relative to the file."));
     }
     let dir = file

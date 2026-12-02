@@ -104,7 +104,7 @@ jobs:
           tauriScript: pnpm tauri
           args: --config src-tauri/tauri.bundle.conf.json --config src-tauri/tauri.release.conf.json ${{ matrix.args }}
           tagName: ${{ github.ref_name }}
-          releaseName: Notes Again __VERSION__
+          releaseName: Notes Again __VERSION__${{ contains(github.ref_name, '-') && ' (alpha)' || '' }}
           releaseBody: |
             Download the installer for your system below. The app checks for updates on its own after that.
 
@@ -112,5 +112,5 @@ jobs:
             - **Windows**: the `.exe` installer (or the `.msi`). SmartScreen may warn about an unrecognized app: choose More info > Run anyway.
             - **Linux**: the `.AppImage` (updates itself), or the `.deb` / `.rpm` for your package manager.
           releaseDraft: false
-          prerelease: false
+          prerelease: ${{ contains(github.ref_name, '-') }}
           includeUpdaterJson: true

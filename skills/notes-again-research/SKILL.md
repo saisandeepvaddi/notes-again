@@ -16,7 +16,7 @@ Requires the `notes-again` skill (connection, API, note format). Read it first.
    - A **summary note** (the answer first, then supporting detail, then open questions).
    - Optionally a few **concept notes** for things worth remembering on their own.
    - Link them: summary links to concepts with `[Title](note:UID)`, using the `uid` returned when you create each note.
-5. **File them.** Put them in one project named for the topic (reuse an existing project if it fits) and add one to three existing tags. Create **Note only** notes (`"in_review": false`) unless the user asked for review.
+5. **File them.** Through the API, or by saving files in `Inbox/<Project>/` when only the folders are available (links between notes need uids, so with folders link by title instead). Put them in one project named for the topic (reuse an existing project if it fits) and add one to three existing tags. Create **Note only** notes (`"in_review": false`) unless the user asked for review.
 6. **Report.** List the notes you created with their ids and titles, the main finding in two sentences, and what you could not confirm.
 
 ## Summary note shape

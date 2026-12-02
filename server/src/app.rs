@@ -43,6 +43,7 @@ fn api_router(state: &AppState) -> Router<AppState> {
         .merge(crate::sync::local::router(state.clone()))
         .merge(crate::desktop_files::router(state.clone()))
         .merge(crate::lan::router())
+        .merge(crate::agent_access::router(state.clone()))
         .route_layer(axum::middleware::from_fn_with_state(
             state.clone(),
             crate::auth::require_user,

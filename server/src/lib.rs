@@ -1,3 +1,4 @@
+pub mod agent_access;
 pub mod app;
 pub mod attachments;
 pub mod auth;
@@ -68,6 +69,7 @@ pub async fn prepare(config: Config) -> Result<AppState, String> {
     if state.config.auth_mode == AuthMode::Desktop {
         if state.config.background_sync {
             tokio::spawn(sync::local::run_schedule(state.clone()));
+            tokio::spawn(agent_access::run(state.clone()));
         }
         lan::restore(&state).await;
     }

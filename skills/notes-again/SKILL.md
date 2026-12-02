@@ -5,16 +5,17 @@ description: Read, search, create and edit notes in the user's Notes Again libra
 
 # Notes Again
 
-Notes Again keeps Markdown notes in projects and tags, and resurfaces chosen notes for review on a schedule. You reach it through its HTTP API with an **agent token**: it can read, create and edit, and it cannot delete, export, change settings or touch AI keys.
+Notes Again keeps Markdown notes in projects and tags, and resurfaces chosen notes for review on a schedule. It can be reached through an HTTP API with an **agent token** (read, create and edit, never delete, export or change settings), through two folders on the desktop, or through a link.
 
-## Connect
+## Reach the app
 
-Two environment variables, created in Notes Again under Settings > AI > Agent skills:
+Pick the first that works. Run `sh scripts/na.sh where` to see what is configured.
 
-- `NOTES_AGENT_URL`: the app's address, for example `http://127.0.0.1:47821` for the desktop app or your server's URL.
-- `NOTES_AGENT_TOKEN`: starts with `nal_`.
+1. **API (read, search, create, edit, review).** Needs a connection: the file `~/.config/notes-again/agent.json` that Notes Again writes when the user turns on Settings > AI > Agent skills > "Let my AI agents use Notes Again" (desktop), or the variables `NOTES_AGENT_URL` and `NOTES_AGENT_TOKEN` (any server; token starts with `nal_`). Use `scripts/na.sh METHOD /api/path [json]`; it adds the header and fails on HTTP errors. Never print the token or write it into a note or file.
+2. **Folders (desktop, no token).** When the folder `~/Notes Again Agent/` exists: read the user's notes as Markdown files in `Library/` (a read-only mirror: search it with grep, never edit it), and add notes by saving a Markdown file in `Inbox/`. Notes Again imports it within seconds and moves it to `Inbox/.imported/` (or `Inbox/.failed/` with an `.error.txt` explaining why). See "Inbox files" below. Edits to existing notes need the API.
+3. **Link (create only).** `open "notesagain://new?title=T&text=BODY"` (macOS; `xdg-open` on Linux, `start` on Windows) opens a pre-filled note the user saves. URL-encode the values and keep it short. Use it only when 1 and 2 are not available.
 
-Use `scripts/na.sh METHOD /api/path [json]` next to this file; it adds the header and fails on HTTP errors. If either variable is missing, tell the user how to create them and stop. Never print the token, never write it into a note or a file.
+If none works, tell the user to open Notes Again > Settings > AI and switch on agent access, and stop.
 
 ```sh
 sh scripts/na.sh GET "/api/search?q=raft%20consensus&limit=10"
@@ -22,6 +23,28 @@ sh scripts/na.sh GET /api/notes/42
 ```
 
 Send JSON bodies as one argument. For long Markdown, write the JSON to a file with a tool that escapes it properly and pass `@file.json` as the body.
+
+## Inbox files
+
+A file in `Inbox/` becomes one note. Optional frontmatter, written exactly like this:
+
+```markdown
+---
+title: "Leader election"
+project: "Raft"
+tags: ["distributed-systems", "consensus"]
+status: note-only
+difficulty: medium
+---
+
+Body in Markdown.
+```
+
+- `tags` must be a JSON array. `status` is `note-only` (default if omitted), `in-review` or `paused`. `difficulty` is `easy`, `medium` or `hard`, and only matters in review.
+- A first `# Heading` becomes the title if there is no `title`. Without either, the file name is the title.
+- A subfolder name is the project: `Inbox/Raft/leader-election.md`.
+- Write the file once, completely. Do not rewrite a file after saving; it is imported and moved. Images need absolute URLs; local images are not copied.
+- Keep one note per file, under 2 MB. A file whose `uid` is already in the library is refused.
 
 ## What a note is
 
@@ -42,7 +65,7 @@ Default to **Note only** unless the user asked for review or flashcards.
 - `GET /api/notes/{id}/backlinks` notes linking here.
 - `GET /api/projects/list`, `GET /api/tags/list`.
 
-Search before you create so you do not duplicate a note. Read a note in full before you edit it.
+Search before you create so you do not duplicate a note (grep `Library/` or use the search endpoint). Read a note in full before you edit it.
 
 ## Create
 

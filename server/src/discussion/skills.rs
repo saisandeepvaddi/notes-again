@@ -10,22 +10,22 @@ use crate::auth::Identity;
 use crate::error::ApiResult;
 use crate::state::AppState;
 
-const FILES: [(&str, &str); 4] = [
+pub(crate) const FILES: [(&str, &str); 4] = [
     (
         "notes-again/SKILL.md",
-        include_str!("../../skills/notes-again/SKILL.md"),
+        include_str!("../../../skills/notes-again/SKILL.md"),
     ),
     (
         "notes-again/scripts/na.sh",
-        include_str!("../../skills/notes-again/scripts/na.sh"),
+        include_str!("../../../skills/notes-again/scripts/na.sh"),
     ),
     (
         "notes-again-research/SKILL.md",
-        include_str!("../../skills/notes-again-research/SKILL.md"),
+        include_str!("../../../skills/notes-again-research/SKILL.md"),
     ),
     (
         "notes-again-decks/SKILL.md",
-        include_str!("../../skills/notes-again-decks/SKILL.md"),
+        include_str!("../../../skills/notes-again-decks/SKILL.md"),
     ),
 ];
 

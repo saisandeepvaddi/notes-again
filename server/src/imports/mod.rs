@@ -23,7 +23,7 @@ use crate::params::id_list;
 use crate::state::AppState;
 use crate::text::python_strip;
 use crate::time::Ts;
-mod files;
+pub mod files;
 use review_state::{ReviewState, export_review, parse_datetime, parse_review};
 
 const MAX_NOTES: usize = 10_000;
@@ -311,7 +311,7 @@ struct DeckSummary {
 }
 
 #[derive(Serialize)]
-struct ImportResult {
+pub struct ImportResult {
     dry_run: bool,
     notes_created: usize,
     duplicates_skipped: usize,
@@ -329,6 +329,16 @@ struct ImportResult {
     issues: Vec<ImportIssue>,
     issues_truncated: bool,
     warnings: Vec<String>,
+}
+
+impl ImportResult {
+    pub fn created(&self) -> usize {
+        self.notes_created
+    }
+
+    pub fn first_issue(&self) -> Option<&str> {
+        self.issues.first().map(|issue| issue.reason.as_str())
+    }
 }
 
 struct Planned {

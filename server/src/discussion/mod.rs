@@ -2,7 +2,8 @@ mod agent;
 mod chat;
 mod config;
 mod provider;
-mod skills;
+pub(crate) mod skills;
+pub(crate) use config::require_enabled;
 mod stream;
 mod threads;
 

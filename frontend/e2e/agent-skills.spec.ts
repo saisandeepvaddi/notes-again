@@ -14,10 +14,10 @@ test.describe("Agent skills", () => {
     expect((await download).suggestedFilename()).toBe("notes-again-skills.zip");
 
     await page.getByRole("button", { name: "Create agent token" }).click();
-    const env = page.getByTestId("agent-env");
-    await expect(env).toContainText("NOTES_AGENT_URL=");
+    const env = page.getByLabel("connection command", { exact: true });
+    await expect(env).toContainText("agent.json");
     const text = (await env.textContent()) ?? "";
-    const token = /NOTES_AGENT_TOKEN=(nal_\S+)/.exec(text)?.[1];
+    const token = /"token":"(nal_[^"]+)"/.exec(text)?.[1];
     expect(token).toBeTruthy();
     const tokens = await (await request.get(`${API_URL}/tokens/list`)).json();
     expect(tokens.some((item: { scope: string }) => item.scope === "agent")).toBe(true);

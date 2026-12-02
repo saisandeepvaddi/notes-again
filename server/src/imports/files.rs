@@ -81,7 +81,7 @@ pub async fn attach_all(
     Ok(())
 }
 
-fn folder_name(name: &str) -> String {
+pub fn folder_name(name: &str) -> String {
     let cleaned: String = name
         .chars()
         .filter(|c| {
@@ -102,7 +102,7 @@ fn folder_name(name: &str) -> String {
     }
 }
 
-fn with_uid(markdown: &str, uid: &str) -> String {
+pub fn with_uid(markdown: &str, uid: &str) -> String {
     match markdown.strip_prefix("---\n") {
         Some(rest) => format!("---\nuid: \"{uid}\"\n{rest}"),
         None => markdown.to_string(),
@@ -304,12 +304,17 @@ pub fn read_library(bytes: &[u8]) -> Result<Library, String> {
     }
     let mut notes = vec![];
     for (path, text) in texts {
-        notes.push(parse_note(&path, &text, &binaries));
+        notes.push(parse_note(&path, &text, &binaries, Status::InReview));
     }
     Ok(Library { notes, issues })
 }
 
-fn parse_note(path: &str, text: &str, binaries: &HashMap<String, Vec<u8>>) -> ParsedNote {
+pub fn parse_note(
+    path: &str,
+    text: &str,
+    binaries: &HashMap<String, Vec<u8>>,
+    default_status: Status,
+) -> ParsedNote {
     let text = text.replace("\r\n", "\n");
     let (lines, body) = split_frontmatter(&text);
     let mut uid = None;
@@ -317,7 +322,7 @@ fn parse_note(path: &str, text: &str, binaries: &HashMap<String, Vec<u8>>) -> Pa
     let mut project = None;
     let mut tags = vec![];
     let mut difficulty = None;
-    let mut status = Status::InReview;
+    let mut status = default_status;
     let mut created = None;
     let mut updated = None;
     let mut kept = vec![];
@@ -462,6 +467,24 @@ pub(super) async fn import(
             "That ZIP has no Markdown files (.md) to import.",
         ));
     }
+    import_notes(
+        &state,
+        library.notes,
+        library.issues,
+        query.per_day,
+        query.dry_run,
+    )
+    .await
+    .map(Json)
+}
+
+pub async fn import_notes(
+    state: &AppState,
+    parsed: Vec<ParsedNote>,
+    issues: Vec<(String, String)>,
+    per_day: i64,
+    dry_run: bool,
+) -> ApiResult<ImportResult> {
     let mut tx = state.db.begin_with(BEGIN_WRITE).await?;
     let existing: HashSet<String> = sqlx::query_scalar("SELECT uid FROM notes")
         .fetch_all(&mut *tx)
@@ -469,8 +492,7 @@ pub(super) async fn import(
         .into_iter()
         .collect();
     let mut groups: HashMap<Status, Vec<ParsedNote>> = HashMap::new();
-    let mut skipped: Vec<ImportIssue> = library
-        .issues
+    let mut skipped: Vec<ImportIssue> = issues
         .into_iter()
         .enumerate()
         .map(|(i, (path, reason))| ImportIssue {
@@ -480,7 +502,7 @@ pub(super) async fn import(
             reason,
         })
         .collect();
-    for note in library.notes {
+    for note in parsed {
         if note.uid.as_ref().is_some_and(|uid| existing.contains(uid)) {
             skipped.push(ImportIssue {
                 row: skipped.len() + 1,
@@ -531,15 +553,15 @@ pub(super) async fn import(
         }
         let request = ImportRequest {
             payload: Value::Null,
-            per_day: query.per_day,
+            per_day,
             default_deck: None,
             tz_offset_minutes: 0,
-            dry_run: query.dry_run,
+            dry_run,
             paused: status == Status::Paused,
             in_review: status != Status::NoteOnly,
         };
         let (plan, result) = plan_import(&mut tx, rows, issues, rates, &request).await?;
-        if !query.dry_run && !plan.kept.is_empty() {
+        if !dry_run && !plan.kept.is_empty() {
             execute_plan(&mut tx, plan).await?;
         }
         match total.as_mut() {
@@ -549,7 +571,7 @@ pub(super) async fn import(
     }
     tx.commit().await?;
     let mut result = total.unwrap_or(ImportResult {
-        dry_run: query.dry_run,
+        dry_run,
         notes_created: 0,
         duplicates_skipped: 0,
         invalid_skipped: 0,
@@ -569,5 +591,5 @@ pub(super) async fn import(
     });
     result.invalid_skipped += skipped.len();
     result.issues.extend(skipped);
-    Ok(Json(result))
+    Ok(result)
 }

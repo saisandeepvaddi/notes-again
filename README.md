@@ -55,6 +55,18 @@ builds aren't code-signed, so macOS and Windows ask you to confirm the first
 launch; the release notes say how. Connect it to a server later
 (Settings → Sync) to use the same notes on other devices.
 
+## Use it from your AI agent
+
+Skills in [`skills/`](skills) teach an agent (Claude Code and others that read `SKILL.md` folders) to search your notes, write and research into them, and build review decks and quiz you.
+
+```sh
+npx skills add saisandeepvaddi/notes-again
+```
+
+In Claude Code: `/plugin marketplace add saisandeepvaddi/notes-again`, then `/plugin install notes-again@notes-again`.
+
+In the desktop app, Settings > AI > Agent skills has one switch that connects agents on your computer: they get a token that cannot delete anything, an `Inbox` folder (save a Markdown file and it becomes a note) and a read-only `Library` copy of your notes. On a server, the same page creates a token and a one-line command to save it.
+
 ## Run a server
 
 For syncing between devices, the web app, and the mobile app. Pick one;

@@ -1,0 +1,11 @@
+{
+  "name": "notes-again",
+  "owner": { "name": "Notes Again" },
+  "plugins": [
+    {
+      "name": "notes-again",
+      "source": "./",
+      "description": "Skills that let your AI agent search, write, research and quiz you from your Notes Again library."
+    }
+  ]
+}

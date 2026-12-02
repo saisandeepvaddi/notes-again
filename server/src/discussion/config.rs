@@ -99,7 +99,7 @@ pub(super) async fn enabled(state: &AppState) -> bool {
     }
 }
 
-pub(super) async fn require_enabled(state: &AppState) -> Result<(), ApiError> {
+pub(crate) async fn require_enabled(state: &AppState) -> Result<(), ApiError> {
     if enabled(state).await {
         Ok(())
     } else {

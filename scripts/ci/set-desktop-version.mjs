@@ -1,8 +1,9 @@
 import { readFileSync, writeFileSync } from "node:fs";
 
-const version = process.argv[2];
-if (!/^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$/.test(version ?? "")) {
-  console.error(`Not a version: ${version}`);
+const given = process.argv[2];
+const version = given?.replace(/-.*$/, "");
+if (!/^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$/.test(given ?? "")) {
+  console.error(`Not a version: ${given}`);
   process.exit(1);
 }
 

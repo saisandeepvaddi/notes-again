@@ -2,6 +2,7 @@ mod agent;
 mod chat;
 mod config;
 mod provider;
+mod skills;
 mod stream;
 mod threads;
 
@@ -273,6 +274,7 @@ pub fn router() -> Router<AppState> {
         .route("/ai/proposals/{id}/apply", post(agent::apply))
         .route("/ai/proposals/{id}", axum::routing::delete(agent::reject))
         .merge(config::router())
+        .merge(skills::router())
         .layer(DefaultBodyLimit::max(128 * 1024))
         .merge(threads::router().layer(DefaultBodyLimit::max(640 * 1024)))
 }

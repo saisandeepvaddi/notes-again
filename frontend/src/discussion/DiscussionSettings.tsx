@@ -12,6 +12,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { AgentSkills } from "./AgentSkills";
 import {
   AI_PROVIDERS,
   choiceOf,
@@ -258,6 +259,8 @@ export function DiscussionSettings() {
             its own policies. Library chats are kept on this device; a chat about one note is not
             saved unless you create a note from an answer.
           </p>
+          <hr />
+          <AgentSkills />
         </>
       )}
     </section>

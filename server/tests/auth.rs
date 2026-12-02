@@ -693,3 +693,123 @@ async fn an_app_can_revoke_its_own_token() {
     assert_eq!(revoke().await.code(), 401);
     assert_eq!(app.delete("/api/auth/token").send().await.code(), 401);
 }
+
+#[tokio::test]
+async fn agent_token_reads_and_edits_but_cannot_delete_or_reach_settings() {
+    let fb = Firebase::start(&[]).await;
+    let created = fb.mint(json!({ "name": "Agent", "scope": "agent" })).await;
+    assert_eq!(created["scope"], "agent");
+    let token = created["token"].as_str().unwrap().to_string();
+    let call = |method: &'static str, path: String, body: Option<Value>| {
+        let app = &fb.app;
+        let token = token.clone();
+        async move {
+            let mut req = match method {
+                "GET" => app.get(&path),
+                "POST" => app.post(&path),
+                "PATCH" => app.patch(&path),
+                _ => app.delete(&path),
+            }
+            .bearer(&token);
+            if let Some(body) = body {
+                req = req.json(body);
+            }
+            req.send().await
+        }
+    };
+
+    let note = call(
+        "POST",
+        "/api/notes/create".into(),
+        Some(json!({ "name": "Raft", "content": "consensus notes", "in_review": true })),
+    )
+    .await
+    .ok();
+    let note_id = id(&note);
+    assert_eq!(
+        call("GET", "/api/search?q=consensus".into(), None)
+            .await
+            .code(),
+        200
+    );
+    assert_eq!(
+        call("GET", format!("/api/notes/{note_id}"), None)
+            .await
+            .code(),
+        200
+    );
+    let edited = call(
+        "PATCH",
+        format!("/api/notes/{note_id}"),
+        Some(json!({ "name": "Raft", "content": "consensus notes, edited" })),
+    )
+    .await
+    .ok();
+    assert_eq!(edited["content"], "consensus notes, edited");
+    let reminder = edited["reminders"][0]["id"].as_i64().unwrap();
+    assert_eq!(
+        call(
+            "PATCH",
+            format!("/api/notes/reminders/{reminder}/now"),
+            Some(json!({ "action": "review", "rating": "good" })),
+        )
+        .await
+        .code(),
+        200
+    );
+
+    for (method, path) in [
+        ("DELETE", format!("/api/notes/{note_id}")),
+        ("DELETE", format!("/api/notes/{note_id}/permanent")),
+        ("DELETE", "/api/notes/trash".to_string()),
+        ("GET", "/api/tokens/list".to_string()),
+        ("GET", "/api/system".to_string()),
+        ("GET", "/api/ai/skills".to_string()),
+        ("GET", "/api/ai/config".to_string()),
+    ] {
+        assert_eq!(call(method, path.clone(), None).await.code(), 403, "{path}");
+    }
+    assert_eq!(
+        fb.code(&format!("/api/notes/{note_id}"), &fb.me()).await,
+        200
+    );
+}
+
+#[tokio::test]
+async fn skills_download_needs_a_session_and_the_ai_switch() {
+    let fb = Firebase::start(&[]).await;
+    let me = fb.me();
+    assert_eq!(fb.code("/api/ai/skills/download", &me).await, 403);
+    fb.app
+        .put("/api/ai/enabled")
+        .bearer(&me)
+        .json(json!({ "enabled": true }))
+        .send()
+        .await
+        .ok();
+    let list = fb.app.get("/api/ai/skills").bearer(&me).send().await.ok();
+    let names: Vec<&str> = list
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|skill| skill["name"].as_str().unwrap())
+        .collect();
+    assert_eq!(
+        names,
+        ["notes-again", "notes-again-research", "notes-again-decks"]
+    );
+    let zip = fb
+        .app
+        .get("/api/ai/skills/download")
+        .bearer(&me)
+        .send()
+        .await;
+    assert_eq!(zip.code(), 200);
+    assert_eq!(zip.header("content-type").unwrap(), "application/zip");
+    assert!(zip.body.starts_with(b"PK"));
+    let agent = fb.mint(json!({ "name": "Agent", "scope": "agent" })).await["token"]
+        .as_str()
+        .unwrap()
+        .to_string();
+    assert_eq!(fb.code("/api/ai/skills/download", &agent).await, 403);
+}

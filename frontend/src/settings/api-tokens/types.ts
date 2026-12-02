@@ -21,7 +21,7 @@ export const EXPIRY_OPTIONS = [
   { value: "never", label: "No expiry" },
 ];
 
-export type TokenScope = "capture" | "app";
+export type TokenScope = "capture" | "app" | "agent";
 
 export const SCOPE_OPTIONS: {
   value: TokenScope;
@@ -34,6 +34,13 @@ export const SCOPE_OPTIONS: {
     label: "Capture only",
     defaultName: "Browser extension",
     description: "Can save notes, projects and tags. It can't read, edit or delete anything.",
+  },
+  {
+    value: "agent",
+    label: "AI agent",
+    defaultName: "AI agent",
+    description:
+      "Can search, read, create and edit notes, projects and tags, and record reviews. It can't delete anything, export, or change settings.",
   },
   {
     value: "app",

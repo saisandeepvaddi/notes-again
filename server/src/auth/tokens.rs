@@ -17,6 +17,7 @@ use crate::time::Ts;
 pub const TOKEN_PREFIX: &str = "nal_";
 pub const CAPTURE_SCOPE: &str = "capture";
 pub const APP_SCOPE: &str = "app";
+pub const AGENT_SCOPE: &str = "agent";
 
 const CAPTURE_ROUTES: [(&str, &str); 5] = [
     ("GET", "/api/projects/list"),
@@ -40,6 +41,9 @@ pub fn scope_allows(scope: &str, method: &str, path: &str) -> bool {
     if scope == APP_SCOPE {
         return true;
     }
+    if scope == AGENT_SCOPE {
+        return agent_allows(method, path);
+    }
     if scope != CAPTURE_SCOPE {
         return false;
     }
@@ -50,6 +54,39 @@ pub fn scope_allows(scope: &str, method: &str, path: &str) -> bool {
         .iter()
         .any(|(m, p)| *m == method && *p == path)
         || (method == "POST" && is_note_attachment_path(path))
+}
+
+fn agent_allows(method: &str, path: &str) -> bool {
+    let trimmed = path.trim_end_matches('/');
+    let Some(rest) = trimmed.strip_prefix("/api/") else {
+        return false;
+    };
+    let parts: Vec<&str> = rest.split('/').collect();
+    let numeric = |part: &str| !part.is_empty() && part.bytes().all(|b| b.is_ascii_digit());
+    match (method.to_uppercase().as_str(), parts.as_slice()) {
+        ("GET", ["search"])
+        | ("GET", ["projects", "list"])
+        | ("GET", ["tags", "list"])
+        | ("GET", ["notes", "list" | "ids" | "due" | "link-targets"])
+        | ("POST", ["projects", "create"])
+        | ("POST", ["tags", "create"])
+        | ("POST", ["notes", "create"]) => true,
+        ("GET", ["notes", id])
+        | ("PATCH", ["notes", id])
+        | (
+            "GET",
+            [
+                "notes",
+                id,
+                "markdown" | "backlinks" | "intervals" | "revisions",
+            ],
+        )
+        | ("POST", ["notes", id, "attachments"])
+        | ("PATCH", ["notes", id, "project" | "difficulty" | "status" | "paused"])
+        | ("PATCH", ["notes", "reminders", id, "now"]) => numeric(id),
+        ("POST", ["notes", id, "tags", tag]) => numeric(id) && numeric(tag),
+        _ => false,
+    }
 }
 
 fn is_note_attachment_path(path: &str) -> bool {
@@ -191,6 +228,7 @@ struct NewTokenBody {
 enum Scope {
     Capture,
     App,
+    Agent,
 }
 
 fn default_scope() -> Scope {
@@ -214,6 +252,7 @@ async fn create_token(
     let scope = match body.scope {
         Scope::Capture => CAPTURE_SCOPE,
         Scope::App => APP_SCOPE,
+        Scope::Agent => AGENT_SCOPE,
     };
     let mut tx = state.db.begin_with(BEGIN_WRITE).await?;
     let created = issue(
@@ -269,5 +308,51 @@ mod tests {
         assert!(!scope_allows("capture", "DELETE", "/api/notes/12"));
         assert!(scope_allows("app", "DELETE", "/api/notes/1"));
         assert!(!scope_allows("other", "GET", "/api/tags/list"));
+    }
+
+    #[test]
+    fn agent_scope_reads_and_writes_but_never_deletes() {
+        for (method, path) in [
+            ("GET", "/api/search"),
+            ("GET", "/api/notes/list"),
+            ("GET", "/api/notes/due"),
+            ("GET", "/api/notes/7"),
+            ("GET", "/api/notes/7/markdown"),
+            ("POST", "/api/notes/create"),
+            ("POST", "/api/projects/create"),
+            ("POST", "/api/tags/create"),
+            ("PATCH", "/api/notes/7"),
+            ("PATCH", "/api/notes/7/status"),
+            ("PATCH", "/api/notes/reminders/3/now"),
+            ("POST", "/api/notes/7/tags/2"),
+            ("POST", "/api/notes/7/attachments"),
+        ] {
+            assert!(scope_allows("agent", method, path), "{method} {path}");
+        }
+        for (method, path) in [
+            ("DELETE", "/api/notes/7"),
+            ("DELETE", "/api/notes/7/permanent"),
+            ("DELETE", "/api/notes/trash"),
+            ("DELETE", "/api/notes/7/tags/2"),
+            ("POST", "/api/notes/bulk/delete"),
+            ("POST", "/api/notes/bulk/permanent"),
+            ("DELETE", "/api/projects/3"),
+            ("DELETE", "/api/tags/3"),
+            ("GET", "/api/tokens/list"),
+            ("POST", "/api/tokens/create"),
+            ("GET", "/api/system"),
+            ("GET", "/api/system/database"),
+            ("POST", "/api/ai/agent"),
+            ("GET", "/api/ai/config"),
+            ("POST", "/api/export/notes"),
+            ("POST", "/api/import/notes"),
+            ("POST", "/api/sync/push"),
+            ("PATCH", "/api/settings"),
+            ("GET", "/api/desktop/files/recent"),
+            ("PATCH", "/api/notes/list"),
+            ("GET", "/notes/list"),
+        ] {
+            assert!(!scope_allows("agent", method, path), "{method} {path}");
+        }
     }
 }

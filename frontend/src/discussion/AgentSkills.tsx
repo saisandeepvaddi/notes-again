@@ -29,7 +29,7 @@ const AccessSchema = z.object({
 const SHORT: Record<string, string> = {
   "notes-again": "Search, read, create and edit notes, projects and tags.",
   "notes-again-research": "Research a topic and save it as linked, sourced notes.",
-  "notes-again-decks": "Build review decks from material, quiz you and record ratings.",
+  "notes-again-decks": "Ask what you want, build the review deck, then quiz you and record ratings.",
 };
 
 function defaultAddress() {

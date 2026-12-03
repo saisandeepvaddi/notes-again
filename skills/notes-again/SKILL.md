@@ -93,7 +93,7 @@ Other changes: `PATCH /api/notes/{id}/project` `{"project_id": N|null}`, `PATCH 
 
 ## Write good notes
 
-- Plain Markdown. Start with a clear title as the `name`; do not repeat it as frontmatter.
+- Plain Markdown. Start with a clear title as the `name`; do not repeat it as frontmatter. A `name` may be a Markdown link (`[Title](https://…)`) and stays clickable.
 - Link related notes as `[Title](note:UID)` using the other note's `uid`. Prefer `note:` links over wikilinks.
 - Callouts (`> [!note]`, `> [!question]- foldable`), tables, task lists, footnotes and fenced code all render.
 - Cite sources with real URLs. Never invent a quote, number or link.

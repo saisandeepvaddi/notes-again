@@ -5,6 +5,7 @@ import { Switch } from "@/components/ui/switch";
 import { toast } from "@/components/ui/toast";
 import { ConnectQrCode } from "../api-tokens/ConnectQrCode";
 import { buildConnectLink } from "../api-tokens/connectLink";
+import { ExtensionInstall } from "../api-tokens/ExtensionInstall";
 import {
   type Pairing,
   useConnections,
@@ -59,6 +60,7 @@ function ExtensionSection({ localUrl }: { localUrl: string | null }) {
         . In the extension's options, choose <strong>Use the desktop app</strong> and paste the link
         below.
       </p>
+      <ExtensionInstall />
       {link ? (
         <div className="flex items-center gap-1 rounded-md border bg-muted/50 px-2 py-1">
           <code className="min-w-0 flex-1 truncate font-mono text-xs">{link}</code>

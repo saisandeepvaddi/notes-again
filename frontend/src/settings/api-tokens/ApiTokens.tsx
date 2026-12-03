@@ -14,6 +14,7 @@ import { toast } from "@/components/ui/toast";
 import { format } from "date-fns";
 import { useState } from "react";
 import { CreateTokenDialog } from "./CreateTokenDialog";
+import { ExtensionInstall } from "./ExtensionInstall";
 import type { ApiToken } from "./types";
 import { useApiTokens } from "./useApiTokens";
 import { useRevokeApiToken } from "./useRevokeApiToken";
@@ -84,6 +85,7 @@ export function ApiTokens() {
         </div>
         <CreateTokenDialog />
       </div>
+      <ExtensionInstall />
 
       {tokens.length === 0 ? (
         <div className="flex flex-col items-start gap-2 rounded-md border border-dashed p-4">

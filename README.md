@@ -25,7 +25,9 @@ schedule, so it sticks instead of being written once and forgotten.
   nothing unless you confirm.
 - **Capture and connect.** A browser extension clips pages or readable
   articles, notes link to each other with backlinks, and every note keeps a
-  history you can compare and restore.
+  history you can compare and restore. Get the extension as a zip from the
+  [releases page](https://github.com/saisandeepvaddi/notes-again/releases) and
+  [load it in developer mode](extension/README.md#install-from-a-release).
 
 <table>
   <tr>

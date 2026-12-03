@@ -26,6 +26,15 @@ The extension warns when a source URL appears in its last 500 successful capture
 
 This is a recent-capture reminder, not library-wide deduplication: it cannot detect saves from other browsers or earlier versions, and deleting a note does not remove its reminder. Changing the token, clearing extension storage or reinstalling forgets the history. Saving again always creates a separate note; it never overwrites existing writing. A history/preferences storage failure after a successful save does not turn that save into a reported failure.
 
+## Install from a release
+
+Each [release](https://github.com/saisandeepvaddi/notes-again/releases) carries a zip per browser, so you don't need to build anything. The extension is not in the browser stores, so it is loaded in developer mode and does not update itself.
+
+- **Chrome, Edge, Brave**: download `notes-again-extension-chrome.zip` and unzip it into a folder you will keep. Open `chrome://extensions`, turn on Developer mode, choose **Load unpacked** and pick that folder. To update, replace the folder's contents and press reload on the extension's card.
+- **Firefox 140 or later**: download `notes-again-extension-firefox.zip`, open `about:debugging` > This Firefox > **Load Temporary Add-on** and pick the zip. Firefox removes temporary add-ons when it restarts, and regular Firefox won't install an unsigned add-on permanently.
+
+A work computer's browser policy may block developer mode. Then connect it as described under [Set up](#set-up).
+
 ## Develop
 
 ```bash

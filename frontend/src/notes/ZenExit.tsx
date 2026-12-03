@@ -1,21 +1,16 @@
+import { useShortcuts } from "@/shortcuts/useShortcuts";
 import { ArrowsOutSimpleIcon } from "@phosphor-icons/react";
 import { useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { isZen, setZen, useZen } from "@/lib/zenMode";
 
 export function ZenExit() {
+  useShortcuts({ "note.zen": () => setZen(!isZen()) });
   const zen = useZen();
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (event.key === "Escape" && isZen() && !event.defaultPrevented) {
         setZen(false);
-      } else if (
-        event.key.toLowerCase() === "f" &&
-        event.shiftKey &&
-        (event.metaKey || event.ctrlKey)
-      ) {
-        event.preventDefault();
-        setZen(!isZen());
       }
     };
     window.addEventListener("keydown", onKey);

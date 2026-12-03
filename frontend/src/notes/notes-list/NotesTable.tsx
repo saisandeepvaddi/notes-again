@@ -223,6 +223,7 @@ interface NotesTableProps {
   pagination: NotesTablePagination;
   activeProjectId?: number;
   activeTagId?: number;
+  cursor?: number | null;
 }
 
 export function NotesTable({
@@ -234,6 +235,7 @@ export function NotesTable({
   pagination,
   activeProjectId,
   activeTagId,
+  cursor,
 }: NotesTableProps) {
   "use no memo";
   const navigate = useNavigate();
@@ -488,7 +490,9 @@ export function NotesTable({
                 <TableRow
                   key={row.id}
                   data-state={selected ? "selected" : undefined}
-                  className="cursor-pointer"
+                  className={cn("cursor-pointer", cursor === noteId && "bg-muted")}
+                  data-note-id={noteId}
+                  aria-current={cursor === noteId || undefined}
                   onClickCapture={selectionClickCapture(selection.selectionMode, toggle)}
                   onClick={(event) => openNote(event, noteId)}
                   onAuxClick={(event) => {

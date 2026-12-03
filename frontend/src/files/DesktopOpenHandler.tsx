@@ -1,3 +1,4 @@
+import { useShortcuts } from "@/shortcuts/useShortcuts";
 import { FileTextIcon, FolderOpenIcon } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
@@ -58,22 +59,7 @@ function Handler() {
     }
   }, [router]);
 
-  useEffect(() => {
-    const onKey = (event: KeyboardEvent) => {
-      if (
-        (event.metaKey || event.ctrlKey) &&
-        !event.shiftKey &&
-        !event.altKey &&
-        event.key.toLowerCase() === "o"
-      ) {
-        event.preventDefault();
-        void chooseFile();
-      }
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [chooseFile]);
-
+  useShortcuts({ "app.open-file": () => void chooseFile() });
   const recent = useQuery({ queryKey: ["recent-files"], queryFn: recentFiles, staleTime: 5_000 });
   const commands = useMemo<PaletteCommand[]>(
     () => [

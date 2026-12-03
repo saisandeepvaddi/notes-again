@@ -1,3 +1,6 @@
+import { use } from "react";
+import { useShortcuts } from "@/shortcuts/useShortcuts";
+import { PaneFocusContext } from "@/workspace/paneFocus";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -104,6 +107,14 @@ const STATUS_NOTICES: Record<Exclude<ReviewStatus, "active">, string> = {
 
 interface NoteDetailProps {
   note: NoteItem;
+}
+
+function focusEditor(attempt = 0) {
+  const editor = document.querySelector<HTMLElement>(
+    ".note-column [contenteditable='true'], .note-column .cm-content",
+  );
+  if (editor) editor.focus();
+  else if (attempt < 20) setTimeout(() => focusEditor(attempt + 1), 50);
 }
 
 export function NoteDetail({ note }: NoteDetailProps) {
@@ -272,6 +283,41 @@ export function NoteDetail({ note }: NoteDetailProps) {
     [copyMarkdown, downloadMarkdown],
   );
   usePageCommands("note-detail", pageCommands);
+
+  const paneFocused = use(PaneFocusContext);
+  const switchMode = (mode: NoteViewMode) => {
+    if (mode !== viewMode) changeViewMode(mode);
+  };
+  useShortcuts(
+    paneFocused
+      ? {
+          "note.edit": () => {
+            switchMode("edit");
+            focusEditor();
+          },
+          "note.read": () => switchMode("read"),
+          "note.source": () => switchMode("source"),
+          "note.title": () => setEditingTitle(true),
+          "note.copy": () => void copyMarkdown(),
+          "note.back": () => void navigate({ to: "/notes", search: lastNotesSearch() }),
+          "note.trash": () => setDeleteOpen(true),
+        }
+      : {},
+  );
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      const target = event.target;
+      if (
+        event.key === "Escape" &&
+        !event.defaultPrevented &&
+        target instanceof HTMLElement &&
+        target.closest(".note-column [contenteditable='true'], .note-column .cm-editor")
+      )
+        target.blur();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
 
   const regularTags = note.tags.filter((tag) => !tag.is_difficulty);
   const project = note.project ?? null;

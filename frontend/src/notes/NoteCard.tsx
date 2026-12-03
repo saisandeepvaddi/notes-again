@@ -25,9 +25,10 @@ export interface CardSelection {
 interface NoteCardProps {
   note: NoteItem;
   select?: CardSelection;
+  cursor?: boolean;
 }
 
-export function NoteCard({ note, select }: NoteCardProps) {
+export function NoteCard({ note, select, cursor }: NoteCardProps) {
   const navigate = useNavigate();
   const { mutateAsync: deleteNote } = useDeleteNote({ noteId: note.id });
   const titleText = noteTitleText(note.name);
@@ -46,7 +47,10 @@ export function NoteCard({ note, select }: NoteCardProps) {
         "group/card h-72",
         select?.selected && "bg-primary/5 ring-2 ring-primary",
         select?.selecting && "cursor-pointer",
+        cursor && "ring-2 ring-ring",
       )}
+      data-note-id={note.id}
+      aria-current={cursor || undefined}
       data-selecting={select?.selecting ?? false}
       onClickCapture={select && selectionClickCapture(select.selecting, select.onToggle)}
     >

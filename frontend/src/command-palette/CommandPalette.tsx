@@ -1,3 +1,5 @@
+import { helpStore } from "@/shortcuts/store";
+import { useShortcutLabel } from "@/shortcuts/useBindings";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { useSidebar } from "@/components/ui/sidebar";
 import { applyNoteAlign, applyNoteBorder, storeNoteAlign, storeNoteBorder } from "@/lib/noteLayout";
@@ -12,6 +14,7 @@ import {
   FileTextIcon,
   FolderIcon,
   GearIcon,
+  KeyboardIcon,
   MagnifyingGlassIcon,
   MonitorIcon,
   MoonIcon,
@@ -68,6 +71,7 @@ function useAppCommands(): AppCommand[] {
   const navigate = useNavigate();
   const { setTheme } = useTheme();
   const { toggleSidebar } = useSidebar();
+  const sidebarKey = useShortcutLabel("app.sidebar");
   const { data: dueCount = 0 } = useDueCount();
   const borderOn =
     typeof document !== "undefined" && document.documentElement.dataset.noteBorder === "on";
@@ -167,8 +171,16 @@ function useAppCommands(): AppCommand[] {
       label: "Toggle sidebar",
       icon: SidebarSimpleIcon,
       keywords: "hide show panel navigation",
-      hint: `${MOD_KEY_LABEL} B`,
+      hint: sidebarKey,
       run: toggleSidebar,
+    },
+    {
+      id: "shortcuts",
+      section: look,
+      label: "Keyboard shortcuts",
+      icon: KeyboardIcon,
+      keywords: "keys hotkeys help",
+      run: () => helpStore.set(true),
     },
     {
       id: "width-center",

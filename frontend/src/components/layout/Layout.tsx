@@ -1,3 +1,4 @@
+import { GlobalShortcuts } from "@/shortcuts/ShortcutsDialog";
 import { CommandPalette } from "@/command-palette/CommandPalette";
 import { CommandPaletteProvider } from "@/command-palette/PaletteContext";
 import { SearchButton } from "@/command-palette/SearchButton";
@@ -42,6 +43,7 @@ function Layout() {
                 <DesktopOpenHandler />
                 <CommandPalette />
                 <SyncWatcher />
+                <GlobalShortcuts />
               </CommandPaletteProvider>
             </SidebarProvider>
           </AuthGate>

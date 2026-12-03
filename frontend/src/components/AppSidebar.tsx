@@ -1,3 +1,6 @@
+import { KeyboardIcon } from "@phosphor-icons/react";
+import { helpStore } from "@/shortcuts/store";
+import { useShortcutLabel } from "@/shortcuts/useBindings";
 import { useAuth } from "@/auth/AuthProvider";
 import { SearchButton } from "@/command-palette/SearchButton";
 import { useDueCount } from "@/notes/notes-list/useDueNotes";
@@ -96,6 +99,7 @@ function DesktopAppLink() {
 function AppSidebar() {
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   const aiEnabled = useAiEnabled();
+  const helpKey = useShortcutLabel("app.help");
   const { data: dueCount = 0 } = useDueCount();
   return (
     <Sidebar>
@@ -109,6 +113,15 @@ function AppSidebar() {
             <SidebarMenu>
               <SidebarMenuItem>
                 <SearchButton variant="sidebar" />
+              </SidebarMenuItem>
+              <SidebarMenuItem className="[@media(pointer:coarse)]:hidden">
+                <SidebarMenuButton onClick={() => helpStore.set(true)}>
+                  <KeyboardIcon />
+                  <span>Shortcuts</span>
+                  <kbd className="ml-auto font-sans text-[0.625rem] text-muted-foreground">
+                    {helpKey}
+                  </kbd>
+                </SidebarMenuButton>
               </SidebarMenuItem>
               {NAV_ITEMS.filter((item) => item.to !== "/chat" || aiEnabled).map((item) => {
                 const isActive = pathname.startsWith(item.to);

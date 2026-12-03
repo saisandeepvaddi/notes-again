@@ -1,3 +1,6 @@
+import { useNavigate } from "@tanstack/react-router";
+import { useShortcuts } from "@/shortcuts/useShortcuts";
+import { undoLastRating } from "../hooks/useRateReminder";
 import { ReviewSkeleton } from "@/components/PageSkeletons";
 import { Button } from "@/components/ui/button";
 import { toast } from "@/components/ui/toast";
@@ -54,6 +57,7 @@ function SessionProgress({
 
 export function ReviewSession() {
   const queryClient = useQueryClient();
+  const navigate = useNavigate();
   const { data: firstPage } = useDueNotes();
   const [queue, setQueue] = useState(firstPage.items);
   const [remaining, setRemaining] = useState(firstPage.total);
@@ -114,6 +118,14 @@ export function ReviewSession() {
       setTallies((counts) => ({ ...counts, [rating]: Math.max(0, counts[rating] - 1) }));
     }
   };
+
+  useShortcuts({
+    "review.skip": skip,
+    "review.undo": undoLastRating,
+    "review.edit": current
+      ? () => void navigate({ to: "/notes/$noteId", params: { noteId: String(current.id) } })
+      : undefined,
+  });
 
   if (loadingMore) {
     return <ReviewSkeleton />;
@@ -194,7 +206,7 @@ export function ReviewSession() {
           />
           <p className="text-xs text-muted-foreground">
             Rates your recall this time, not the note's Easy/Medium/Hard label.
-            <span className="[@media(pointer:coarse)]:hidden"> Press 1-4 to rate.</span>
+            <span className="[@media(pointer:coarse)]:hidden"> Press ? for shortcuts.</span>
           </p>
         </div>
       )}

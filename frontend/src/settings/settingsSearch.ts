@@ -2,6 +2,7 @@ import { z } from "zod";
 
 export const SETTINGS_SECTIONS = [
   "appearance",
+  "shortcuts",
   "notes",
   "review",
   "discuss",

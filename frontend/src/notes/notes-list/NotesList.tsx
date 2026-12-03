@@ -1,3 +1,5 @@
+import { useShortcuts } from "@/shortcuts/useShortcuts";
+import { workspace } from "@/workspace/store";
 import { NoteGridSkeleton, NoteTableSkeleton } from "@/components/PageSkeletons";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -230,6 +232,37 @@ function NotesList({
       });
     }
   };
+  const [cursor, setCursor] = useState<number | null>(null);
+  const cursorNote = notes.find((note) => note.id === cursor);
+  const moveCursor = (step: number) => {
+    if (notes.length === 0) return;
+    const at = notes.findIndex((note) => note.id === cursor);
+    const next = notes[at < 0 ? 0 : Math.max(0, Math.min(notes.length - 1, at + step))];
+    setCursor(next.id);
+    requestAnimationFrame(() =>
+      document.querySelector(`[data-note-id="${next.id}"]`)?.scrollIntoView({ block: "nearest" }),
+    );
+  };
+  const openCursor = (tab: boolean) => {
+    if (!cursorNote) return;
+    if (tab) workspace.openNote(cursorNote.id, "tab");
+    void navigate({ to: "/notes/$noteId", params: { noteId: String(cursorNote.id) } });
+  };
+  useShortcuts({
+    "list.next": () => moveCursor(1),
+    "list.previous": () => moveCursor(-1),
+    "list.open": cursorNote ? () => openCursor(false) : undefined,
+    "list.open-tab": cursorNote ? () => openCursor(true) : undefined,
+    "list.select": cursorNote ? () => selection.toggle(cursorNote.id) : undefined,
+  });
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape" && !event.defaultPrevented && selection.selectionMode)
+        clearSelection();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  });
   const onSortChange = (key: NotesSort) =>
     navigate({
       to: "/notes",
@@ -390,6 +423,7 @@ function NotesList({
                 pagination={pagination}
                 activeProjectId={projectId}
                 activeTagId={tagId}
+                cursor={cursor}
               />
             ) : (
               <VirtualNoteGrid
@@ -397,6 +431,7 @@ function NotesList({
                 renderItem={(note) => (
                   <NoteCard
                     note={note}
+                    cursor={note.id === cursor}
                     select={{
                       selected: selection.isSelected(note.id),
                       selecting: selection.selectionMode,

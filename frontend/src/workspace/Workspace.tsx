@@ -1,3 +1,5 @@
+import { useShortcuts } from "@/shortcuts/useShortcuts";
+import { PaneFocusContext } from "./paneFocus";
 import { useNavigate } from "@tanstack/react-router";
 import { isTauri } from "@tauri-apps/api/core";
 import { useEffect, useLayoutEffect, useState } from "react";
@@ -111,7 +113,9 @@ function PaneView({
       >
         <ScrollRootContext.Provider value={showStrip ? scroller : null}>
           {active?.target.kind === "note" && (
-            <NoteDetailContainer key={active.target.noteId} noteId={active.target.noteId} />
+            <PaneFocusContext.Provider value={focusedPane === paneIndex}>
+              <NoteDetailContainer key={active.target.noteId} noteId={active.target.noteId} />
+            </PaneFocusContext.Provider>
           )}
           {active?.target.kind === "file" && (
             <FileView key={active.target.path} path={active.target.path} />
@@ -136,20 +140,55 @@ export function Workspace({ routeTarget }: { routeTarget: Target }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [routeKey]);
 
+  const focusedTab = () => {
+    const state = workspace.get();
+    const pane = state.panes[state.focused];
+    const index = pane?.tabs.findIndex((tab) => tab.id === pane.active) ?? -1;
+    return { paneIndex: state.focused, pane, index, tab: pane?.tabs[index] };
+  };
+  const closeCurrent = () => {
+    const { paneIndex, tab } = focusedTab();
+    if (!tab || !confirmClose(tab.target)) return;
+    workspace.close(paneIndex, tab.id);
+    goto(activeTarget(workspace.get()));
+  };
+  const showTab = (position: (index: number, count: number) => number) => {
+    const { paneIndex, pane, index } = focusedTab();
+    const next = pane?.tabs[position(index, pane.tabs.length)];
+    if (!next) return;
+    workspace.activate(paneIndex, next.id);
+    goto(next.target);
+  };
+  useShortcuts({
+    "tabs.close": closeCurrent,
+    "tabs.previous": () => showTab((index, count) => (index - 1 + count) % count),
+    "tabs.next": () => showTab((index, count) => (index + 1) % count),
+    "tabs.side": () => {
+      const { tab } = focusedTab();
+      if (!tab || narrow) return;
+      workspace.toSide(tab.id);
+      goto(activeTarget(workspace.get()));
+    },
+  });
+
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      const digit = /^Digit([1-9])$/.exec(event.code)?.[1];
+      if (!digit || !event.altKey || event.metaKey || event.ctrlKey || event.shiftKey) return;
+      event.preventDefault();
+      showTab(() => Number(digit) - 1);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  });
+
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       const close =
-        event.key.toLowerCase() === "w" &&
-        ((isTauri() && (event.metaKey || event.ctrlKey)) || (event.altKey && !event.shiftKey));
+        event.key.toLowerCase() === "w" && isTauri() && (event.metaKey || event.ctrlKey);
       if (!close) return;
-      const state = workspace.get();
-      const pane = state.panes[state.focused];
-      const current = pane?.tabs.find((tab) => tab.id === pane.active);
-      if (!pane || !current) return;
       event.preventDefault();
-      if (!confirmClose(current.target)) return;
-      workspace.close(state.focused, current.id);
-      goto(activeTarget(workspace.get()));
+      closeCurrent();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);

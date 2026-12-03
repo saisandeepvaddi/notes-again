@@ -6,6 +6,12 @@ import { NoteItemSchema, type Rating } from "../new-note-form/types";
 import { RATING_OPTIONS } from "../rating";
 import { useUpdateReminder } from "./useUpdateReminder";
 
+let pendingUndo: (() => void) | null = null;
+
+export function undoLastRating() {
+  pendingUndo?.();
+}
+
 interface UseRateReminderProps {
   reminderId: number;
   onUndone?: () => void;
@@ -16,6 +22,7 @@ export function useRateReminder({ reminderId, onUndone }: UseRateReminderProps) 
   const { mutateAsync, isPending } = useUpdateReminder({ reminderId });
 
   const undo = async (toastId: string) => {
+    pendingUndo = null;
     toast.close(toastId);
     try {
       await patchFetcher(`/notes/reminders/${reminderId}/now`)(
@@ -46,6 +53,7 @@ export function useRateReminder({ reminderId, onUndone }: UseRateReminderProps) 
         timeout: 8000,
         actionProps: { children: "Undo", onClick: () => undo(toastId) },
       });
+      pendingUndo = () => void undo(toastId);
       return true;
     } catch (error) {
       console.error("error:", error);

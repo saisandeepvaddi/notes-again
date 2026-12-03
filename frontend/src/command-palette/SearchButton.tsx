@@ -1,7 +1,8 @@
 import { Button } from "@/components/ui/button";
 import { SidebarMenuButton } from "@/components/ui/sidebar";
 import { MagnifyingGlassIcon } from "@phosphor-icons/react";
-import { MOD_KEY_LABEL, useCommandPalette } from "./PaletteContext";
+import { useShortcutLabel } from "@/shortcuts/useBindings";
+import { useCommandPalette } from "./PaletteContext";
 
 interface SearchButtonProps {
   variant: "sidebar" | "icon";
@@ -10,6 +11,7 @@ interface SearchButtonProps {
 
 export function SearchButton({ variant, className }: SearchButtonProps) {
   const { setOpen } = useCommandPalette();
+  const label = useShortcutLabel("app.palette");
   if (variant === "icon") {
     return (
       <Button
@@ -27,13 +29,12 @@ export function SearchButton({ variant, className }: SearchButtonProps) {
   return (
     <SidebarMenuButton
       className={className}
-      aria-keyshortcuts="Meta+/ Control+/"
       onClick={() => setOpen(true)}
     >
       <MagnifyingGlassIcon />
       <span>Search</span>
       <kbd className="ml-auto font-sans text-[0.625rem] tracking-wide text-muted-foreground [@media(pointer:coarse)]:hidden">
-        {MOD_KEY_LABEL} /
+        {label}
       </kbd>
     </SidebarMenuButton>
   );

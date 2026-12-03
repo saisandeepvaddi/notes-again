@@ -32,32 +32,9 @@ export const IS_MAC =
 
 export const MOD_KEY_LABEL = IS_MAC ? "⌘" : "Ctrl";
 
-function isEditorTarget(target: EventTarget | null) {
-  return (
-    target instanceof Element && target.closest("[contenteditable='true'], .cm-editor") !== null
-  );
-}
-
-function isPaletteShortcut(event: KeyboardEvent) {
-  if (!(event.metaKey || event.ctrlKey) || event.altKey) return false;
-  if (event.key === "/") return true;
-  return event.key.toLowerCase() === "k" && !event.shiftKey && !isEditorTarget(event.target);
-}
-
 export function CommandPaletteProvider({ children }: { children: ReactNode }) {
   const [open, setOpen] = useState(false);
   const [registry, setRegistry] = useState<Record<string, PaletteCommand[]>>({});
-
-  useEffect(() => {
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.repeat || !isPaletteShortcut(event)) return;
-      event.preventDefault();
-      event.stopPropagation();
-      setOpen((value) => !value);
-    };
-    window.addEventListener("keydown", onKeyDown, { capture: true });
-    return () => window.removeEventListener("keydown", onKeyDown, { capture: true });
-  }, []);
 
   const registerPageCommands = useCallback((owner: string, commands: PaletteCommand[] | null) => {
     setRegistry((current) => {

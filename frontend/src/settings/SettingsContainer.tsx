@@ -1,8 +1,10 @@
+import { ShortcutsSettings } from "@/shortcuts/ShortcutsSettings";
 import { SettingsSkeleton } from "@/components/PageSkeletons";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useIsMobile } from "@/hooks/use-mobile";
 import {
   CloudCheckIcon,
+  KeyboardIcon,
   NotePencilIcon,
   DeviceMobileIcon,
   HardDrivesIcon,
@@ -31,6 +33,7 @@ const SECTIONS: Record<
   { label: string; icon: typeof RepeatIcon; content: ReactNode }
 > = {
   appearance: { label: "Appearance", icon: PaintBrushIcon, content: <AppearanceSettings /> },
+  shortcuts: { label: "Shortcuts", icon: KeyboardIcon, content: <ShortcutsSettings /> },
   notes: { label: "Notes", icon: NotePencilIcon, content: <NotesSettings /> },
   review: { label: "Review", icon: RepeatIcon, content: <SettingsForm /> },
   discuss: { label: "AI", icon: ChatCircleTextIcon, content: <DiscussionSettings /> },

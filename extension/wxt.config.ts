@@ -6,8 +6,11 @@ export default defineConfig({
   modules: ["@wxt-dev/module-react"],
   manifestVersion: 3,
   imports: false,
+  zip: { excludeSources: ["test-results/**", "playwright-report/**", "web-ext-artifacts/**"] },
   manifest: ({ browser }) => ({
     name: "Notes Again Capture",
+    ...(process.env.EXTENSION_VERSION && { version: process.env.EXTENSION_VERSION }),
+    homepage_url: "https://github.com/saisandeepvaddi/notes-again",
     description: "Save the current page or a text selection as a note in Notes Again.",
     permissions: ["activeTab", "scripting", "contextMenus", "storage"],
     host_permissions: [

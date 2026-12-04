@@ -31,9 +31,27 @@ This is a recent-capture reminder, not library-wide deduplication: it cannot det
 Each [release](https://github.com/saisandeepvaddi/notes-again/releases) carries a zip per browser, so you don't need to build anything. The extension is not in the browser stores, so it is loaded in developer mode and does not update itself.
 
 - **Chrome, Edge, Brave**: download `notes-again-extension-chrome.zip` and unzip it into a folder you will keep. Open `chrome://extensions`, turn on Developer mode, choose **Load unpacked** and pick that folder. To update, replace the folder's contents and press reload on the extension's card.
-- **Firefox 140 or later**: download `notes-again-extension-firefox.zip`, open `about:debugging` > This Firefox > **Load Temporary Add-on** and pick the zip. Firefox removes temporary add-ons when it restarts, and regular Firefox won't install an unsigned add-on permanently.
+- **Firefox 140 or later, permanent**: if the release has `notes-again-extension-firefox.xpi` (signed by Mozilla), open it in Firefox (or drag it onto `about:addons` > gear > Install Add-on From File) and confirm. It stays installed; it does not update itself, so install the newer `.xpi` over it.
+- **Firefox 140 or later, temporary**: download `notes-again-extension-firefox.zip`, open `about:debugging` > This Firefox > **Load Temporary Add-on** and pick the zip. Firefox removes temporary add-ons when it restarts, and regular Firefox won't install an unsigned add-on permanently.
 
 A work computer's browser policy may block developer mode. Then connect it as described under [Set up](#set-up).
+
+## Signing the Firefox add-on
+
+Regular Firefox only keeps add-ons that Mozilla has signed. Release tags sign an **unlisted** build (not shown in the add-on store) once the repository has an API key:
+
+1. Create a Mozilla account at <https://addons.mozilla.org> and accept the developer agreement.
+2. Create a key at <https://addons.mozilla.org/developers/addon/api/key/>.
+3. Add the two values as repository secrets: `gh secret set AMO_JWT_ISSUER` and `gh secret set AMO_JWT_SECRET` (each prompts for the value).
+4. Tag a release. The `extension` job signs and attaches `notes-again-extension-firefox.xpi`.
+
+The add-on id is `notes-again-capture@saisandeepvaddi`. It is permanent once signed; a fork must use its own id in `wxt.config.ts`. Mozilla accepts each version number once, so the version comes from the tag (`desktop-v0.2.0-alpha.3` becomes `0.2.0.3`, `desktop-v0.2.0` becomes `0.2.0.100`).
+
+To sign by hand: `EXTENSION_VERSION=0.2.0.1 pnpm zip:firefox`, then `npx web-ext@8 sign --channel unlisted --source-dir dist/firefox-mv3 --upload-source-code dist/*-sources.zip` with `WEB_EXT_API_KEY` and `WEB_EXT_API_SECRET` set.
+
+### Building from source (for Mozilla reviewers)
+
+Node 22 and pnpm 12.4.1: `pnpm install --frozen-lockfile && pnpm build:firefox`. The output is `dist/firefox-mv3`. Set `EXTENSION_VERSION` to the submitted version to reproduce the manifest exactly. The bundler is WXT (Vite); no remote code is loaded.
 
 ## Develop
 

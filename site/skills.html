@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Notes Again agent skills</title>
+<meta name="description" content="Skills that let your AI agent write, research and quiz you from your Notes Again library.">
+<meta name="theme-color" content="#227c45">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="preload" href="/fonts/besley-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site">
+<div class="wrap">
+<a class="brand" href="/"><img src="/app-icon.svg" alt="" width="32" height="32">Notes Again</a>
+<nav aria-label="Main">
+<ul>
+<li><a href="/download.html">Download</a></li>
+<li><a href="/docs.html">Docs</a></li>
+<li><a href="/skills.html" aria-current="page">Skills</a></li>
+<li><a href="https://github.com/saisandeepvaddi/notes-again">GitHub</a></li>
+</ul>
+</nav>
+</div>
+</header>
+<main id="main" class="page">
+<div class="narrow">
+<h1>Agent skills</h1>
+<p class="lead">Three skills teach your AI agent to work with your library. It can read, create, edit and record reviews. It can't delete anything.</p>
+
+<h2>Install</h2>
+<p>Any agent that supports skills:</p>
+<pre><code>npx skills add saisandeepvaddi/notes-again</code></pre>
+<p>Claude Code, as a plugin:</p>
+<pre><code>/plugin marketplace add saisandeepvaddi/notes-again
+/plugin install notes-again@notes-again</code></pre>
+<p>In the desktop app you can also add them under Settings, then AI.</p>
+<div class="prompt">
+<div class="prompt-head"><strong>Add the agent skills</strong><button type="button" class="copy" data-copy="p-skills" hidden>Copy prompt</button></div>
+<p id="p-skills">Install the Notes Again agent skills with: npx skills add saisandeepvaddi/notes-again. Then read the installed notes-again skill and help me connect it (in the desktop app: Settings, then AI, then Agent skills). Never print the token. Confirm it works by listing what is due for review.</p>
+</div>
+
+<h2><a href="https://github.com/saisandeepvaddi/notes-again/blob/main/skills/notes-again/SKILL.md">notes-again</a></h2>
+<p>Search, read, create and edit notes. The other two build on it, so install it with them.</p>
+
+<h2><a href="https://github.com/saisandeepvaddi/notes-again/blob/main/skills/notes-again-decks/SKILL.md">notes-again-decks</a></h2>
+<p>Interviews you, agrees on sample cards, builds a deck, and quizzes you.</p>
+<div class="prompt">
+<div class="prompt-head"><strong>Build a review deck</strong><button type="button" class="copy" data-copy="p-deck" hidden>Copy prompt</button></div>
+<p id="p-deck">Use the notes-again-decks skill. I want a review deck about [topic or file]. Interview me first, show me sample cards, and create nothing until I agree.</p>
+</div>
+
+<h2><a href="https://github.com/saisandeepvaddi/notes-again/blob/main/skills/notes-again-research/SKILL.md">notes-again-research</a></h2>
+<p>Researches a topic and saves the answer as sourced notes.</p>
+<div class="prompt">
+<div class="prompt-head"><strong>Research into your library</strong><button type="button" class="copy" data-copy="p-research" hidden>Copy prompt</button></div>
+<p id="p-research">Use the notes-again-research skill. Research [question], save sourced notes in my Notes Again library without adding them to review, and tell me what you could not confirm.</p>
+</div>
+</div>
+</main>
+<footer class="site">
+<div class="wrap">
+<ul>
+<li><a href="https://github.com/saisandeepvaddi/notes-again">Source on GitHub</a></li>
+<li><a href="https://github.com/saisandeepvaddi/notes-again/releases">All releases</a></li>
+<li><a href="https://github.com/saisandeepvaddi/notes-again/blob/main/LICENSE">MIT license</a></li>
+<li><a href="/privacy.html">Privacy</a></li>
+</ul>
+<p class="fine">Notes Again is vibe-coded for personal use, with no support promises.</p>
+</div>
+</footer>
+<script src="/copy.js"></script>
+</body>
+</html>

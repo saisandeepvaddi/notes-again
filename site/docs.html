@@ -20,6 +20,7 @@
 <ul>
 <li><a href="/download.html">Download</a></li>
 <li><a href="/docs.html" aria-current="page">Docs</a></li>
+<li><a href="/skills.html">Skills</a></li>
 <li><a href="https://github.com/saisandeepvaddi/notes-again">GitHub</a></li>
 </ul>
 </nav>
@@ -29,7 +30,9 @@
 <div class="narrow">
 <h1>Docs</h1>
 <p class="lead">Short summaries of the project docs. The full versions live in the <a href="https://github.com/saisandeepvaddi/notes-again">repository</a>.</p>
+<p class="ask">Questions? Ask <a href="https://claude.ai/new?q=Read%20https%3A//raw.githubusercontent.com/saisandeepvaddi/notes-again/main/site/llms.txt%20and%20the%20pages%20it%20links%2C%20then%20answer%20my%20questions%20about%20Notes%20Again.">Claude</a> or <a href="https://chatgpt.com/?q=Read%20https%3A//raw.githubusercontent.com/saisandeepvaddi/notes-again/main/site/llms.txt%20and%20the%20pages%20it%20links%2C%20then%20answer%20my%20questions%20about%20Notes%20Again.">ChatGPT</a> with these docs, or point your tool at <a href="/llms.txt">llms.txt</a>.</p>
 <ul class="toc">
+<li><a href="/skills.html">Agent skills</a></li>
 <li><a href="#self-hosting">Self-hosting</a></li>
 <li><a href="#desktop">Desktop app</a></li>
 <li><a href="#extension">Browser extension</a></li>
@@ -38,6 +41,10 @@
 </ul>
 
 <h2 id="self-hosting">Self-hosting</h2>
+<div class="prompt">
+<div class="prompt-head"><strong>Run your own server</strong><button type="button" class="copy" data-copy="p-server" hidden>Copy prompt</button></div>
+<p id="p-server">Set up a self-hosted Notes Again server for me. Read https://raw.githubusercontent.com/saisandeepvaddi/notes-again/main/docs/self-hosting.md first. Ask me where it should run (this computer, Docker, or a remote server) and whether other devices need to reach it, then follow that path. Ask before installing anything or exposing it to a network. Leave the first-launch password for me to read and change; do not store it.</p>
+</div>
 <p>Notes Again is one server process that serves both the app and its API and keeps everything in a single SQLite file. There are no other services to run. Every setup signs in with a username and password by default and keeps a daily snapshot of the database. Every option builds from the source you clone; there is no prebuilt image.</p>
 <h3>On your computer</h3>
 <p>Needs git, <a href="https://rustup.rs">Rust</a>, Node 22+ and pnpm.</p>
@@ -54,6 +61,10 @@ docker compose up -d --build</code></pre>
 <p>Sign-in modes, reverse proxies and tunnels, API tokens and settings are covered in the full guide: <a href="https://github.com/saisandeepvaddi/notes-again/blob/main/docs/self-hosting.md">docs/self-hosting.md</a>.</p>
 
 <h2 id="desktop">Desktop app</h2>
+<div class="prompt">
+<div class="prompt-head"><strong>Install the desktop app</strong><button type="button" class="copy" data-copy="p-desktop" hidden>Copy prompt</button></div>
+<p id="p-desktop">Install the Notes Again desktop app on this computer. Read https://raw.githubusercontent.com/saisandeepvaddi/notes-again/main/desktop/README.md first. Download the installer for my operating system from https://github.com/saisandeepvaddi/notes-again/releases/latest. The builds are not code-signed, so tell me what warning to expect and ask before you bypass any security prompt.</p>
+</div>
 <p>A Tauri shell around the regular app. It runs its own copy of the server on <code>127.0.0.1</code> with a database in your OS app-data folder, so it works with no server at all, and every request needs a per-launch secret so other programs on the machine can't read your notes.</p>
 <ul>
 <li>Closing the window keeps it in the tray (menu bar on macOS) so sync and reminders continue.</li>
@@ -64,6 +75,10 @@ docker compose up -d --build</code></pre>
 <p>Details: <a href="https://github.com/saisandeepvaddi/notes-again/blob/main/desktop/README.md">desktop/README.md</a>. Installers are on the <a href="/download.html">download page</a>.</p>
 
 <h2 id="extension">Browser extension</h2>
+<div class="prompt">
+<div class="prompt-head"><strong>Set up the browser extension</strong><button type="button" class="copy" data-copy="p-extension" hidden>Copy prompt</button></div>
+<p id="p-extension">Help me install Notes Again Capture, the browser extension. Read https://raw.githubusercontent.com/saisandeepvaddi/notes-again/main/extension/README.md first. Ask which browser I use, get the matching file from https://github.com/saisandeepvaddi/notes-again/releases, and walk me through installing it and connecting it. I will paste the token into the extension myself; do not ask me to share it.</p>
+</div>
 <p>Notes Again Capture (Chrome, Edge, Brave and Firefox) saves the current page or a text selection as a note.</p>
 <ul>
 <li><strong>Save page:</strong> toolbar button, <code>Alt+Shift+N</code>, or right-click. Choose Link only or Readable article (the main article as editable Markdown).</li>
@@ -77,6 +92,10 @@ docker compose up -d --build</code></pre>
 <p>Bulk import accepts an Anki-like JSON structure (decks, per-day limits, notes with tags and difficulty) with a dry-run summary step before anything is committed.</p>
 
 <h2 id="backups">Backups</h2>
+<div class="prompt">
+<div class="prompt-head"><strong>Set up backups</strong><button type="button" class="copy" data-copy="p-backup" hidden>Copy prompt</button></div>
+<p id="p-backup">Check how my Notes Again library is backed up and help me improve it. Read the backups section of https://raw.githubusercontent.com/saisandeepvaddi/notes-again/main/docs/self-hosting.md first. Explain what the daily snapshots do and do not protect against, and ask before changing settings or touching the database file.</p>
+</div>
 <p>Settings, then Data &amp; backups, shows where the database file is and every local snapshot. You can download the database, take a snapshot now, or download any snapshot.</p>
 <ul>
 <li>Snapshots run every 24 hours by default and keep the last 7. They sit on the same disk as the database, so they don't protect against losing the disk.</li>
@@ -98,5 +117,6 @@ docker compose up -d --build</code></pre>
 <p class="fine">Notes Again is vibe-coded for personal use, with no support promises.</p>
 </div>
 </footer>
+<script src="/copy.js"></script>
 </body>
 </html>

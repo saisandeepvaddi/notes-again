@@ -1,0 +1,18 @@
+# Notes Again
+
+> A free, open source, self-hosted Markdown notes app that brings notes back for review on a spaced-repetition schedule (FSRS or SM-2). Desktop app, web app, browser extension and agent skills.
+
+## Docs
+
+- [Overview](https://raw.githubusercontent.com/saisandeepvaddi/notes-again/main/README.md)
+- [Self-hosting, sign-in and backups](https://raw.githubusercontent.com/saisandeepvaddi/notes-again/main/docs/self-hosting.md)
+- [Desktop app](https://raw.githubusercontent.com/saisandeepvaddi/notes-again/main/desktop/README.md)
+- [Browser extension](https://raw.githubusercontent.com/saisandeepvaddi/notes-again/main/extension/README.md)
+
+## Agent skills
+
+Install with `npx skills add saisandeepvaddi/notes-again`.
+
+- [notes-again](https://raw.githubusercontent.com/saisandeepvaddi/notes-again/main/skills/notes-again/SKILL.md): search, read, create and edit notes
+- [notes-again-decks](https://raw.githubusercontent.com/saisandeepvaddi/notes-again/main/skills/notes-again-decks/SKILL.md): build review decks and quiz
+- [notes-again-research](https://raw.githubusercontent.com/saisandeepvaddi/notes-again/main/skills/notes-again-research/SKILL.md): research a topic into sourced notes

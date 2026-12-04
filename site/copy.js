@@ -3,14 +3,17 @@ document.querySelectorAll("[data-copy]").forEach(function (button) {
   if (!source) return;
   button.hidden = false;
   button.setAttribute("aria-live", "polite");
+  var label = button.textContent;
   var timer;
   button.addEventListener("click", function () {
-    var done = function (label) {
-      button.textContent = label;
+    var done = function (message) {
+      button.textContent = message;
       clearTimeout(timer);
-      timer = setTimeout(function () { button.textContent = "Copy prompt"; }, 2000);
+      timer = setTimeout(function () { button.textContent = label; }, 2000);
     };
     var select = function () {
+      source.hidden = false;
+      source.style.display = "block";
       window.getSelection().selectAllChildren(source);
       done("Selected: press copy");
     };

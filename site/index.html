@@ -34,7 +34,8 @@
 <div>
 <p>Notes Again is a Markdown notebook that brings each note back for review, at gaps that widen as you remember it.</p>
 <div class="actions"><a class="btn primary" id="get" href="/download.html">Download the desktop app</a></div>
-<p class="fine">Free and open source. macOS, Windows and Linux. No account. <a href="#ai-setup">Or have your AI agent set it up.</a></p>
+<p class="ai"><button type="button" class="copy" data-copy="p-desktop" hidden>Copy install prompt for your AI</button><span id="p-desktop" hidden>Install the Notes Again desktop app on this computer. Read https://raw.githubusercontent.com/saisandeepvaddi/notes-again/main/desktop/README.md first. Download the installer for my operating system from https://github.com/saisandeepvaddi/notes-again/releases/latest. The builds are not code-signed, so tell me what warning to expect and ask before you bypass any security prompt.</span></p>
+<p class="fine">Free and open source. macOS, Windows and Linux. No account.</p>
 </div>
 </div>
 <figure class="score">
@@ -91,10 +92,7 @@
 <div>
 <h2>Or let your agent do the writing.</h2>
 <p>Skills teach an AI agent to research into your library, build review decks and quiz you. It can't delete anything.</p>
-<div class="prompt">
-<div class="prompt-head"><strong>Add the agent skills</strong><button type="button" class="copy" data-copy="p-skills" hidden>Copy prompt</button></div>
-<p id="p-skills">Install the Notes Again agent skills with: npx skills add saisandeepvaddi/notes-again. Then read the installed notes-again skill and help me connect it (in the desktop app: Settings, then AI, then Agent skills). Never print the token. Confirm it works by listing what is due for review.</p>
-</div>
+<p class="ai"><button type="button" class="copy" data-copy="p-skills" hidden>Copy setup prompt</button><span id="p-skills" hidden>Install the Notes Again agent skills with: npx skills add saisandeepvaddi/notes-again. Then read the installed notes-again skill and help me connect it (in the desktop app: Settings, then AI, then Agent skills). Never print the token. Confirm it works by listing what is due for review.</span></p>
 <p><a href="/skills.html">See what the skills do</a></p>
 <p class="fine">AI is off until you turn it on, and in-app AI uses your own key.</p>
 </div>
@@ -115,25 +113,6 @@
 </ul>
 </div>
 <figure class="shot wide"><img src="/img/library.png" width="2400" height="1560" loading="lazy" alt="The library as a grid of notes with their projects and next review dates"></figure>
-</div>
-</section>
-
-<section class="movement" id="ai-setup">
-<div class="wrap">
-<div class="pair even">
-<h2>Hand the setup to your AI.</h2>
-<p>Paste one of these into Claude Code, Codex, Cursor or another agent. It reads the docs, asks what it needs, and does the work.</p>
-</div>
-<div class="pair even prompts">
-<div class="prompt">
-<div class="prompt-head"><strong>Install the desktop app</strong><button type="button" class="copy" data-copy="p-desktop" hidden>Copy prompt</button></div>
-<p id="p-desktop">Install the Notes Again desktop app on this computer. Read https://raw.githubusercontent.com/saisandeepvaddi/notes-again/main/desktop/README.md first. Download the installer for my operating system from https://github.com/saisandeepvaddi/notes-again/releases/latest. The builds are not code-signed, so tell me what warning to expect and ask before you bypass any security prompt.</p>
-</div>
-<div class="prompt">
-<div class="prompt-head"><strong>Run your own server</strong><button type="button" class="copy" data-copy="p-server" hidden>Copy prompt</button></div>
-<p id="p-server">Set up a self-hosted Notes Again server for me. Read https://raw.githubusercontent.com/saisandeepvaddi/notes-again/main/docs/self-hosting.md first. Ask me where it should run (this computer, Docker, or a remote server) and whether other devices need to reach it, then follow that path. Ask before installing anything or exposing it to a network. Leave the first-launch password for me to read and change; do not store it.</p>
-</div>
-</div>
 </div>
 </section>
 

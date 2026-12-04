@@ -133,12 +133,11 @@ main.page h2 { font-size: 1.75rem; margin-top: 3.5rem; padding-top: 1.5rem; bord
   *, *::before, *::after { animation: none !important; transition: none !important; }
   html { scroll-behavior: auto; }
 }
-.prompt { border: 1px solid var(--ink); border-radius: 10px; background: var(--paper); padding: 1rem 1.25rem 1.1rem; margin: 1rem 0 1.5rem; }
-.prompt-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.5rem 1rem; margin-bottom: 0.5rem; }
-.prompt-head strong { font-family: var(--display); }
-.prompt p { margin: 0; font-size: 0.95rem; color: var(--soft); overflow-wrap: anywhere; }
-.copy { min-height: 2.75rem; padding: 0 1.1rem; border: 1px solid var(--green); border-radius: 999px; background: var(--green); color: var(--paper); font: 700 0.95rem var(--text); cursor: pointer; }
-.copy:hover { background: var(--deep); border-color: var(--deep); }
+.ai { margin: 0.25rem 0 1rem; }
+.copy { display: inline-flex; align-items: center; gap: 0.45rem; min-height: 2.75rem; padding: 0; border: 0; background: none; color: var(--green); font: 600 1rem var(--text); text-decoration: underline; text-underline-offset: 0.2em; cursor: pointer; }
+.copy::before { content: ""; width: 1.05em; height: 1.05em; background: currentColor; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='9' y='9' width='12' height='12' rx='2'/%3E%3Cpath d='M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1'/%3E%3C/svg%3E") center / contain no-repeat; }
+.copy:hover { text-decoration-thickness: 2px; }
 .copy[hidden] { display: none; }
-.prompts { margin-top: 1.5rem; }
+.hero .actions + .ai { margin: 0.4rem 0 0; }
+.hero .ai + .fine { margin-top: 0.25rem; }
 .ask { font-size: 0.95rem; }

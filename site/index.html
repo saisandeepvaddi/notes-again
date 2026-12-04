@@ -3,21 +3,21 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Notes Again</title>
-<meta name="description" content="A notebook that makes you remember what you wrote: freeform Markdown notes resurfaced for review on an FSRS or SM2 schedule.">
-<meta name="color-scheme" content="light dark">
+<title>Notes Again: a notebook that brings your notes back</title>
+<meta name="description" content="Freeform Markdown notes that return for review at widening intervals. Free, open source, on your computer.">
+<meta name="theme-color" content="#227c45">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="preload" href="/fonts/besley-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/style.css">
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
 <header class="site">
 <div class="wrap">
-<a class="brand" href="/"><img src="/app-icon.svg" alt="" width="28" height="28">Notes Again</a>
+<a class="brand" href="/"><img src="/app-icon.svg" alt="" width="32" height="32">Notes Again</a>
 <nav aria-label="Main">
 <ul>
-<li><a href="/" aria-current="page">Home</a></li>
 <li><a href="/download.html">Download</a></li>
 <li><a href="/docs.html">Docs</a></li>
 <li><a href="https://github.com/saisandeepvaddi/notes-again">GitHub</a></li>
@@ -26,48 +26,114 @@
 </div>
 </header>
 <main id="main">
-<div class="wrap">
 <section class="hero">
-<img src="/app-icon.svg" alt="" width="72" height="72">
-<h1>A notebook that makes you remember what you wrote.</h1>
-<p class="lead">Write anything worth keeping as freeform Markdown, file it under projects and tags, and Notes Again brings each note back for review on an FSRS or SM2 schedule, so it sticks instead of being written once and forgotten.</p>
-<div class="actions">
-<a class="btn primary" href="/download.html">Download the desktop app</a>
-<a class="btn" href="https://github.com/saisandeepvaddi/notes-again">View source on GitHub</a>
+<div class="wrap">
+<div class="intro">
+<h1><span>Write it once.</span> <span>Meet it <em>again,</em></span> <span>before you forget.</span></h1>
+<div>
+<p>Notes Again is a Markdown notebook that brings each note back for review, at gaps that widen as you remember it.</p>
+<div class="actions"><a class="btn primary" id="get" href="/download.html">Download the desktop app</a></div>
+<p class="fine">Free and open source. macOS, Windows and Linux. No account.</p>
+</div>
+</div>
+<figure class="score">
+<div class="scroll"><svg role="img" aria-label="Reviews on days 1, 3, 8, 19, 45 and 100: the gap between them keeps widening."></svg></div>
+<figcaption>
+<fieldset><legend>If recall feels</legend>
+<label><input type="radio" name="recall" value="hard"><span>Hard</span></label>
+<label><input type="radio" name="recall" value="good" checked><span>Good</span></label>
+<label><input type="radio" name="recall" value="easy"><span>Easy</span></label>
+</fieldset>
+<p class="fine">An illustration. The app works out each date with FSRS or SM-2.</p>
+</figcaption>
+</figure>
 </div>
 </section>
 
-<aside class="notice" aria-label="Project notice">
-<p><strong>This project is vibe-coded for personal use.</strong> It is built with AI assistance for one person's daily workflow, with no support promises. Read the code, back up your data and expect rough edges before you rely on it.</p>
-</aside>
-
-<h2>How it differs from other notebooks</h2>
-<ul class="grid">
-<li class="card"><h3>Spaced repetition on real notes</h3><p>Not flashcards: a note can be a full explanation with code blocks, and you rate recall (Again / Hard / Good / Easy) when it comes back. Notes you only want to keep can opt out of review.</p></li>
-<li class="card"><h3>Yours, on your machine</h3><p>One SQLite file, no account, no cloud. The desktop app works offline, and your devices sync through a server you run (or directly with your phone over Wi-Fi).</p></li>
-<li class="card"><h3>Plain Markdown in and out</h3><p>Copy or download any note (with its images and PDFs) as Markdown, import Anki-style decks and keep automatic backups.</p></li>
-<li class="card"><h3>AI only on your terms</h3><p>Optional "Discuss this note" uses your own OpenAI or Anthropic key, sends only the note you are viewing and saves nothing unless you confirm.</p></li>
-<li class="card"><h3>Capture and connect</h3><p>A browser extension clips pages or readable articles, notes link to each other with backlinks, and every note keeps a history you can compare and restore.</p></li>
-</ul>
-
-<h2>Status</h2>
-<p><strong>Working today:</strong> notes, projects, tags, review sessions, trash, attachments, note history, note links and backlinks, single-note AI discussion, sync, and the web, desktop, iOS and extension clients.</p>
-<p><strong>Planned:</strong> chat across selected notes or the whole library, favorites and saved searches, reading mode and templates (<a href="https://github.com/saisandeepvaddi/notes-again/blob/main/docs/plans/knowledge-workflow.md">plan</a>). Android is untested.</p>
-<p class="muted">Mobile apps are not distributed yet. The desktop installers are not code-signed.</p>
-
-<h2>Get started</h2>
-<p>Install the <a href="/download.html">desktop app</a>, which needs no server, or <a href="/docs.html#self-hosting">run your own server</a> for the web app and syncing between devices.</p>
+<section class="movement wash">
+<div class="wrap">
+<div class="pair even">
+<h2>Review is reading your own words, then saying how well you knew them.</h2>
+<div>
+<p>When a note is due, you read it and answer Again, Hard, Good or Easy. That answer decides when you see it next. Number keys work, and a rating can be undone.</p>
+<p>Notes you only want to keep can stay out of review altogether.</p>
 </div>
+</div>
+<figure class="shot wide"><img src="/img/review.png" width="2400" height="1560" loading="lazy" alt="A review session: a note about why the sky is blue, with Again, Hard, Good and Easy buttons showing when each would bring it back"></figure>
+</div>
+</section>
+
+<section class="movement">
+<div class="wrap pair flip">
+<figure class="shot"><img src="/img/note.png" width="2400" height="1560" loading="lazy" alt="A note in reading view, filed under the Astronomy project"></figure>
+<div>
+<h2>Real notes, not flashcards.</h2>
+<p>A note can be a full explanation: headings, tables, code, diagrams, pictures and PDFs.</p>
+<ul class="lines">
+<li><strong>Organise</strong> with projects, tags and a difficulty label.</li>
+<li><strong>Connect</strong> notes with links and backlinks.</li>
+<li><strong>Go back</strong> through a note's history and restore it.</li>
+<li><strong>Move fast</strong> with keyboard shortcuts you can change.</li>
+</ul>
+</div>
+</div>
+</section>
+
+<section class="movement wash">
+<div class="wrap pair even">
+<div>
+<h2>Catch it while you're reading.</h2>
+<p>The browser extension saves a page, a readable copy of an article, or just the text you selected. Chrome, Edge, Brave and Firefox.</p>
+<p><kbd>Alt</kbd> <kbd>Shift</kbd> <kbd>N</kbd> saves the page.<br><kbd>Alt</kbd> <kbd>Shift</kbd> <kbd>S</kbd> saves the selection.</p>
+<p><a href="/docs.html#extension">Set up the extension</a></p>
+</div>
+<div>
+<h2>Or let your agent do the writing.</h2>
+<p>Skills teach an AI agent to research into your library, build review decks and quiz you. It can't delete anything.</p>
+<pre><code>npx skills add saisandeepvaddi/notes-again</code></pre>
+<p class="fine">AI is off until you turn it on, and in-app AI uses your own key.</p>
+</div>
+</div>
+</section>
+
+<section class="movement">
+<div class="wrap">
+<h2>Your notes stay yours.</h2>
+<div class="pair even">
+<ul class="lines">
+<li><strong>On your computer.</strong> One database file. The desktop app works offline.</li>
+<li><strong>Plain Markdown out.</strong> Export a note, or the whole library as a folder of files.</li>
+</ul>
+<ul class="lines">
+<li><strong>Sync if you want it.</strong> Through a server you run, a shared folder, or your phone on the same Wi-Fi.</li>
+<li><strong>Backed up.</strong> Daily snapshots, and a trash before anything is gone.</li>
+</ul>
+</div>
+<figure class="shot wide"><img src="/img/library.png" width="2400" height="1560" loading="lazy" alt="The library as a grid of notes with their projects and next review dates"></figure>
+</div>
+</section>
+
+<section class="coda">
+<div class="wrap">
+<h2>Da capo.</h2>
+<p>Start with one note you would hate to lose track of.</p>
+<div class="actions"><a class="btn primary" href="/download.html">Download Notes Again</a><a class="btn" href="/docs.html#self-hosting">Run your own server</a></div>
+<p class="fine">A personal project, built with AI assistance. No support promises: back up what matters. The installers aren't code-signed.</p>
+</div>
+</section>
 </main>
 <footer class="site">
 <div class="wrap">
 <ul>
 <li><a href="https://github.com/saisandeepvaddi/notes-again">Source on GitHub</a></li>
-<li><a href="https://github.com/saisandeepvaddi/notes-again/releases/latest">Latest release</a></li>
+<li><a href="https://github.com/saisandeepvaddi/notes-again/releases">All releases</a></li>
 <li><a href="https://github.com/saisandeepvaddi/notes-again/blob/main/LICENSE">MIT license</a></li>
+<li><a href="/privacy.html">Privacy</a></li>
 </ul>
-<p>Notes Again is vibe-coded for personal use, with no support promises.</p>
+<p class="fine">Notes Again is vibe-coded for personal use, with no support promises.</p>
 </div>
 </footer>
+<script src="/score.js"></script>
+<script src="/download.js"></script>
 </body>
 </html>

@@ -1,6 +1,6 @@
 # Notes Again website
 
-Static public site for notesagain.com: plain HTML and CSS, one small script (`download.js`) that highlights the visitor's operating system on the download page. No build step, no external requests.
+Static public site for notesagain.com: plain HTML and CSS with two small scripts: `score.js` draws the review staff on the home page and `download.js` highlights the visitor's operating system. No build step, no external requests.
 
 ## Preview
 
@@ -19,3 +19,9 @@ Create a Pages project from this repository with these settings:
 - Custom domain: `notesagain.com`
 
 Links are root-relative, so serve the site from the domain root.
+
+Fonts (Besley and Figtree, OFL) are in `fonts/`. Screenshots in `img/` are the real app with made-up demo notes; retake them when the interface changes.
+
+Fonts (Besley and Figtree, OFL) are in `fonts/`. Screenshots in `img/` are the real app with made-up demo notes; retake them when the interface changes.
+
+Fonts (Besley and Figtree, OFL) are in `fonts/`. Screenshots in `img/` are the real app with made-up demo notes; retake them when the interface changes.

@@ -4,20 +4,20 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Notes Again docs</title>
-<meta name="description" content="How to run, back up and extend Notes Again: self-hosting, the desktop app, the browser extension, importing and backups.">
-<meta name="color-scheme" content="light dark">
+<meta name="description" content="How to run, back up and extend Notes Again.">
+<meta name="theme-color" content="#227c45">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="preload" href="/fonts/besley-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/style.css">
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
 <header class="site">
 <div class="wrap">
-<a class="brand" href="/"><img src="/app-icon.svg" alt="" width="28" height="28">Notes Again</a>
+<a class="brand" href="/"><img src="/app-icon.svg" alt="" width="32" height="32">Notes Again</a>
 <nav aria-label="Main">
 <ul>
-<li><a href="/">Home</a></li>
 <li><a href="/download.html">Download</a></li>
 <li><a href="/docs.html" aria-current="page">Docs</a></li>
 <li><a href="https://github.com/saisandeepvaddi/notes-again">GitHub</a></li>
@@ -25,8 +25,8 @@
 </nav>
 </div>
 </header>
-<main id="main">
-<div class="wrap">
+<main id="main" class="page">
+<div class="narrow">
 <h1>Docs</h1>
 <p class="lead">Short summaries of the project docs. The full versions live in the <a href="https://github.com/saisandeepvaddi/notes-again">repository</a>.</p>
 <ul class="toc">
@@ -71,7 +71,7 @@ docker compose up -d --build</code></pre>
 <li>A dialog lets you edit the name, Markdown, project and tags before saving. Readable articles default to Note only, without a review schedule.</li>
 <li>Article extraction runs in your browser, with no remote service.</li>
 </ul>
-<p>To set it up, create a token under Settings, then API tokens in the web app and paste it into the extension's options with your server URL. With the desktop app, use Settings, then Phone &amp; extension to create a connection link. The token can only create notes, projects and tags; it can't read, edit or delete anything. Build instructions and details: <a href="https://github.com/saisandeepvaddi/notes-again/blob/main/extension/README.md">extension/README.md</a>.</p>
+<p>To set it up, create a token under Settings, then API tokens in the web app and paste it into the extension's options with your server URL. With the desktop app, use Settings, then Phone &amp; extension to create a connection link. The token can only create notes, projects and tags; it can't read, edit or delete anything. Install steps and details: <a href="https://github.com/saisandeepvaddi/notes-again/blob/main/extension/README.md">extension/README.md</a>.</p>
 
 <h2 id="importing">Importing</h2>
 <p>Bulk import accepts an Anki-like JSON structure (decks, per-day limits, notes with tags and difficulty) with a dry-run summary step before anything is committed.</p>
@@ -91,10 +91,11 @@ docker compose up -d --build</code></pre>
 <div class="wrap">
 <ul>
 <li><a href="https://github.com/saisandeepvaddi/notes-again">Source on GitHub</a></li>
-<li><a href="https://github.com/saisandeepvaddi/notes-again/releases/latest">Latest release</a></li>
+<li><a href="https://github.com/saisandeepvaddi/notes-again/releases">All releases</a></li>
 <li><a href="https://github.com/saisandeepvaddi/notes-again/blob/main/LICENSE">MIT license</a></li>
+<li><a href="/privacy.html">Privacy</a></li>
 </ul>
-<p>Notes Again is vibe-coded for personal use, with no support promises.</p>
+<p class="fine">Notes Again is vibe-coded for personal use, with no support promises.</p>
 </div>
 </footer>
 </body>

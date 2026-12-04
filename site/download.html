@@ -5,19 +5,19 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Download Notes Again</title>
 <meta name="description" content="Download the Notes Again desktop app for macOS, Windows and Linux.">
-<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#227c45">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="preload" href="/fonts/besley-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/style.css">
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
 <header class="site">
 <div class="wrap">
-<a class="brand" href="/"><img src="/app-icon.svg" alt="" width="28" height="28">Notes Again</a>
+<a class="brand" href="/"><img src="/app-icon.svg" alt="" width="32" height="32">Notes Again</a>
 <nav aria-label="Main">
 <ul>
-<li><a href="/">Home</a></li>
 <li><a href="/download.html" aria-current="page">Download</a></li>
 <li><a href="/docs.html">Docs</a></li>
 <li><a href="https://github.com/saisandeepvaddi/notes-again">GitHub</a></li>
@@ -25,15 +25,16 @@
 </nav>
 </div>
 </header>
-<main id="main">
-<div class="wrap">
+<main id="main" class="page">
+<div class="narrow">
 <h1>Download</h1>
 <p class="lead">The desktop app runs everything on your computer, needs no server, and checks for updates itself. Connect it to a server later (Settings, then Sync) to use the same notes on other devices.</p>
 
-<ul class="grid" id="platforms">
-<li class="card" data-os="macos"><h3>macOS<span class="badge" hidden>Your system</span></h3><p>Universal <code>.dmg</code> for Apple silicon and Intel.</p><p><a class="btn" href="https://github.com/saisandeepvaddi/notes-again/releases/latest">Get the .dmg</a></p></li>
-<li class="card" data-os="windows"><h3>Windows<span class="badge" hidden>Your system</span></h3><p>The <code>.exe</code> installer, or the <code>.msi</code>.</p><p><a class="btn" href="https://github.com/saisandeepvaddi/notes-again/releases/latest">Get the .exe or .msi</a></p></li>
-<li class="card" data-os="linux"><h3>Linux<span class="badge" hidden>Your system</span></h3><p>The <code>.AppImage</code> (updates itself), or the <code>.deb</code> / <code>.rpm</code> for your package manager.</p><p><a class="btn" href="https://github.com/saisandeepvaddi/notes-again/releases/latest">Get the AppImage, .deb or .rpm</a></p></li>
+<h2>Installers</h2>
+<ul class="platforms" id="platforms">
+<li data-os="macos"><h3>macOS<span class="badge" hidden>Your system</span></h3><p>Universal <code>.dmg</code> for Apple silicon and Intel.</p><p><a class="btn" href="https://github.com/saisandeepvaddi/notes-again/releases/latest">Get the .dmg</a></p></li>
+<li data-os="windows"><h3>Windows<span class="badge" hidden>Your system</span></h3><p>The <code>.exe</code> installer, or the <code>.msi</code>.</p><p><a class="btn" href="https://github.com/saisandeepvaddi/notes-again/releases/latest">Get the .exe or .msi</a></p></li>
+<li data-os="linux"><h3>Linux<span class="badge" hidden>Your system</span></h3><p>The <code>.AppImage</code> (updates itself), or the <code>.deb</code> / <code>.rpm</code> for your package manager.</p><p><a class="btn" href="https://github.com/saisandeepvaddi/notes-again/releases/latest">Get the AppImage, .deb or .rpm</a></p></li>
 </ul>
 <p class="muted">Every button opens the <a href="https://github.com/saisandeepvaddi/notes-again/releases/latest">latest release</a> on GitHub, where all installers are listed.</p>
 
@@ -50,7 +51,7 @@
 <p>Use the <code>.AppImage</code> (it updates itself), or the <code>.deb</code> / <code>.rpm</code> for your package manager.</p>
 
 <h2>Browser extension</h2>
-<p>Notes Again Capture saves the current page, a readable article or a text selection as a note, in Chrome, Edge, Brave and Firefox. Build and load it from the <a href="https://github.com/saisandeepvaddi/notes-again/tree/main/extension">extension folder</a>; see the <a href="/docs.html#extension">extension docs</a>.</p>
+<p>Notes Again Capture saves pages and selections as notes. Each <a href="https://github.com/saisandeepvaddi/notes-again/releases">release that includes it</a> has a zip for Chrome, Edge and Brave and one for Firefox; releases with a <code>.xpi</code> file can be installed in Firefox permanently. See the <a href="https://github.com/saisandeepvaddi/notes-again/blob/main/extension/README.md#install-from-a-release">install steps</a>.</p>
 
 <h2>Mobile</h2>
 <p>The mobile app is not distributed yet. The code is in the <a href="https://github.com/saisandeepvaddi/notes-again/tree/main/mobile">repository</a> if you want to build it yourself.</p>
@@ -63,10 +64,11 @@
 <div class="wrap">
 <ul>
 <li><a href="https://github.com/saisandeepvaddi/notes-again">Source on GitHub</a></li>
-<li><a href="https://github.com/saisandeepvaddi/notes-again/releases/latest">Latest release</a></li>
+<li><a href="https://github.com/saisandeepvaddi/notes-again/releases">All releases</a></li>
 <li><a href="https://github.com/saisandeepvaddi/notes-again/blob/main/LICENSE">MIT license</a></li>
+<li><a href="/privacy.html">Privacy</a></li>
 </ul>
-<p>Notes Again is vibe-coded for personal use, with no support promises.</p>
+<p class="fine">Notes Again is vibe-coded for personal use, with no support promises.</p>
 </div>
 </footer>
 <script src="/download.js"></script>

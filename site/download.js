@@ -8,6 +8,8 @@
   else if (/win/i.test(text)) key = "windows";
   else if (/linux|x11|cros/i.test(text)) key = "linux";
   if (!key) return;
+  var get = document.getElementById("get");
+  if (get) get.textContent = "Download for " + { macos: "macOS", windows: "Windows", linux: "Linux" }[key];
   var card = document.querySelector('[data-os="' + key + '"]');
   if (!card) return;
   card.classList.add("recommended");

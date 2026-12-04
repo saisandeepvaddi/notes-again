@@ -35,6 +35,7 @@ export default defineConfig({
         gecko: {
           id: "notes-again-capture@saisandeepvaddi",
           strict_min_version: "140.0",
+          update_url: "https://notesagain.com/firefox/updates.json",
           data_collection_permissions: { required: ["websiteContent", "authenticationInfo"] },
         },
       },

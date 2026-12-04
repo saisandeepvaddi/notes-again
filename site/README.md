@@ -18,6 +18,8 @@ Create a Pages project from this repository with these settings:
 - Build output directory: `site`
 - Custom domain: `notesagain.com`
 
+`_redirects` serves the Firefox add-on's update list at `/firefox/updates.json`. Installed add-ons rely on that address, so keep it.
+
 Links are root-relative, so serve the site from the domain root.
 
 Fonts (Besley and Figtree, OFL) are in `fonts/`. Screenshots in `img/` are the real app with made-up demo notes; retake them when the interface changes.

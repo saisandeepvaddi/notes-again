@@ -175,3 +175,13 @@ jobs:
             --upload-source-code dist/*-sources.zip --artifacts-dir signed
           cp signed/*.xpi release/notes-again-extension-firefox.xpi
           gh release upload "$GITHUB_REF_NAME" release/notes-again-extension-firefox.xpi --clobber --repo "$GITHUB_REPOSITORY"
+
+          mkdir updates
+          gh release download firefox-updates --pattern updates.json --dir updates --repo "$GITHUB_REPOSITORY" || true
+          node ../scripts/ci/firefox-updates.mjs updates/updates.json "$EXTENSION_VERSION" \
+            "https://github.com/$GITHUB_REPOSITORY/releases/download/$GITHUB_REF_NAME/notes-again-extension-firefox.xpi" \
+            release/notes-again-extension-firefox.xpi
+          gh release view firefox-updates --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1 ||
+            gh release create firefox-updates --prerelease --latest=false --target "$GITHUB_SHA" --repo "$GITHUB_REPOSITORY" \
+              --title "Firefox add-on update list" --notes "Read by installed copies of the Firefox add-on. Do not delete."
+          gh release upload firefox-updates updates/updates.json --clobber --repo "$GITHUB_REPOSITORY"

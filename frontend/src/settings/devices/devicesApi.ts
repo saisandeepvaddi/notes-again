@@ -56,6 +56,32 @@ export function usePairPhone() {
   });
 }
 
+const CaptureImagesSchema = z.object({
+  mode: z.enum(["offline", "links"]),
+  max_mb: z.number().nullable(),
+});
+export type CaptureImages = z.infer<typeof CaptureImagesSchema>;
+
+const CAPTURE_IMAGES_KEY = ["system", "capture-images"] as const;
+
+export function useCaptureImages() {
+  return useSuspenseQuery({
+    queryKey: CAPTURE_IMAGES_KEY,
+    queryFn: async () => CaptureImagesSchema.parse(await getFetcher("/capture/images")()),
+  });
+}
+
+export function useSetCaptureImages() {
+  return useMutation({
+    mutationKey: ["capture-images"],
+    mutationFn: async (next: CaptureImages) =>
+      CaptureImagesSchema.parse(await putFetcher("/capture/images")(JSON.stringify(next))),
+    onSuccess(data, _vars, _result, context) {
+      context.client.setQueryData(CAPTURE_IMAGES_KEY, data);
+    },
+  });
+}
+
 export function useCreateExtensionToken() {
   return useMutation({
     mutationKey: ["extension-token"],

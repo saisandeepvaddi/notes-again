@@ -52,6 +52,7 @@ export function CaptureDialog({ ctx, variant, onClose }: CaptureDialogProps) {
   const [saveImages, setSaveImages] = useState(true);
   const [lookups, setLookups] = useState<LookupState>({ state: "loading" });
   const [save, setSave] = useState<SaveState>({ state: "idle" });
+  const [linksOnly, setLinksOnly] = useState(false);
   const [imagesBlocked, setImagesBlocked] = useState(false);
   const savePending = useRef(false);
   const projectTouched = useRef(false);
@@ -70,6 +71,7 @@ export function CaptureDialog({ ctx, variant, onClose }: CaptureDialogProps) {
       const result = await callBackground<LookupsResult>({ type: "lookups" });
       setLookups({ state: "ready", projects: result.projects, tags: result.tags });
       setImagesBlocked(result.imageAccess === false);
+      setLinksOnly(result.imageMode === "links");
       if (!projectTouched.current && result.lastProject) {
         setProject([result.lastProject]);
       }
@@ -330,7 +332,13 @@ export function CaptureDialog({ ctx, variant, onClose }: CaptureDialogProps) {
               />
             </div>
 
-            {mode === "article" && articleMedia.length > 0 && (
+            {mode === "article" && mediaCount > 0 && linksOnly && (
+              <p className="nl-mode-hint">
+                Notes Again is set to keep images as links to the original site.
+              </p>
+            )}
+
+            {mode === "article" && !linksOnly && articleMedia.length > 0 && (
               <label className="nl-check">
                 <input
                   type="checkbox"
@@ -345,7 +353,7 @@ export function CaptureDialog({ ctx, variant, onClose }: CaptureDialogProps) {
               </label>
             )}
 
-            {mode === "article" && saveImages && mediaCount > 0 && imagesBlocked && (
+            {mode === "article" && !linksOnly && saveImages && mediaCount > 0 && imagesBlocked && (
               <p className="nl-mode-hint" role="status">
                 Image downloads aren’t allowed yet, so most sites’ images will stay as links.{" "}
                 <button

@@ -4,7 +4,7 @@ export interface MediaItem {
   src: string;
 }
 
-export const MAX_MEDIA = 20;
+export const MAX_MEDIA = 500;
 export const MAX_MEDIA_BYTES = 10 * 1024 * 1024;
 const MIN_SVG_WIDTH = 100;
 const MIN_SVG_HEIGHT = 60;
@@ -156,6 +156,7 @@ function fileNameFor(item: MediaItem, type: string) {
 export async function fetchMedia(
   item: MediaItem,
   doFetch: typeof fetch = fetch,
+  maxBytes = MAX_MEDIA_BYTES,
 ): Promise<FetchedMedia | null> {
   try {
     const response = await doFetch(item.src, {
@@ -165,10 +166,10 @@ export async function fetchMedia(
     });
     if (!response.ok) return null;
     const declared = Number(response.headers.get("content-length") ?? 0);
-    if (declared > MAX_MEDIA_BYTES) return null;
+    if (declared > maxBytes) return null;
     const blob = await response.blob();
     const type = (blob.type.split(";")[0] ?? "").trim().toLowerCase();
-    if (!IMAGE_TYPES.has(type) || blob.size === 0 || blob.size > MAX_MEDIA_BYTES) return null;
+    if (!IMAGE_TYPES.has(type) || blob.size === 0 || blob.size > maxBytes) return null;
     return { item, blob, name: fileNameFor(item, type) };
   } catch {
     return null;
@@ -179,6 +180,7 @@ export async function fetchAllMedia(
   media: MediaItem[],
   doFetch: typeof fetch = fetch,
   concurrency = 4,
+  maxBytes = MAX_MEDIA_BYTES,
 ): Promise<Map<string, FetchedMedia>> {
   const results = new Map<string, FetchedMedia>();
   let next = 0;
@@ -186,7 +188,7 @@ export async function fetchAllMedia(
     while (next < media.length) {
       const item = media[next++];
       if (!item) break;
-      const fetched = await fetchMedia(item, doFetch);
+      const fetched = await fetchMedia(item, doFetch, maxBytes);
       if (fetched) results.set(item.uid, fetched);
     }
   };

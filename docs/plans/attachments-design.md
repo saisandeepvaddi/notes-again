@@ -10,7 +10,7 @@ Images and PDFs attached to a note. Decisions, in build order. Update this file 
 
 ## Limits and safety
 
-- Allowed: PNG, JPEG, WebP, GIF (10 MB) and PDF (25 MB); 20 attachments per note. SVG and everything else rejected. Type is decided by magic bytes, never the client's MIME or file name.
+- Allowed: PNG, JPEG, WebP, GIF (10 MB) and PDF (25 MB); 500 attachments per note. Clipped images follow the per-device setting at Settings > Phone & extension (`GET/PUT /api/capture/images`): offline copies or links, with a largest image of 5 to 50 MB or no limit (200 MB hard ceiling, which sync also accepts). SVG and everything else rejected. Type is decided by magic bytes, never the client's MIME or file name.
 - Served from `/api/attachments/{uid}/file` behind normal auth with the sniffed type, `X-Content-Type-Options: nosniff`, `Content-Security-Policy: sandbox` and `Content-Disposition` (PDFs `inline` only for the sniffed type, names sanitized). Renderers show images and link PDFs; no remote fetches.
 - Upload is a raw-body POST with the file name in a header, so no multipart dependency and the body limit can be checked before buffering. Capture tokens cannot upload.
 

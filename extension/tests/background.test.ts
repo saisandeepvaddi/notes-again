@@ -100,3 +100,61 @@ describe("the Open in Notes Again link", () => {
     ).toBe("https://notes.example.com/notes/7");
   });
 });
+
+describe("the app's image setting", () => {
+  const clip = async (images: Record<string, unknown>) => {
+    mocks.settings.mockResolvedValue({
+      serverUrl: "https://notes.example.com",
+      apiToken: "nal_x",
+      appUrl: "",
+      connectionMode: "server",
+    });
+    const calls: string[] = [];
+    let content = "";
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string, init?: RequestInit) => {
+        calls.push(url);
+        if (url.endsWith("/api/capture/images")) return Response.json(images);
+        if (url.startsWith("https://img.test/"))
+          return new Response(new Uint8Array(20), { headers: { "content-type": "image/png" } });
+        if (url.endsWith("/api/notes/create")) content = JSON.parse(String(init?.body)).content;
+        return Response.json({ id: 7, name: "N" });
+      }),
+    );
+    const media = [1, 2].map((n) => ({ uid: `u${n}`, alt: `a${n}`, src: `https://img.test/${n}.png` }));
+    await new Promise((resolve) =>
+      mocks.message!(
+        {
+          type: "save",
+          draft: {
+            name: "N",
+            content: "![a1](attachment:u1) ![a2](attachment:u2)",
+            tags: [],
+            sourceUrl: "https://e.com",
+            media,
+          },
+        },
+        {},
+        resolve,
+      ),
+    );
+    vi.unstubAllGlobals();
+    return { calls, content };
+  };
+
+  it("keeps links and downloads nothing when set to links", async () => {
+    const { calls, content } = await clip({ mode: "links", max_bytes: 100, max_per_note: 500 });
+    expect(content).toBe("![a1](https://img.test/1.png) ![a2](https://img.test/2.png)");
+    expect(calls.filter((url) => url.startsWith("https://img.test/"))).toEqual([]);
+  });
+
+  it("keeps a link for every image over the size or count limit", async () => {
+    expect((await clip({ mode: "offline", max_bytes: 10, max_per_note: 500 })).content).toBe(
+      "![a1](https://img.test/1.png) ![a2](https://img.test/2.png)",
+    );
+    expect((await clip({ mode: "offline", max_bytes: 100, max_per_note: 1 })).content).toBe(
+      "![a1](attachment:u1) ![a2](https://img.test/2.png)",
+    );
+  });
+});

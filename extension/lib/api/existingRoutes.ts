@@ -1,6 +1,7 @@
 import {
   CaptureError,
   type CaptureApi,
+  type ImageSettings,
   type Lookups,
   type NoteDraft,
   type SavedNote,
@@ -133,6 +134,22 @@ export function createExistingRoutesApi(options: ExistingRoutesOptions): Capture
         ...(draft.noteOnly && { in_review: false }),
       });
       return { id: note.id, uid: note.uid, name: note.name };
+    },
+
+    async imageSettings(): Promise<ImageSettings> {
+      try {
+        const found = await request<{ mode: string; max_bytes: number; max_per_note: number }>(
+          "GET",
+          "/api/capture/images",
+        );
+        return {
+          mode: found.mode === "links" ? "links" : "offline",
+          maxBytes: found.max_bytes,
+          maxCount: found.max_per_note,
+        };
+      } catch {
+        return { mode: "offline", maxBytes: 10 * 1024 * 1024, maxCount: 20 };
+      }
     },
 
     async attach(noteId: number, media: UploadedMedia): Promise<boolean> {

@@ -7,7 +7,10 @@ import { ConnectQrCode } from "../api-tokens/ConnectQrCode";
 import { buildConnectLink } from "../api-tokens/connectLink";
 import { ExtensionInstall } from "../api-tokens/ExtensionInstall";
 import {
+  type CaptureImages,
   type Pairing,
+  useCaptureImages,
+  useSetCaptureImages,
   useConnections,
   useCreateExtensionToken,
   usePairPhone,
@@ -29,6 +32,62 @@ async function copy(text: string, what: string) {
   } catch {
     toast.add({ type: "error", description: `Couldn't copy the ${what.toLowerCase()}` });
   }
+}
+
+const selectClass = "h-8 rounded-md border bg-background px-2 text-sm";
+
+function ClippedImages() {
+  const { data } = useCaptureImages();
+  const { mutateAsync, isPending } = useSetCaptureImages();
+  const change = async (patch: Partial<CaptureImages>) => {
+    try {
+      await mutateAsync({ ...data, ...patch });
+    } catch (error) {
+      showError(error, "Couldn't save the image setting");
+    }
+  };
+
+  return (
+    <div className="flex flex-col gap-2">
+      <label className="flex items-center justify-between gap-4 text-sm">
+        <span className="font-medium">Images in clipped articles</span>
+        <select
+          className={selectClass}
+          value={data.mode}
+          disabled={isPending}
+          onChange={(e) => void change({ mode: e.target.value as CaptureImages["mode"] })}
+        >
+          <option value="offline">Save offline copies</option>
+          <option value="links">Keep links</option>
+        </select>
+      </label>
+      {data.mode === "offline" ? (
+        <label className="flex items-center justify-between gap-4 text-sm">
+          <span className="font-medium">Largest image to save</span>
+          <select
+            className={selectClass}
+            value={data.max_mb ?? "none"}
+            disabled={isPending}
+            onChange={(e) =>
+              void change({ max_mb: e.target.value === "none" ? null : Number(e.target.value) })
+            }
+          >
+            {[5, 10, 25, 50].map((mb) => (
+              <option key={mb} value={mb}>
+                {mb} MB
+              </option>
+            ))}
+            <option value="none">No limit</option>
+          </select>
+        </label>
+      ) : null}
+      <p className="text-xs text-muted-foreground">
+        {data.mode === "offline"
+          ? "Copies work offline and are included in backups and sync. Larger images stay as links. No limit still stops at 200 MB per image."
+          : "Notes stay small, but images need a connection and disappear if the site removes them."}
+      </p>
+    </div>
+  );
 }
 
 function ExtensionSection({ localUrl }: { localUrl: string | null }) {
@@ -186,6 +245,7 @@ export function DevicesSettings() {
         </p>
       </div>
       <PhoneSection />
+      <ClippedImages />
       <ExtensionSection localUrl={data.local_url} />
     </div>
   );

@@ -54,9 +54,10 @@ async function handle(request: BackgroundRequest): Promise<unknown> {
     }
     case "lookups": {
       const { api, settings } = await getApi();
-      const lookups = await api.lookups();
+      const [lookups, images] = await Promise.all([api.lookups(), api.imageSettings()]);
       return {
         ...lookups,
+        imageMode: images.mode,
         lastProject: settings.lastProject,
         lastNoteOnly: settings.lastNoteOnly,
         capture: settings.capture,
@@ -66,7 +67,13 @@ async function handle(request: BackgroundRequest): Promise<unknown> {
     case "save": {
       const { api, settings, baseUrl } = await getApi();
       const used = usedMedia(request.draft.content, request.draft.media ?? []);
-      const fetched = used.length ? await fetchAllMedia(used) : new Map();
+      const images = used.length ? await api.imageSettings() : null;
+      const wanted =
+        images?.mode === "links" ? used.filter((item) => item.src.startsWith("data:")) : used;
+      const fetched =
+        images && wanted.length
+          ? await fetchAllMedia(wanted.slice(0, images.maxCount), fetch, 4, images.maxBytes)
+          : new Map();
       const content = used.length
         ? withoutMedia(request.draft.content, used, new Set(fetched.keys()))
         : request.draft.content;
@@ -98,7 +105,7 @@ async function handle(request: BackgroundRequest): Promise<unknown> {
           usesDesktopApp(settings.connectionMode, baseUrl) ? saved.uid : undefined,
         ),
         mediaSaved,
-        mediaFailed: used.length - mediaSaved,
+        mediaFailed: wanted.length - mediaSaved,
       } satisfies SaveResult;
     }
     case "open-options":

@@ -28,7 +28,14 @@ export interface SavedNote {
   name: string;
 }
 
+export interface ImageSettings {
+  mode: "offline" | "links";
+  maxBytes: number;
+  maxCount: number;
+}
+
 export interface CaptureApi {
+  imageSettings(): Promise<ImageSettings>;
   lookups(): Promise<Lookups>;
   saveNote(draft: NoteDraft): Promise<SavedNote>;
   attach(noteId: number, media: UploadedMedia): Promise<boolean>;

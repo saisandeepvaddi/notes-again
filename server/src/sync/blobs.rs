@@ -15,7 +15,7 @@ use crate::error::{ApiError, ApiResult, Body, P};
 use crate::state::AppState;
 
 const MAX_HASHES: usize = 500;
-const MAX_BLOB: usize = 25 * 1024 * 1024 + 1024;
+const MAX_BLOB: usize = crate::attachments::MAX_STORED + 1024;
 const TRANSFER_TIMEOUT: Duration = Duration::from_secs(180);
 const DOWNLOADS_PER_SYNC: i64 = 100;
 

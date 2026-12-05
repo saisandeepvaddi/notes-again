@@ -89,6 +89,10 @@ With the desktop app (what the options page starts on): in the app open **Settin
 
 The token can only save notes: list and create projects/tags and create notes. It can't read, edit or delete anything, and you can revoke it from Settings at any time (the extension will then say so).
 
+## Images
+
+The app decides how clipped images are kept (Settings > Phone & extension): offline copies, up to the chosen size, or links to the original site. Anything not saved stays a link. Against an older app the extension saves up to 20 images of 10 MB.
+
 ## Where the links point ("Open in Notes Again")
 
 Connected to the desktop app, the link is `notesagain://note/<uid>` and opens the app itself (the browser may ask first); a browser tab can't sign in to it. With a server it opens the web app:

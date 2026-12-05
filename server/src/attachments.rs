@@ -4,22 +4,75 @@ use axum::http::{HeaderMap, HeaderValue, StatusCode, header};
 use axum::response::{IntoResponse, Response};
 use axum::routing::{delete, get, post};
 use axum::{Extension, Json, Router};
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 
 use crate::auth::Identity;
 use crate::auth::tokens::CAPTURE_SCOPE;
 use crate::db::BEGIN_WRITE;
-use crate::error::{ApiError, ApiResult, P};
+use crate::error::{ApiError, ApiResult, Body, P};
 use crate::notes::live_note;
 use crate::state::AppState;
 use crate::time::Ts;
 
 const MAX_IMAGE: usize = 10 * 1024 * 1024;
 const MAX_PDF: usize = 25 * 1024 * 1024;
-const MAX_PER_NOTE: i64 = 20;
+pub const MAX_STORED: usize = 200 * 1024 * 1024;
+const MAX_PER_NOTE: i64 = 500;
+const IMAGE_MODE: &str = "capture_images";
+const IMAGE_LIMIT: &str = "capture_image_limit_mb";
+const IMAGE_LIMITS_MB: [u32; 4] = [5, 10, 25, 50];
 const MAX_NAME: usize = 120;
 const CAPTURE_WINDOW_MINUTES: i64 = 15;
+
+#[derive(Serialize, Deserialize)]
+struct CaptureImages {
+    mode: String,
+    max_mb: Option<u32>,
+    #[serde(default, skip_deserializing)]
+    max_bytes: usize,
+    #[serde(default, skip_deserializing)]
+    max_per_note: i64,
+}
+
+async fn capture_images(state: &AppState) -> Result<CaptureImages, ApiError> {
+    let mode = crate::db::device_setting(&state.db, IMAGE_MODE)
+        .await?
+        .unwrap_or_else(|| "offline".into());
+    let max_mb = match crate::db::device_setting(&state.db, IMAGE_LIMIT).await? {
+        Some(value) => value.parse().ok(),
+        None => Some((MAX_IMAGE / 1024 / 1024) as u32),
+    };
+    Ok(CaptureImages {
+        mode,
+        max_mb,
+        max_bytes: max_mb.map_or(MAX_STORED, |mb| mb as usize * 1024 * 1024),
+        max_per_note: MAX_PER_NOTE,
+    })
+}
+
+async fn get_capture_images(State(state): State<AppState>) -> ApiResult<Json<CaptureImages>> {
+    Ok(Json(capture_images(&state).await?))
+}
+
+async fn put_capture_images(
+    State(state): State<AppState>,
+    Extension(identity): Extension<Identity>,
+    Body(body): Body<CaptureImages>,
+) -> ApiResult<Json<CaptureImages>> {
+    identity.require_session()?;
+    if !matches!(body.mode.as_str(), "offline" | "links")
+        || body.max_mb.is_some_and(|mb| !IMAGE_LIMITS_MB.contains(&mb))
+    {
+        return Err(ApiError::bad_request("Unknown image setting."));
+    }
+    let limit = body
+        .max_mb
+        .map_or_else(|| "none".into(), |mb| mb.to_string());
+    crate::db::set_device_setting(&state.db, IMAGE_MODE, Some(&body.mode)).await?;
+    crate::db::set_device_setting(&state.db, IMAGE_LIMIT, Some(&limit)).await?;
+    Ok(Json(capture_images(&state).await?))
+}
 
 #[derive(Serialize, sqlx::FromRow)]
 struct AttachmentResponse {
@@ -32,13 +85,13 @@ struct AttachmentResponse {
 
 pub fn sniff(data: &[u8]) -> Option<(&'static str, usize)> {
     if data.starts_with(b"\x89PNG\r\n\x1a\n") {
-        Some(("image/png", MAX_IMAGE))
+        Some(("image/png", MAX_STORED))
     } else if data.starts_with(&[0xFF, 0xD8, 0xFF]) {
-        Some(("image/jpeg", MAX_IMAGE))
+        Some(("image/jpeg", MAX_STORED))
     } else if data.starts_with(b"GIF87a") || data.starts_with(b"GIF89a") {
-        Some(("image/gif", MAX_IMAGE))
+        Some(("image/gif", MAX_STORED))
     } else if data.len() > 12 && &data[0..4] == b"RIFF" && &data[8..12] == b"WEBP" {
-        Some(("image/webp", MAX_IMAGE))
+        Some(("image/webp", MAX_STORED))
     } else if data.starts_with(b"%PDF-") {
         Some(("application/pdf", MAX_PDF))
     } else {
@@ -48,7 +101,7 @@ pub fn sniff(data: &[u8]) -> Option<(&'static str, usize)> {
 
 pub fn valid_metadata(uid: &str, note: &str, mime: &str, hash: &str, size: i64) -> bool {
     let limit = match mime {
-        "image/png" | "image/jpeg" | "image/gif" | "image/webp" => MAX_IMAGE,
+        "image/png" | "image/jpeg" | "image/gif" | "image/webp" => MAX_STORED,
         "application/pdf" => MAX_PDF,
         _ => return false,
     };
@@ -131,13 +184,19 @@ async fn upload(
             "Only PNG, JPEG, WebP, GIF and PDF files can be attached.",
         )
     })?;
+    let captured = identity.scope.as_deref() == Some(CAPTURE_SCOPE);
+    let limit = match mime {
+        "application/pdf" => limit,
+        _ if captured => capture_images(&state).await?.max_bytes,
+        _ => MAX_IMAGE,
+    };
     if body.len() > limit {
         return Err(ApiError::new(
             StatusCode::PAYLOAD_TOO_LARGE,
             if mime == "application/pdf" {
-                "PDFs can be up to 25 MB."
+                "PDFs can be up to 25 MB.".to_string()
             } else {
-                "Images can be up to 10 MB."
+                format!("Images can be up to {} MB.", limit / 1024 / 1024)
             },
         ));
     }
@@ -172,7 +231,7 @@ async fn upload(
     if count >= MAX_PER_NOTE {
         return Err(ApiError::new(
             StatusCode::UNPROCESSABLE_ENTITY,
-            "A note can have up to 20 attachments.",
+            "A note can have up to 500 attachments.",
         ));
     }
     sqlx::query(
@@ -388,8 +447,12 @@ pub fn router() -> Router<AppState> {
         .route(
             "/notes/{note_id}/attachments",
             post(upload)
-                .layer(DefaultBodyLimit::max(MAX_PDF + 1024))
+                .layer(DefaultBodyLimit::max(MAX_STORED + 1024))
                 .get(list),
+        )
+        .route(
+            "/capture/images",
+            get(get_capture_images).put(put_capture_images),
         )
         .route("/notes/{note_id}/archive", get(archive))
         .route("/attachments/{uid}/file", get(file))
@@ -423,7 +486,7 @@ mod tests {
             (UID, "note", "text/html", hash(), 10),
             (UID, "note", "image/png", "zz".repeat(32), 10),
             (UID, "note", "image/png", hash(), -1),
-            (UID, "note", "image/png", hash(), 10 * 1024 * 1024 + 1),
+            (UID, "note", "image/png", hash(), 200 * 1024 * 1024 + 1),
             (UID, "note", "application/pdf", hash(), 25 * 1024 * 1024 + 1),
         ] {
             assert!(

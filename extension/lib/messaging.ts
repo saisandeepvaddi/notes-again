@@ -10,6 +10,7 @@ export type BackgroundRequest =
 
 export interface LookupsResult extends Lookups {
   imageAccess?: boolean;
+  imageMode?: "offline" | "links";
   lastProject: string;
   lastNoteOnly: boolean;
   capture: CaptureDefaults;

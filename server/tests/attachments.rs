@@ -89,7 +89,7 @@ async fn size_and_count_limits_apply() {
     let note = id(&app.named("n").await);
     let big_image = format!("GIF89a{}", "x".repeat(10 * 1024 * 1024));
     assert_eq!(upload(&app, note, "big.gif", &big_image).await.code(), 413);
-    for n in 0..20 {
+    for n in 0..500 {
         assert_eq!(
             upload(&app, note, &format!("{n}.gif"), &format!("{GIF}{n}"))
                 .await
@@ -98,7 +98,7 @@ async fn size_and_count_limits_apply() {
         );
     }
     assert_eq!(
-        upload(&app, note, "21.gif", "GIF89a-extra").await.code(),
+        upload(&app, note, "501.gif", "GIF89a-extra").await.code(),
         422
     );
     assert_eq!(upload(&app, 9999, "a.gif", GIF).await.code(), 404);

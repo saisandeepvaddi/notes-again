@@ -813,3 +813,70 @@ async fn skills_download_needs_a_session_and_the_ai_switch() {
         .to_string();
     assert_eq!(fb.code("/api/ai/skills/download", &agent).await, 403);
 }
+
+#[tokio::test]
+async fn the_owner_chooses_how_clipped_images_are_kept() {
+    let fb = Firebase::start(&[]).await;
+    let token = fb.mint(json!({ "name": "Extension" })).await["token"]
+        .as_str()
+        .unwrap()
+        .to_string();
+    let read = || async {
+        fb.app
+            .get("/api/capture/images")
+            .bearer(&token)
+            .send()
+            .await
+            .ok()
+    };
+    assert_eq!(read().await["mode"], "offline");
+    assert_eq!(read().await["max_mb"], 10);
+
+    let note = fb
+        .app
+        .post("/api/notes/create")
+        .bearer(&token)
+        .json(json!({ "name": "clip", "content": "x" }))
+        .send()
+        .await
+        .ok();
+    let big = format!("GIF89a{}", "x".repeat(11 * 1024 * 1024));
+    let upload = |bearer: String| {
+        let app = &fb.app;
+        let path = format!("/api/notes/{}/attachments", id(&note));
+        let body = big.clone();
+        async move {
+            app.post(&path)
+                .bearer(&bearer)
+                .header("x-file-name", "a.gif")
+                .raw("application/octet-stream", body)
+                .send()
+                .await
+                .code()
+        }
+    };
+    assert_eq!(upload(token.clone()).await, 413);
+
+    let change = json!({ "mode": "links", "max_mb": null });
+    let put = |bearer: String, body: Value| {
+        let app = &fb.app;
+        async move {
+            app.put("/api/capture/images")
+                .bearer(&bearer)
+                .json(body)
+                .send()
+                .await
+                .code()
+        }
+    };
+    assert_eq!(put(token.clone(), change.clone()).await, 403);
+    assert_eq!(put(fb.me(), change).await, 200);
+    assert_eq!(read().await["mode"], "links");
+    assert!(read().await["max_mb"].is_null());
+    assert_eq!(upload(token.clone()).await, 201);
+    assert_eq!(upload(fb.me()).await, 413);
+    assert_eq!(
+        put(fb.me(), json!({ "mode": "other", "max_mb": 10 })).await,
+        400
+    );
+}

@@ -261,7 +261,9 @@ export function extractArticle(
         const element = node as HTMLElement;
         const alt = (element.getAttribute("alt") ?? "").replace(/\s+/g, " ").trim();
         const src = element.getAttribute("src") ?? "";
-        if (!src || media.length >= MAX_MEDIA) return converter.escape(alt);
+        if (!src) return converter.escape(alt);
+        if (media.length >= MAX_MEDIA)
+          return /^https?:/.test(src) ? `![${alt.replace(/[[\]\\]/g, " ")}](${src})` : converter.escape(alt);
         const item = { uid: newMediaUid(), alt: alt.replace(/[[\]\\]/g, " ").slice(0, 200), src };
         media.push(item);
         return `![${item.alt}](attachment:${item.uid})`;

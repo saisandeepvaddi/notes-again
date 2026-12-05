@@ -19,9 +19,10 @@ pub const CAPTURE_SCOPE: &str = "capture";
 pub const APP_SCOPE: &str = "app";
 pub const AGENT_SCOPE: &str = "agent";
 
-const CAPTURE_ROUTES: [(&str, &str); 5] = [
+const CAPTURE_ROUTES: [(&str, &str); 6] = [
     ("GET", "/api/projects/list"),
     ("GET", "/api/tags/list"),
+    ("GET", "/api/capture/images"),
     ("POST", "/api/projects/create"),
     ("POST", "/api/tags/create"),
     ("POST", "/api/notes/create"),

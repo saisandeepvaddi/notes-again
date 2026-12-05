@@ -139,9 +139,6 @@ check-server:
 check-frontend:
 	cd frontend && pnpm typecheck && pnpm lint
 
-check-extension:
-	cd extension && pnpm typecheck
-
 check-mobile:
 	cd mobile && pnpm typecheck && pnpm lint
 

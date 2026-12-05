@@ -12,6 +12,7 @@
   "permissions": [
     "core:default",
     "dialog:allow-open",
-    "dialog:allow-save"
+    "dialog:allow-save",
+    "allow-take-open-requests"
   ]
 }

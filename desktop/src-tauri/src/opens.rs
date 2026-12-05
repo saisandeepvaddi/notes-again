@@ -78,6 +78,13 @@ mod tests {
     use super::*;
 
     #[test]
+    fn the_app_page_may_collect_pending_links() {
+        let capability = include_str!("../capabilities/default.json");
+        assert!(capability.contains("http://127.0.0.1:*"));
+        assert!(capability.contains("\"allow-take-open-requests\""));
+    }
+
+    #[test]
     fn accepts_links_files_and_ignores_flags_and_other_types() {
         assert_eq!(
             normalize("notesagain://note/abc", None).as_deref(),

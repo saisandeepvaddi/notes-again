@@ -59,7 +59,19 @@ export function hostPermissionPattern(baseUrl: string): string {
   return `${url.protocol}//${url.hostname}/*`;
 }
 
-export function noteUrl(appUrl: string, serverUrl: string, noteId: number): string {
+export function noteUrl(
+  appUrl: string,
+  serverUrl: string,
+  noteId: number,
+  desktopUid?: string,
+): string {
+  if (desktopUid) return `notesagain://note/${desktopUid}`;
   const base = appUrl.trim() || serverUrl;
   return `${base.replace(/\/+$/, "")}/notes/${noteId}`;
+}
+
+export function usesDesktopApp(mode: "desktop" | "server" | undefined, baseUrl: string): boolean {
+  if (mode === "server") return false;
+  const url = new URL(baseUrl);
+  return url.hostname === "127.0.0.1" && (mode === "desktop" || url.port === "47821");
 }

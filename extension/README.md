@@ -91,6 +91,8 @@ The token can only save notes: list and create projects/tags and create notes. I
 
 ## Where the links point ("Open in Notes Again")
 
+Connected to the desktop app, the link is `notesagain://note/<uid>` and opens the app itself (the browser may ask first); a browser tab can't sign in to it. With a server it opens the web app:
+
 Two addresses, because they are two different things:
 
 | Setting | Meaning | Production | Local dev |

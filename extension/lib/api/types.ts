@@ -24,6 +24,7 @@ export interface Lookups {
 
 export interface SavedNote {
   id: number;
+  uid?: string;
   name: string;
 }
 

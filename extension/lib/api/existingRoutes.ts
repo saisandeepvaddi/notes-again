@@ -24,6 +24,7 @@ interface TagDto {
 }
 interface NoteDto {
   id: number;
+  uid?: string;
   name: string;
 }
 
@@ -131,7 +132,7 @@ export function createExistingRoutesApi(options: ExistingRoutesOptions): Capture
         ...(draft.difficulty && { difficulty: draft.difficulty }),
         ...(draft.noteOnly && { in_review: false }),
       });
-      return { id: note.id, name: note.name };
+      return { id: note.id, uid: note.uid, name: note.name };
     },
 
     async attach(noteId: number, media: UploadedMedia): Promise<boolean> {

@@ -234,7 +234,7 @@ export function CaptureDialog({ ctx, variant, onClose }: CaptureDialogProps) {
               <a
                 className="nl-button nl-primary"
                 href={save.saved.openUrl}
-                target="_blank"
+                target={save.saved.openUrl.startsWith("notesagain:") ? undefined : "_blank"}
                 rel="noopener noreferrer"
               >
                 Open in Notes Again

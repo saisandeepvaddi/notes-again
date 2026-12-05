@@ -69,3 +69,34 @@ it("asks to connect the desktop app before anything is configured", async () => 
     error: { message: expect.stringContaining("Connect the extension first") },
   });
 });
+
+describe("the Open in Notes Again link", () => {
+  const save = async (settings: Record<string, unknown>) => {
+    mocks.settings.mockResolvedValue({ apiToken: "nal_x", appUrl: "", ...settings });
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => Response.json({ id: 7, uid: "a".repeat(32), name: "N" })),
+    );
+    const reply = await new Promise((resolve) =>
+      mocks.message!(
+        { type: "save", draft: { name: "N", content: "c", tags: [], sourceUrl: "https://e.com" } },
+        {},
+        resolve,
+      ),
+    );
+    vi.unstubAllGlobals();
+    return (reply as { data: { openUrl: string } }).data.openUrl;
+  };
+
+  it("opens the desktop app itself, which a browser tab cannot sign in to", async () => {
+    expect(
+      await save({ serverUrl: "http://127.0.0.1:47821", connectionMode: "desktop" }),
+    ).toBe(`notesagain://note/${"a".repeat(32)}`);
+  });
+
+  it("opens the web page for a self-hosted server", async () => {
+    expect(
+      await save({ serverUrl: "https://notes.example.com", connectionMode: "server" }),
+    ).toBe("https://notes.example.com/notes/7");
+  });
+});

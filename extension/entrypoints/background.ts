@@ -12,7 +12,7 @@ import {
   type SaveResult,
 } from "../lib/messaging";
 import { DESKTOP_APP_URL, loadSettings, saveSettings } from "../lib/settings";
-import { cleanUrl, hostPermissionPattern, noteUrl, normalizeBaseUrl } from "../lib/url";
+import { cleanUrl, hostPermissionPattern, noteUrl, normalizeBaseUrl, usesDesktopApp } from "../lib/url";
 
 const MENU_PAGE = "nl-save-page";
 const MENU_SELECTION = "nl-save-selection";
@@ -90,7 +90,12 @@ async function handle(request: BackgroundRequest): Promise<unknown> {
       ]);
       return {
         ...saved,
-        openUrl: noteUrl(settings.appUrl, baseUrl, saved.id),
+        openUrl: noteUrl(
+          settings.appUrl,
+          baseUrl,
+          saved.id,
+          usesDesktopApp(settings.connectionMode, baseUrl) ? saved.uid : undefined,
+        ),
         mediaSaved,
         mediaFailed: used.length - mediaSaved,
       } satisfies SaveResult;

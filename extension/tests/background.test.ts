@@ -71,11 +71,17 @@ it("asks to connect the desktop app before anything is configured", async () => 
 });
 
 describe("the Open in Notes Again link", () => {
-  const save = async (settings: Record<string, unknown>) => {
+  const save = async (settings: Record<string, unknown>, appMode?: string) => {
     mocks.settings.mockResolvedValue({ apiToken: "nal_x", appUrl: "", ...settings });
     vi.stubGlobal(
       "fetch",
-      vi.fn(async () => Response.json({ id: 7, uid: "a".repeat(32), name: "N" })),
+      vi.fn(async (url: string) =>
+        Response.json(
+          url.endsWith("/api/auth/status")
+            ? { mode: appMode }
+            : { id: 7, uid: "a".repeat(32), name: "N" },
+        ),
+      ),
     );
     const reply = await new Promise((resolve) =>
       mocks.message!(
@@ -92,6 +98,21 @@ describe("the Open in Notes Again link", () => {
     expect(
       await save({ serverUrl: "http://127.0.0.1:47821", connectionMode: "desktop" }),
     ).toBe(`notesagain://note/${"a".repeat(32)}`);
+  });
+
+  it("opens the app even when its address was entered as a server", async () => {
+    expect(
+      await save({ serverUrl: "http://127.0.0.1:47821", connectionMode: "server" }, "desktop"),
+    ).toBe(`notesagain://note/${"a".repeat(32)}`);
+    expect(
+      await save({ serverUrl: "http://localhost:51234", connectionMode: "server" }, "desktop"),
+    ).toBe(`notesagain://note/${"a".repeat(32)}`);
+  });
+
+  it("keeps the web page for a server running on this computer", async () => {
+    expect(
+      await save({ serverUrl: "http://127.0.0.1:8000", connectionMode: "desktop" }, "local"),
+    ).toBe("http://127.0.0.1:8000/notes/7");
   });
 
   it("opens the web page for a self-hosted server", async () => {

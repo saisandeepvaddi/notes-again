@@ -102,7 +102,7 @@ async function handle(request: BackgroundRequest): Promise<unknown> {
           settings.appUrl,
           baseUrl,
           saved.id,
-          usesDesktopApp(settings.connectionMode, baseUrl) ? saved.uid : undefined,
+          (await usesDesktopApp(settings.connectionMode, baseUrl)) ? saved.uid : undefined,
         ),
         mediaSaved,
         mediaFailed: wanted.length - mediaSaved,

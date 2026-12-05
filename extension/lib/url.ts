@@ -70,8 +70,15 @@ export function noteUrl(
   return `${base.replace(/\/+$/, "")}/notes/${noteId}`;
 }
 
-export function usesDesktopApp(mode: "desktop" | "server" | undefined, baseUrl: string): boolean {
-  if (mode === "server") return false;
+export async function usesDesktopApp(
+  mode: "desktop" | "server" | undefined,
+  baseUrl: string,
+): Promise<boolean> {
   const url = new URL(baseUrl);
-  return url.hostname === "127.0.0.1" && (mode === "desktop" || url.port === "47821");
+  if (url.hostname !== "127.0.0.1" && url.hostname !== "localhost") return false;
+  try {
+    const status = (await (await fetch(`${baseUrl}/api/auth/status`)).json()) as { mode?: string };
+    if (status.mode) return status.mode === "desktop";
+  } catch {}
+  return mode === "desktop" || url.port === "47821";
 }

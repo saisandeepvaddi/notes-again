@@ -7,11 +7,11 @@ export function cleanUrl(raw: string): string {
   } catch {
     return raw.trim();
   }
-  for (const key of [...url.searchParams.keys()]) {
-    if (TRACKING_PARAMS.test(key)) {
-      url.searchParams.delete(key);
-    }
-  }
+  const tracking: string[] = [];
+  url.searchParams.forEach((_value, key) => {
+    if (TRACKING_PARAMS.test(key)) tracking.push(key);
+  });
+  tracking.forEach((key) => url.searchParams.delete(key));
   return url.toString();
 }
 

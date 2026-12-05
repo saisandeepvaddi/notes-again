@@ -118,6 +118,13 @@ it("rejects unsafe linked server addresses without exposing credentials", async 
   expect(mocks.save).not.toHaveBeenCalled();
 });
 
+it("starts on the desktop app when nothing has been configured", async () => {
+  mocks.load.mockResolvedValue({ serverUrl: "http://127.0.0.1:47821", apiToken: "", appUrl: "" });
+  render(createElement(OptionsApp));
+  expect(await screen.findByLabelText("Desktop connection link")).toBeTruthy();
+  expect(screen.queryByLabelText("Server URL")).toBeNull();
+});
+
 it("preserves manual self-hosted connection settings", async () => {
   const user = userEvent.setup();
   mocks.load.mockResolvedValue({

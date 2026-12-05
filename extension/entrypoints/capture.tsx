@@ -84,8 +84,13 @@ export default defineUnlistedScript(() => {
     if (!isOpenDialogMessage(message)) {
       return false;
     }
-    void openDialog(message);
-    sendResponse({ ok: true });
-    return false;
+    openDialog(message).then(
+      () => sendResponse({ ok: true }),
+      (error: unknown) => {
+        console.error("[notes-again] could not open the dialog:", error);
+        sendResponse({ ok: false });
+      },
+    );
+    return true;
   });
 });

@@ -11,7 +11,7 @@ import {
   type LookupsResult,
   type SaveResult,
 } from "../lib/messaging";
-import { loadSettings, saveSettings } from "../lib/settings";
+import { DESKTOP_APP_URL, loadSettings, saveSettings } from "../lib/settings";
 import { cleanUrl, hostPermissionPattern, noteUrl, normalizeBaseUrl } from "../lib/url";
 
 const MENU_PAGE = "nl-save-page";
@@ -24,6 +24,12 @@ async function getApi() {
     baseUrl = normalizeBaseUrl(settings.serverUrl);
   } catch {
     throw new CaptureError("config", "Set the server URL in the extension options.");
+  }
+  if (baseUrl === DESKTOP_APP_URL && !settings.apiToken.trim()) {
+    throw new CaptureError(
+      "config",
+      "Connect the extension first: open the options and paste the link from the desktop app.",
+    );
   }
   if (!(await browser.permissions.contains({ origins: [hostPermissionPattern(baseUrl)] }))) {
     throw new CaptureError(
@@ -117,12 +123,13 @@ async function openCapture(
   if (tab?.id !== undefined) {
     try {
       await browser.scripting.executeScript({ target: { tabId: tab.id }, files: ["/capture.js"] });
-      await browser.tabs.sendMessage(tab.id, {
+      const reply = (await browser.tabs.sendMessage(tab.id, {
         type: "open-dialog",
         mode,
         selectionText,
         tabTitle: tab.title,
-      } satisfies OpenDialogMessage);
+      } satisfies OpenDialogMessage)) as { ok?: boolean } | undefined;
+      if (!reply?.ok) throw new Error("The page could not show the dialog.");
       return;
     } catch (err) {
       console.debug("[notes-again] in-page dialog unavailable, using a window instead:", err);

@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { cleanUrl, hostPermissionPattern, normalizeBaseUrl, noteUrl } from "../lib/url";
 
 describe("cleanUrl", () => {
@@ -6,6 +6,14 @@ describe("cleanUrl", () => {
     expect(cleanUrl("https://example.com/post?id=7&utm_source=x&fbclid=abc&utm_medium=y#part")).toBe(
       "https://example.com/post?id=7#part",
     );
+  });
+
+  it("does not iterate searchParams, which Firefox page scripts cannot do", () => {
+    const keys = vi.spyOn(URLSearchParams.prototype, "keys").mockImplementation(() => {
+      throw new TypeError("not iterable");
+    });
+    expect(cleanUrl("https://example.com/?a=1&utm_source=x")).toBe("https://example.com/?a=1");
+    keys.mockRestore();
   });
 
   it("leaves a clean URL alone", () => {

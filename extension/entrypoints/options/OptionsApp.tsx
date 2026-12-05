@@ -158,7 +158,7 @@ export function OptionsApp() {
   const [serverUrl, setServerUrl] = useState(DEFAULT_SETTINGS.serverUrl);
   const [appUrl, setAppUrl] = useState("");
   const [apiToken, setApiToken] = useState("");
-  const [connectionMode, setConnectionMode] = useState<"desktop" | "server">("server");
+  const [connectionMode, setConnectionMode] = useState<"desktop" | "server">("desktop");
   const [desktopLink, setDesktopLink] = useState("");
   const [status, setStatus] = useState<Status | null>(null);
   const [loaded, setLoaded] = useState(false);
@@ -167,13 +167,13 @@ export function OptionsApp() {
   useEffect(() => {
     void (async () => {
       const settings = await loadSettings();
-      setServerUrl(settings.serverUrl);
       setAppUrl(settings.appUrl);
       setApiToken(settings.apiToken);
       const desktop =
         settings.connectionMode === "desktop" ||
         (!settings.connectionMode && settings.serverUrl === DESKTOP_APP_URL);
       setConnectionMode(desktop ? "desktop" : "server");
+      setServerUrl(desktop && !settings.apiToken ? "http://localhost:8000" : settings.serverUrl);
       if (desktop && settings.apiToken)
         setDesktopLink(buildConnectLink({ server: settings.serverUrl, token: settings.apiToken }));
       setLoaded(true);

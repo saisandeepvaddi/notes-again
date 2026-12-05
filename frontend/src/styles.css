@@ -603,6 +603,10 @@
   grid-template-columns: 1fr minmax(0, var(--note-measure)) 1fr;
 }
 
+:root[data-note-border="on"] .note-tools {
+  background-color: var(--card);
+}
+
 :root[data-note-border="on"] .note-sheet {
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
@@ -988,5 +992,9 @@ html:has(.note-page) {
 
   & .note-bar {
     top: 0 !important;
+  }
+
+  & .note-tools {
+    top: 2.75rem !important;
   }
 }

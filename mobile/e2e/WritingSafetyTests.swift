@@ -131,8 +131,11 @@ final class WritingSafetyTests: XCTestCase {
     let row = app.links.matching(NSPredicate(format: "label CONTAINS %@", name)).firstMatch
     XCTAssertTrue(row.waitForExistence(timeout: 20), app.debugDescription)
     row.tap()
+    let actions = app.buttons["Note actions"]
+    XCTAssertTrue(actions.waitForExistence(timeout: 20), app.debugDescription)
+    actions.tap()
     let discuss = app.buttons["Discuss this note"]
-    for _ in 0..<6 where !discuss.isHittable { app.swipeUp() }
+    XCTAssertTrue(discuss.waitForExistence(timeout: 10), app.debugDescription)
     discuss.tap()
 
     XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "Your library is not sent")).firstMatch.waitForExistence(timeout: 20), app.debugDescription)

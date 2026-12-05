@@ -1,3 +1,4 @@
+import { nextChrome, SHOWN_CHROME } from "@web/notes/chromeVisibility";
 import { getDifficulty } from "@web/notes/difficulty";
 import type { NoteItem, Rating } from "@web/notes/new-note-form/types";
 import { RATING_OPTIONS } from "@web/notes/rating";
@@ -7,8 +8,19 @@ import { Stack, useFocusEffect, useRouter } from "expo-router";
 import { useNavigation, usePreventRemove } from "expo-router/react-navigation";
 import { useCallback, useRef, useState } from "react";
 import { type ReactNode } from "react";
-import { Alert, Pressable, Share, TextInput, View } from "react-native";
-import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
+import {
+  Alert,
+  type NativeScrollEvent,
+  type NativeSyntheticEvent,
+  Pressable,
+  Share,
+  TextInput,
+  View,
+} from "react-native";
+import {
+  KeyboardAwareScrollView,
+  type KeyboardAwareScrollViewRef,
+} from "react-native-keyboard-controller";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
   fetchNoteMarkdown,
@@ -35,6 +47,7 @@ import { Card } from "@/components/card";
 import { DifficultyPicker } from "@/components/difficulty-picker";
 import { HeaderButton } from "@/components/header-button";
 import { HeaderTextButton } from "@/components/header-text-button";
+import { Icon } from "@/components/icon";
 import { NextReviewPicker } from "@/components/next-review-picker";
 import { NoteBody } from "@/components/note-body";
 import {
@@ -287,7 +300,17 @@ async function shareNote(note: NoteItem, beforeShare: () => Promise<void>) {
   }
 }
 
-function EditableNote({ note, editor }: { note: NoteItem; editor: RichEditorController }) {
+function EditableNote({
+  note,
+  editor,
+  showDetails,
+  onDetailsLayout,
+}: {
+  note: NoteItem;
+  editor: RichEditorController;
+  showDetails: () => void;
+  onDetailsLayout: (top: number) => void;
+}) {
   const { colors } = useTheme();
   const { family } = useReadingFont();
   const autosave = useNoteAutosave(note);
@@ -325,7 +348,10 @@ function EditableNote({ note, editor }: { note: NoteItem; editor: RichEditorCont
       const info = await uploadPicked(note.id, picked);
       await appendMarkdown(attachmentMarkdown(info));
     } catch (error) {
-      Alert.alert("Couldn’t attach the file", error instanceof Error ? error.message : "Try again.");
+      Alert.alert(
+        "Couldn’t attach the file",
+        error instanceof Error ? error.message : "Try again.",
+      );
     } finally {
       setAttaching(false);
     }
@@ -360,6 +386,18 @@ function EditableNote({ note, editor }: { note: NoteItem; editor: RichEditorCont
       setSharing(false);
     }
   };
+  const open = (pathname: "/discuss/[id]" | "/link-note/[id]" | "/history/[id]") =>
+    void autosave.flush().then(
+      () => router.push({ pathname, params: { id: note.id } }),
+      () => Alert.alert("Couldn’t save this note", "Save your changes successfully first."),
+    );
+  const runAction = (id: string) => {
+    if (id === "details") showDetails();
+    else if (id === "discuss") open("/discuss/[id]");
+    else if (id === "link") open("/link-note/[id]");
+    else if (id === "history") open("/history/[id]");
+    else void attach(id);
+  };
   return (
     <>
       <Stack.Screen
@@ -376,6 +414,26 @@ function EditableNote({ note, editor }: { note: NoteItem; editor: RichEditorCont
                 onPress={() => void share()}
                 disabled={sharing}
               />
+              <ActionMenu
+                items={[
+                  { id: "details", title: "Details and review" },
+                  { id: "discuss", title: "Discuss this note" },
+                  { id: "link", title: "Link a note" },
+                  { id: "history", title: "History" },
+                  { id: "photo", title: "Attach from photo library" },
+                  { id: "file", title: "Attach a PDF or image" },
+                ]}
+                onSelect={runAction}
+              >
+                <View
+                  accessible
+                  accessibilityRole="button"
+                  accessibilityLabel="Note actions"
+                  style={{ width: 36, height: 36, alignItems: "center", justifyContent: "center" }}
+                >
+                  <Icon ios="ellipsis" android="more_vert" color={colors.primary} />
+                </View>
+              </ActionMenu>
             </View>
           ),
         }}
@@ -416,27 +474,14 @@ function EditableNote({ note, editor }: { note: NoteItem; editor: RichEditorCont
           autosave.setContent(value);
         }}
       />
-      <ActionMenu
-        items={[
-          { id: "photo", title: "Photo library" },
-          { id: "file", title: "PDF or image file" },
-        ]}
-        onSelect={(id) => void attach(id)}
-      >
-        <Button variant="outline" disabled={attaching}>
-          {attaching ? "Attaching…" : "Attach a file"}
-        </Button>
-      </ActionMenu>
-      <NoteSettings note={note} beforeDelete={autosave.flush} />
-      <Button variant="outline" onPress={() => {
-        void autosave.flush().then(() => router.push({ pathname: "/discuss/[id]", params: { id: note.id } }), () => Alert.alert("Couldn’t save this note", "Save your changes successfully before discussing this note."));
-      }}>Discuss this note</Button>
-      <Button variant="outline" onPress={() => {
-        void autosave.flush().then(() => router.push({ pathname: "/link-note/[id]", params: { id: note.id } }), () => Alert.alert("Couldn’t save this note", "Save your changes successfully before linking a note."));
-      }}>Link a note</Button>
-      <Button variant="outline" onPress={() => {
-        void autosave.flush().then(() => router.push({ pathname: "/history/[id]", params: { id: note.id } }), () => Alert.alert("Couldn’t save this note", "Save your changes successfully before opening History."));
-      }}>History</Button>
+      {attaching ? (
+        <AppText variant="caption" tone="muted" accessibilityLiveRegion="polite">
+          Attaching…
+        </AppText>
+      ) : null}
+      <View onLayout={(event) => onDetailsLayout(event.nativeEvent.layout.y)}>
+        <NoteSettings note={note} beforeDelete={autosave.flush} />
+      </View>
     </>
   );
 }
@@ -454,21 +499,64 @@ function NoteView({ note, live }: { note: NoteItem; live: boolean }) {
 
   const rate = (rating: Rating) => void actions.rate(note, rating);
 
+  const scroller = useRef<KeyboardAwareScrollViewRef | null>(null);
+  const attachScroller = useCallback(
+    (node: KeyboardAwareScrollViewRef | null) => {
+      scroller.current = node;
+      attachScroll(node);
+    },
+    [attachScroll],
+  );
+  const chrome = useRef(SHOWN_CHROME);
+  const userScrolling = useRef(false);
+  const [chromeHidden, setChromeHidden] = useState(false);
+  const handleScroll = (event: NativeSyntheticEvent<NativeScrollEvent>) => {
+    onScroll(event);
+    if (!userScrolling.current) return;
+    const { contentOffset, contentSize, layoutMeasurement } = event.nativeEvent;
+    chrome.current = nextChrome(
+      chrome.current,
+      contentOffset.y,
+      contentSize.height - layoutMeasurement.height,
+    );
+    setChromeHidden(chrome.current.hidden);
+  };
+  const detailsTop = useRef(0);
+  const showDetails = () =>
+    scroller.current?.scrollTo({ y: Math.max(0, detailsTop.current - 96), animated: true });
+
   return (
     <View style={{ flex: 1 }}>
+      <Stack.Screen options={{ headerShown: !chromeHidden }} />
       <KeyboardAwareScrollView
-        ref={attachScroll}
+        ref={attachScroller}
         style={{ flex: 1 }}
         contentInsetAdjustmentBehavior="automatic"
         keyboardShouldPersistTaps="handled"
-        onScroll={onScroll}
+        onScroll={handleScroll}
+        onScrollBeginDrag={() => {
+          userScrolling.current = true;
+        }}
+        onMomentumScrollBegin={() => {
+          userScrolling.current = true;
+        }}
+        onMomentumScrollEnd={() => {
+          userScrolling.current = false;
+        }}
         scrollEventThrottle={16}
         bottomOffset={TOOLBAR_HEIGHT + 16}
         extraKeyboardSpace={TOOLBAR_HEIGHT}
         contentContainerStyle={{ padding: space.gutter, gap: 16, paddingBottom: 32 }}
       >
         {live ? (
-          <EditableNote note={note} editor={editor} />
+          <EditableNote
+            note={note}
+            editor={editor}
+            showDetails={showDetails}
+            onDetailsLayout={(top) => {
+              detailsTop.current = top;
+            }}
+          />
         ) : (
           <>
             <NoteHeading note={note}>
@@ -483,6 +571,19 @@ function NoteView({ note, live }: { note: NoteItem; live: boolean }) {
         <Backlinks noteId={note.id} />
         <ReviewHistory note={note} />
       </KeyboardAwareScrollView>
+      {chromeHidden ? (
+        <View
+          pointerEvents="none"
+          style={{
+            position: "absolute",
+            top: 0,
+            left: 0,
+            right: 0,
+            height: insets.top,
+            backgroundColor: colors.background,
+          }}
+        />
+      ) : null}
       {showPanel ? (
         <View
           style={{

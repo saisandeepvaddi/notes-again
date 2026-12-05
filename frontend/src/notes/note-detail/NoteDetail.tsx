@@ -798,7 +798,7 @@ export function NoteDetail({ note }: NoteDetailProps) {
 
       <div className="flex-1 px-4 pt-6 pb-20 md:px-8">
         <div className="note-column note-sheet">
-          <div className="mb-3 flex items-center justify-between gap-2">
+          <div className="note-tools sticky top-23 z-10 -mt-1.5 mb-1.5 flex items-center justify-between gap-2 bg-background py-1.5 md:top-11">
             <div data-zen-hide className="flex items-center gap-1">
               {viewMode === "read" ? null : (
                 <>
@@ -842,7 +842,7 @@ export function NoteDetail({ note }: NoteDetailProps) {
         <Backlinks noteId={noteId} />
       </div>
 
-      <div data-zen-hide>
+      <div data-zen-hide className="contents">
         <NoteFooter
           note={note}
           status={status}

@@ -60,6 +60,7 @@ async function handle(request: BackgroundRequest): Promise<unknown> {
         lastProject: settings.lastProject,
         lastNoteOnly: settings.lastNoteOnly,
         capture: settings.capture,
+        imageAccess: await browser.permissions.contains({ origins: ["https://*/*", "http://*/*"] }),
       } satisfies LookupsResult;
     }
     case "save": {

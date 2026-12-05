@@ -52,6 +52,7 @@ export function CaptureDialog({ ctx, variant, onClose }: CaptureDialogProps) {
   const [saveImages, setSaveImages] = useState(true);
   const [lookups, setLookups] = useState<LookupState>({ state: "loading" });
   const [save, setSave] = useState<SaveState>({ state: "idle" });
+  const [imagesBlocked, setImagesBlocked] = useState(false);
   const savePending = useRef(false);
   const projectTouched = useRef(false);
   const noteOnlyTouched = useRef(false);
@@ -68,6 +69,7 @@ export function CaptureDialog({ ctx, variant, onClose }: CaptureDialogProps) {
     try {
       const result = await callBackground<LookupsResult>({ type: "lookups" });
       setLookups({ state: "ready", projects: result.projects, tags: result.tags });
+      setImagesBlocked(result.imageAccess === false);
       if (!projectTouched.current && result.lastProject) {
         setProject([result.lastProject]);
       }
@@ -341,6 +343,20 @@ export function CaptureDialog({ ctx, variant, onClose }: CaptureDialogProps) {
                   {mediaCount === 1 ? "" : "s"} with the note (shown as attachment links below)
                 </span>
               </label>
+            )}
+
+            {mode === "article" && saveImages && mediaCount > 0 && imagesBlocked && (
+              <p className="nl-mode-hint" role="status">
+                Image downloads aren’t allowed yet, so most sites’ images will stay as links.{" "}
+                <button
+                  type="button"
+                  className="nl-link"
+                  onClick={() => void callBackground({ type: "open-options" })}
+                >
+                  Allow them in settings
+                </button>
+                , then save.
+              </p>
             )}
 
             <div className="nl-field">

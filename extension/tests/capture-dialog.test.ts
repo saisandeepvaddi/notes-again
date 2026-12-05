@@ -68,6 +68,26 @@ describe("capture dialog", () => {
     );
   });
 
+  it("warns before saving images when image downloads are not allowed", async () => {
+    background.mockImplementation(async (request) =>
+      request.type === "lookups" ? { ...defaults, imageAccess: false } : null,
+    );
+    const { user } = open({
+      ...ctx,
+      article: {
+        ok: true,
+        article: {
+          title: "T",
+          markdown: "Body ![a](attachment:abc)",
+          media: [{ uid: "abc", alt: "a", src: "https://e.com/a.png" }],
+        },
+      },
+    });
+    await user.selectOptions(await screen.findByLabelText("Capture"), "article");
+    await user.click(await screen.findByRole("button", { name: "Allow them in settings" }));
+    expect(background).toHaveBeenCalledWith({ type: "open-options" });
+  });
+
   it("preserves selection capture and explains restricted-page fallback", async () => {
     open({
       ...ctx,

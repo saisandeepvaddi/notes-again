@@ -35,15 +35,26 @@ export function withoutMedia(content: string, media: MediaItem[], keep: Readonly
   return next;
 }
 
+export function parseSrcset(srcset: string) {
+  const candidates: { url: string; weight: number }[] = [];
+  const pattern = /[\s,]*(\S*[^\s,])(,*)([^,]*)/y;
+  let match: RegExpExecArray | null;
+  while ((match = pattern.exec(srcset))) {
+    const [, url = "", commas, rest = ""] = match;
+    if (commas) {
+      pattern.lastIndex -= rest.length;
+      candidates.push({ url, weight: 1 });
+    } else {
+      candidates.push({ url, weight: Number.parseFloat(rest) || 1 });
+    }
+  }
+  return candidates;
+}
+
 export function bestImageUrl(image: Element, base: string): string | null {
   const candidates: { url: string; weight: number }[] = [];
   const add = (srcset: string | null) => {
-    for (const part of (srcset ?? "").split(",")) {
-      const [url, descriptor] = part.trim().split(/\s+/);
-      if (!url) continue;
-      const weight = descriptor ? Number.parseFloat(descriptor) || 1 : 1;
-      candidates.push({ url, weight });
-    }
+    candidates.push(...parseSrcset(srcset ?? ""));
   };
   const picture = image.closest("picture");
   picture?.querySelectorAll("source").forEach((source) => {

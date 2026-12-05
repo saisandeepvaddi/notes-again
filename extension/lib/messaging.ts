@@ -9,6 +9,7 @@ export type BackgroundRequest =
   | { type: "open-options" };
 
 export interface LookupsResult extends Lookups {
+  imageAccess?: boolean;
   lastProject: string;
   lastNoteOnly: boolean;
   capture: CaptureDefaults;

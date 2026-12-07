@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import "katex/dist/katex.min.css";
 import { attachmentObjectUrl } from "@/attachments/api";
 import { fetchLinkTargets } from "@/links/api";
+import { anchorTarget, inPageFragment, sourceUrlOf } from "@/markdown/anchors";
 import { hydrate } from "@/markdown/hydrate";
 import { createMarkdown } from "@/markdown/render";
 import { sanitizeHtml } from "@/markdown/sanitize";
@@ -116,6 +117,21 @@ export function NoteContent({ markdown, className }: NoteContentProps) {
           },
           () => undefined,
         );
+      return;
+    }
+    const anchor = (event.target as HTMLElement).closest<HTMLAnchorElement>("a[href]");
+    const fragment = anchor
+      ? inPageFragment(anchor.getAttribute("href") ?? "", sourceUrlOf(markdown))
+      : null;
+    const heading =
+      fragment && container.current ? anchorTarget(container.current, fragment) : null;
+    if (heading) {
+      event.preventDefault();
+      event.stopPropagation();
+      heading.scrollIntoView({
+        behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
+        block: "start",
+      });
       return;
     }
     const link = (event.target as HTMLElement).closest<HTMLAnchorElement>(

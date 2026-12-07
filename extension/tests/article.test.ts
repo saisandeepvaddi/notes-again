@@ -172,4 +172,24 @@ describe("readable article extraction", () => {
     expect(result).toContain("Claim[^1] stands.");
     expect(result).toMatch(/^\[\^1\]: The _evidence_ is substantial/m);
   });
+
+  it("keeps a table of contents working: in-page links point at the clipped headings", () => {
+    const doc = page(
+      '<div class="toc"><ul><li><a href="#s1">The Setup: One Bastion</a></li><li><a href="https://example.com/posts/article#s2">Talking to the&nbsp;Master</a></li><li><a href="#missing">Gone</a></li><li><a href="/posts/other#s1">Other page</a></li></ul></div><h2 id="s1">The Setup: One Bastion</h2><p>Text.</p><h3 id="s2">Talking to the&nbsp;Master</h3><p>More text.</p>',
+    );
+    const result = markdown(doc);
+    expect(result).toContain("[The Setup: One Bastion](#the-setup-one-bastion)");
+    expect(result).toContain("(#talking-to-the-master)");
+    expect(result).toContain("(https://example.com/posts/article#missing)");
+    expect(result).toContain("(https://example.com/posts/other#s1)");
+  });
+
+  it("numbers repeated headings the way the app does when linking to them", () => {
+    const doc = page(
+      '<p><a href="#a">First</a> <a href="#b">Second</a></p><h2 id="a">Notes</h2><p>One.</p><h2 id="b">Notes</h2><p>Two.</p>',
+    );
+    const result = markdown(doc);
+    expect(result).toContain("[First](#notes)");
+    expect(result).toContain("[Second](#notes-1)");
+  });
 });

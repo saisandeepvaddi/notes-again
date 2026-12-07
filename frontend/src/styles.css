@@ -945,6 +945,10 @@ html:has(.note-page) {
 }
 
 
+.markdown-content :is(h1, h2, h3, h4, h5, h6)[id] {
+  scroll-margin-top: 6.5rem;
+}
+
 :root[data-zen="on"] {
   [data-slot="sidebar"],
   [data-slot="sidebar-gap"],

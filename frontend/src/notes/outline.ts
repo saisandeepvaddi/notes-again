@@ -25,3 +25,20 @@ export function extractOutline(markdown: string): OutlineItem[] {
   }
   return items;
 }
+
+const CONTENTS_HEADING =
+  /^(?:table of contents|contents|toc|in this (?:article|post|guide|page|section)|on this page|inside this (?:article|post)|jump to|outline)$/i;
+
+export function contentsHeading(items: OutlineItem[]): OutlineItem | null {
+  return (
+    items.find((item) => CONTENTS_HEADING.test(item.title.replace(/[\s :]+/g, " ").trim())) ?? null
+  );
+}
+
+export function outlineLabel(items: OutlineItem[]): string {
+  const title = contentsHeading(items)
+    ?.title.replace(/[\s ]+/g, " ")
+    .trim();
+  if (!title) return "Contents";
+  return title.length > 28 ? `${title.slice(0, 27).trimEnd()}…` : title;
+}

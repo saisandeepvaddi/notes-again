@@ -16,7 +16,13 @@ async function openLink(href: string) {
   }
 }
 
-export function NoteBody({ markdown }: { markdown: string }) {
+export function NoteBody({
+  markdown,
+  onJump,
+}: {
+  markdown: string;
+  onJump?: (offset: number) => void;
+}) {
   const { scheme, colors } = useTheme();
   const { font } = useReadingFont();
   const [height, setHeight] = useState(1);
@@ -36,6 +42,7 @@ export function NoteBody({ markdown }: { markdown: string }) {
       onOpenLink={openLink}
       loadAttachment={attachmentDataUrl}
       onHeight={async (next) => setHeight(next)}
+      onJump={async (offset) => onJump?.(offset)}
       dom={{
         scrollEnabled: false,
         style: { width: "100%", height, backgroundColor: "transparent" },

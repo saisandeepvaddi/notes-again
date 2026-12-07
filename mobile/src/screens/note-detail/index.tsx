@@ -507,6 +507,7 @@ function NoteView({ note, live }: { note: NoteItem; live: boolean }) {
     },
     [attachScroll],
   );
+  const bodyTop = useRef(0);
   const chrome = useRef(SHOWN_CHROME);
   const userScrolling = useRef(false);
   const [chromeHidden, setChromeHidden] = useState(false);
@@ -564,7 +565,18 @@ function NoteView({ note, live }: { note: NoteItem; live: boolean }) {
                 {noteTitle(note)}
               </AppText>
             </NoteHeading>
-            <NoteBody markdown={note.content} />
+            <View
+              onLayout={(event) => {
+                bodyTop.current = event.nativeEvent.layout.y;
+              }}
+            >
+              <NoteBody
+                markdown={note.content}
+                onJump={(offset) =>
+                  scroller.current?.scrollTo({ y: Math.max(0, bodyTop.current + offset - 16), animated: true })
+                }
+              />
+            </View>
           </>
         )}
         {!live ? <NoteSettings note={note} /> : null}

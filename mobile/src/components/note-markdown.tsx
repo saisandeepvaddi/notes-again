@@ -1,6 +1,7 @@
 "use dom";
 
 import "katex/dist/katex.min.css";
+import { anchorTarget, inPageFragment, sourceUrlOf } from "@web/markdown/anchors";
 import { hydrate } from "@web/markdown/hydrate";
 import { createMarkdown } from "@web/markdown/render";
 import { sanitizeHtml } from "@web/markdown/sanitize";
@@ -17,6 +18,7 @@ interface NoteMarkdownProps {
   onOpenLink: (href: string) => Promise<void>;
   loadAttachment: (uid: string) => Promise<string>;
   onHeight: (height: number) => Promise<void>;
+  onJump: (offset: number) => Promise<void>;
   dom?: import("expo/dom").DOMProps;
 }
 
@@ -30,6 +32,7 @@ export default function NoteMarkdown({
   onOpenLink,
   loadAttachment,
   onHeight,
+  onJump,
 }: NoteMarkdownProps) {
   const [rendered, setRendered] = useState<{ markdown: string; html: string } | null>(null);
   const html = cache.get(markdown) ?? (rendered?.markdown === markdown ? rendered.html : "");
@@ -82,9 +85,17 @@ export default function NoteMarkdown({
     const href = anchor?.getAttribute("href");
     if (!href) return;
     event.preventDefault();
-    if (href.startsWith("#")) {
-      document.getElementById(decodeURIComponent(href.slice(1)))?.scrollIntoView({ block: "center" });
-      return;
+    const fragment = inPageFragment(href, sourceUrlOf(markdown));
+    if (fragment) {
+      const container = event.currentTarget;
+      const heading = anchorTarget(container, fragment);
+      if (heading) {
+        void onJump(
+          Math.max(0, heading.getBoundingClientRect().top - container.getBoundingClientRect().top),
+        );
+        return;
+      }
+      if (href.startsWith("#")) return;
     }
     void onOpenLink(href);
   };

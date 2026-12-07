@@ -109,6 +109,46 @@ const FOOTNOTE_NUMBER = /#(?:footnote-anchor|fnref)[-_:]?(\d+)$/i;
 const REF_MARK = "§§fnref:";
 const DEF_MARK = "§§fndef:";
 
+const slug = (text: string) =>
+  text
+    .toLowerCase()
+    .trim()
+    .replace(/[^\p{L}\p{N}\s-]/gu, "")
+    .replace(/\s+/g, "-");
+
+function samePageFragment(url: URL, sourceUrl: string): string | null {
+  if (url.hash.length < 2) return null;
+  const page = new URL(sourceUrl);
+  page.hash = "";
+  const target = new URL(url.href);
+  target.hash = "";
+  if (target.href !== page.href) return null;
+  try {
+    return decodeURIComponent(url.hash.slice(1));
+  } catch {
+    return url.hash.slice(1);
+  }
+}
+
+function headingAnchors(root: ParentNode): Map<string, string> {
+  const seen = new Map<string, number>();
+  const ids = new Map<string, string>();
+  const byHeading = new Map<Element, string>();
+  for (const heading of root.querySelectorAll("h1, h2, h3, h4, h5, h6")) {
+    const base = slug(heading.textContent ?? "");
+    if (!base) continue;
+    const count = seen.get(base) ?? 0;
+    seen.set(base, count + 1);
+    byHeading.set(heading, count ? `${base}-${count}` : base);
+  }
+  for (const element of root.querySelectorAll("[id]")) {
+    const heading = element.closest("h1, h2, h3, h4, h5, h6");
+    const local = heading && byHeading.get(heading);
+    if (local && !ids.has(element.id)) ids.set(element.id, local);
+  }
+  return ids;
+}
+
 function unwrapImageLinks(root: ParentNode) {
   root.querySelectorAll("a").forEach((link) => {
     if (!link.querySelector("img")) return;
@@ -207,16 +247,18 @@ export function extractArticle(
     }
     const clean = DOMPurify.sanitize(parsed.content, {
       ALLOWED_TAGS: TAGS,
-      ALLOWED_ATTR: ["href", "src", "title", "alt", "class", "start", "colspan", "rowspan"],
+      ALLOWED_ATTR: ["href", "src", "title", "alt", "class", "start", "colspan", "rowspan", "id"],
       ALLOWED_URI_REGEXP: /^(?:https?:|mailto:|data:image\/png;base64,)/i,
       ALLOW_DATA_ATTR: false,
       RETURN_DOM_FRAGMENT: true,
     });
+    const headingIds = headingAnchors(clean);
     for (const link of clean.querySelectorAll("a[href]")) {
       try {
         const url = new URL(link.getAttribute("href")!, sourceUrl);
         if (["https:", "http:", "mailto:"].includes(url.protocol)) {
-          link.setAttribute("href", url.href);
+          const local = headingIds.get(samePageFragment(url, sourceUrl) ?? "");
+          link.setAttribute("href", local ? `#${local}` : url.href);
         } else {
           link.removeAttribute("href");
         }

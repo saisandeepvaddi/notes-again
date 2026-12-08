@@ -16,5 +16,5 @@ export function useReadingPrefs() {
     storeReadingPrefs(next);
     applyReadingPrefs(next);
   };
-  return { prefs, update, set: (next: ReadingPrefs) => update(next) };
+  return { prefs, update, set: (next: Partial<ReadingPrefs>) => update(next) };
 }

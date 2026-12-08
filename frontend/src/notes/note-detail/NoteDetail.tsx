@@ -17,6 +17,7 @@ import {
 import { usePageCommands, type PaletteCommand } from "@/command-palette/PaletteContext";
 import { useAiEnabled } from "@/discussion/aiConfig";
 import { displayAttributes } from "@/lib/noteDisplay";
+import { getStoredReadingPrefs } from "@/lib/readingPrefs";
 import { useScrollRoot } from "@/workspace/scrollRoot";
 import { workspace } from "@/workspace/store";
 import { setZen } from "@/lib/zenMode";
@@ -841,7 +842,11 @@ export function NoteDetail({ note }: NoteDetailProps) {
               contentClassName="markdown-paper"
             />
           ) : viewMode === "source" ? (
-            <SourceEditor value={content} onChange={changeContent} />
+            <SourceEditor
+              value={content}
+              onChange={changeContent}
+              lineNumbers={(display.numbers ?? getStoredReadingPrefs().numbers) === "on"}
+            />
           ) : (
             <NoteContent markdown={content} className="markdown-paper" />
           )}

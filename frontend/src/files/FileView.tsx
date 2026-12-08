@@ -15,6 +15,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { toast } from "@/components/ui/toast";
 import { displayAttributes } from "@/lib/noteDisplay";
+import { getStoredReadingPrefs } from "@/lib/readingPrefs";
 import { MarkdownEditor } from "@/notes/MarkdownEditor";
 import { NoteContent } from "@/notes/NoteContent";
 import { SourceEditor } from "@/notes/SourceEditor";
@@ -276,7 +277,11 @@ export function FileView({ path }: { path: string }) {
               contentClassName="markdown-paper"
             />
           ) : mode === "source" ? (
-            <SourceEditor value={text} onChange={setText} />
+            <SourceEditor
+              value={text}
+              onChange={setText}
+              lineNumbers={getStoredReadingPrefs().numbers === "on"}
+            />
           ) : (
             <NoteContent markdown={rewriteRelativeLinks(text, path)} className="markdown-paper" />
           )}

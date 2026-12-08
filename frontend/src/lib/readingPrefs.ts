@@ -3,11 +3,14 @@ export const TEXT_SIZES = ["small", "medium", "large", "xlarge"] as const;
 export const LINE_HEIGHTS = ["compact", "normal", "relaxed"] as const;
 export const PARAGRAPH_GAPS = ["tight", "normal", "airy"] as const;
 
+export const LINE_NUMBERS = ["off", "on"] as const;
+
 export interface ReadingPrefs {
   measure: (typeof MEASURES)[number];
   size: (typeof TEXT_SIZES)[number];
   line: (typeof LINE_HEIGHTS)[number];
   gap: (typeof PARAGRAPH_GAPS)[number];
+  numbers: (typeof LINE_NUMBERS)[number];
 }
 
 export const DEFAULT_READING_PREFS: ReadingPrefs = {
@@ -15,19 +18,20 @@ export const DEFAULT_READING_PREFS: ReadingPrefs = {
   size: "medium",
   line: "normal",
   gap: "normal",
+  numbers: "off",
 };
 
 export const READING_PRESETS: {
   id: string;
   label: string;
   description: string;
-  prefs: ReadingPrefs;
+  prefs: Omit<ReadingPrefs, "numbers">;
 }[] = [
   {
     id: "comfortable",
     label: "Comfortable",
     description: "A medium line length with easy spacing. Best for most notes.",
-    prefs: DEFAULT_READING_PREFS,
+    prefs: { measure: "comfortable", size: "medium", line: "normal", gap: "normal" },
   },
   {
     id: "wide",
@@ -55,6 +59,7 @@ export function sanitizeReadingPrefs(value: unknown): ReadingPrefs {
     size: pick(raw.size, TEXT_SIZES, DEFAULT_READING_PREFS.size),
     line: pick(raw.line, LINE_HEIGHTS, DEFAULT_READING_PREFS.line),
     gap: pick(raw.gap, PARAGRAPH_GAPS, DEFAULT_READING_PREFS.gap),
+    numbers: pick(raw.numbers, LINE_NUMBERS, DEFAULT_READING_PREFS.numbers),
   };
 }
 
@@ -78,6 +83,7 @@ export function applyReadingPrefs(prefs: ReadingPrefs) {
   data.textSize = prefs.size;
   data.line = prefs.line;
   data.gap = prefs.gap;
+  data.lineNumbers = prefs.numbers;
 }
 
-export const READING_PREFS_INIT_SCRIPT = `(function(){try{var p=JSON.parse(localStorage.getItem("${KEY}")||"null")||{},d=document.documentElement.dataset;function f(v,a,b){return a.indexOf(v)>-1?v:b}d.measure=f(p.measure,${JSON.stringify(MEASURES)},"comfortable");d.textSize=f(p.size,${JSON.stringify(TEXT_SIZES)},"medium");d.line=f(p.line,${JSON.stringify(LINE_HEIGHTS)},"normal");d.gap=f(p.gap,${JSON.stringify(PARAGRAPH_GAPS)},"normal");}catch(e){}})();`;
+export const READING_PREFS_INIT_SCRIPT = `(function(){try{var p=JSON.parse(localStorage.getItem("${KEY}")||"null")||{},d=document.documentElement.dataset;function f(v,a,b){return a.indexOf(v)>-1?v:b}d.measure=f(p.measure,${JSON.stringify(MEASURES)},"comfortable");d.textSize=f(p.size,${JSON.stringify(TEXT_SIZES)},"medium");d.line=f(p.line,${JSON.stringify(LINE_HEIGHTS)},"normal");d.gap=f(p.gap,${JSON.stringify(PARAGRAPH_GAPS)},"normal");d.lineNumbers=f(p.numbers,${JSON.stringify(LINE_NUMBERS)},"off");}catch(e){}})();`;

@@ -1,5 +1,6 @@
 import {
   LINE_HEIGHTS,
+  LINE_NUMBERS,
   MEASURES,
   PARAGRAPH_GAPS,
   TEXT_SIZES,
@@ -23,6 +24,7 @@ export function sanitizeNoteDisplay(value: unknown): NoteDisplay {
     size: pick(raw.size, TEXT_SIZES),
     line: pick(raw.line, LINE_HEIGHTS),
     gap: pick(raw.gap, PARAGRAPH_GAPS),
+    numbers: pick(raw.numbers, LINE_NUMBERS),
     font: pick(raw.font, ["sans", "serif"] as const),
     align: pick(raw.align, ["center", "left", "full"] as const),
   };
@@ -60,6 +62,7 @@ export function displayAttributes(display: NoteDisplay) {
     "data-text-size": display.size,
     "data-line": display.line,
     "data-gap": display.gap,
+    "data-line-numbers": display.numbers,
     "data-reading-font": display.font,
     "data-note-align": display.align,
   };

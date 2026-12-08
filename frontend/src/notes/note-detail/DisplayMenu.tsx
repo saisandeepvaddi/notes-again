@@ -10,6 +10,7 @@ import { getStoredReadingFont, type ReadingFont } from "@/lib/readingFont";
 import {
   getStoredReadingPrefs,
   LINE_HEIGHTS,
+  LINE_NUMBERS,
   MEASURES,
   PARAGRAPH_GAPS,
   READING_PRESETS,
@@ -23,6 +24,7 @@ const LABELS = {
   measure: { narrow: "Narrow", comfortable: "Medium", wide: "Wide" },
   line: { compact: "Tight", normal: "Normal", relaxed: "Loose" },
   gap: { tight: "Tight", normal: "Normal", airy: "Airy" },
+  numbers: { off: "Off", on: "On" },
 } as const;
 
 const GROUPS = [
@@ -30,6 +32,7 @@ const GROUPS = [
   { key: "measure", title: "Line length", options: MEASURES },
   { key: "line", title: "Line spacing", options: LINE_HEIGHTS },
   { key: "gap", title: "Paragraph spacing", options: PARAGRAPH_GAPS },
+  { key: "numbers", title: "Line numbers", options: LINE_NUMBERS },
 ] as const;
 
 function Segmented<T extends string>({
@@ -86,7 +89,7 @@ export function DisplayMenu({ display, onChange, onReset }: Props) {
   const align: NoteAlign = display.align ?? getStoredNoteAlign();
   const customised = Object.keys(display).length > 0;
   const activePreset = READING_PRESETS.find((preset) =>
-    (Object.keys(preset.prefs) as (keyof ReadingPrefs)[]).every(
+    (Object.keys(preset.prefs) as (keyof typeof preset.prefs)[]).every(
       (key) => preset.prefs[key] === effective[key],
     ),
   );
@@ -176,8 +179,8 @@ export function DisplayMenu({ display, onChange, onReset }: Props) {
 }
 
 function stripUndefined(display: NoteDisplay): Partial<ReadingPrefs> {
-  const { measure, size, line, gap } = display;
+  const { measure, size, line, gap, numbers } = display;
   return Object.fromEntries(
-    Object.entries({ measure, size, line, gap }).filter(([, v]) => v !== undefined),
+    Object.entries({ measure, size, line, gap, numbers }).filter(([, v]) => v !== undefined),
   );
 }

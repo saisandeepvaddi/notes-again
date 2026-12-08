@@ -11,6 +11,7 @@ import {
 } from "@phosphor-icons/react";
 import {
   LINE_HEIGHTS,
+  LINE_NUMBERS,
   MEASURES,
   PARAGRAPH_GAPS,
   READING_PRESETS,
@@ -52,6 +53,7 @@ const LABELS = {
   size: { small: "Small", medium: "Medium", large: "Large", xlarge: "Extra large" },
   line: { compact: "Compact", normal: "Normal", relaxed: "Relaxed" },
   gap: { tight: "Tight", normal: "Normal", airy: "Airy" },
+  numbers: { off: "Off", on: "On" },
 } as const;
 
 const CONTROLS: {
@@ -84,6 +86,12 @@ const CONTROLS: {
     hint: "Space between paragraphs.",
     options: PARAGRAPH_GAPS,
   },
+  {
+    key: "numbers",
+    title: "Line numbers",
+    hint: "In code blocks and the Source view.",
+    options: LINE_NUMBERS,
+  },
 ];
 
 const PREVIEW_TEXT = "Spaced repetition turns what you read into what you remember.";
@@ -93,7 +101,7 @@ export function AppearanceSettings() {
   const noteLayout = useNoteLayout();
   const reading = useReadingPrefs();
   const activePreset = READING_PRESETS.find((preset) =>
-    (Object.keys(preset.prefs) as (keyof ReadingPrefs)[]).every(
+    (Object.keys(preset.prefs) as (keyof typeof preset.prefs)[]).every(
       (key) => preset.prefs[key] === reading.prefs[key],
     ),
   );

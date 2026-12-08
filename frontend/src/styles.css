@@ -945,6 +945,29 @@ html:has(.note-page) {
 }
 
 
+[data-line-numbers="on"] {
+  --code-numbers: inline-block;
+}
+
+.note-page[data-line-numbers="off"] {
+  --code-numbers: none;
+}
+
+.markdown-content pre.shiki code {
+  counter-reset: code-line;
+
+  & .line::before {
+    display: var(--code-numbers, none);
+    width: 2.25em;
+    margin-right: 1em;
+    text-align: right;
+    color: var(--muted-foreground);
+    counter-increment: code-line;
+    content: counter(code-line);
+    user-select: none;
+  }
+}
+
 .markdown-content :is(h1, h2, h3, h4, h5, h6)[id] {
   scroll-margin-top: 6.5rem;
 }

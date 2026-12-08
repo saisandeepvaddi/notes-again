@@ -12,7 +12,7 @@ import { RATING_BADGE_CLASSES, RATING_OPTIONS } from "./rating";
 interface RatingButtonsProps {
   reminderId: number;
   intervals?: Partial<Record<Rating, Date>>;
-  onRated?: (rating: Rating) => void;
+  onRated?: (rating: Rating, nextAt: Date | undefined) => void;
   onUndone?: (rating: Rating | undefined) => void;
   shortcuts?: boolean;
   className?: string;
@@ -42,7 +42,7 @@ export function RatingButtons({
     const rated = await rate(rating);
     if (rated) {
       lastRated.current = rating;
-      onRated?.(rating);
+      onRated?.(rating, rated.nextAt);
     } else {
       submitting.current = false;
     }

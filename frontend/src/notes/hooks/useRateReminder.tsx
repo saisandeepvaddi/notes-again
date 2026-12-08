@@ -39,7 +39,7 @@ export function useRateReminder({ reminderId, onUndone }: UseRateReminderProps) 
     }
   };
 
-  const rate = async (rating: Rating): Promise<boolean> => {
+  const rate = async (rating: Rating): Promise<{ nextAt: Date | undefined } | null> => {
     try {
       const note = NoteItemSchema.parse(await mutateAsync({ action: "review", rating }));
       const next = note.reminders.find((reminder) => reminder.reviewed_at === null);
@@ -54,11 +54,11 @@ export function useRateReminder({ reminderId, onUndone }: UseRateReminderProps) 
         actionProps: { children: "Undo", onClick: () => undo(toastId) },
       });
       pendingUndo = () => void undo(toastId);
-      return true;
+      return { nextAt: next?.remind_at };
     } catch (error) {
       console.error("error:", error);
       toast.add({ type: "error", priority: "high", description: "Failed to save the rating" });
-      return false;
+      return null;
     }
   };
 

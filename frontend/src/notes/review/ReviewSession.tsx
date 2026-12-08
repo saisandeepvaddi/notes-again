@@ -16,6 +16,8 @@ import { RatingButtons } from "../RatingButtons";
 import { RATING_DOT_CLASSES, RATING_OPTIONS } from "../rating";
 import type { NoteItem, Rating } from "../new-note-form/types";
 import { fetchDueNotes, useDueNotes } from "../notes-list/useDueNotes";
+import { ReturnList } from "./ReturnList";
+import { withoutReturn, type NoteReturn } from "./returns";
 
 function SessionProgress({
   reviewed,
@@ -69,13 +71,18 @@ export function ReviewSession() {
     good: 0,
     easy: 0,
   });
+  const [returns, setReturns] = useState<NoteReturn<Rating>[]>([]);
   const [loadingMore, setLoadingMore] = useState(false);
   const [endedEarly, setEndedEarly] = useState(false);
   const current = queue[0];
   const pendingReminder = current?.reminders.find((reminder) => reminder.reviewed_at === null);
   const { data: intervals } = useNoteIntervals(current?.id ?? 0, Boolean(pendingReminder));
 
-  const advance = async (rating: Rating) => {
+  const advance = async (rating: Rating, nextAt: Date | undefined) => {
+    const { id, name } = queue[0];
+    if (nextAt) {
+      setReturns((items) => [...withoutReturn(items, id), { id, name, rating, at: nextAt }]);
+    }
     setReviewedCount((count) => count + 1);
     setTallies((counts) => ({ ...counts, [rating]: counts[rating] + 1 }));
     const rest = queue.slice(1);
@@ -112,6 +119,7 @@ export function ReviewSession() {
   };
 
   const restore = (note: NoteItem, rating?: Rating) => {
+    setReturns((items) => withoutReturn(items, note.id));
     setQueue((notes) => [note, ...notes.filter((n) => n.id !== note.id)]);
     setRemaining((count) => count + 1);
     setReviewedCount((count) => Math.max(0, count - 1));
@@ -135,7 +143,7 @@ export function ReviewSession() {
   if (!current) {
     const rated = RATING_OPTIONS.filter((option) => tallies[option.value] > 0);
     return (
-      <div className="mx-auto flex min-h-[60dvh] w-full max-w-xl flex-col items-center justify-center gap-4 px-6 text-center animate-in fade-in-0 zoom-in-95 duration-200 motion-reduce:animate-none">
+      <div className="mx-auto flex min-h-[60dvh] w-full max-w-xl flex-col items-center justify-center gap-4 py-6 text-center sm:px-6 animate-in fade-in-0 zoom-in-95 duration-200 motion-reduce:animate-none">
         <CheckCircleIcon className="size-8 text-primary" aria-hidden="true" />
         <div className="flex flex-col gap-1">
           <p className="font-reading text-lg font-semibold tracking-tight">
@@ -167,6 +175,7 @@ export function ReviewSession() {
             ))}
           </dl>
         )}
+        {returns.length > 0 && <ReturnList returns={returns} />}
       </div>
     );
   }

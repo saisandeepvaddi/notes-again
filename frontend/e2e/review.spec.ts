@@ -23,7 +23,14 @@ test.describe("review session", () => {
 
     await page.getByRole("button", { name: /Good/ }).click();
 
-    await expect(page.getByText(note.name, { exact: true })).toHaveCount(0);
+    const returns = page.getByRole("region", { name: "When they come back" });
+    const end = page.getByRole("button", { name: "End session" });
+    await expect(page.getByRole("heading", { name: note.name })).toHaveCount(0);
+    if (await end.isVisible()) await end.click();
+    await expect(returns.getByRole("link", { name: note.name })).toBeVisible();
+    await expect(returns.getByRole("listitem").filter({ hasText: note.name })).toContainText(
+      /in \d+ (minutes?|hours?|days?|months?)/,
+    );
 
     const response = await request.get(`${API_URL}/notes/${note.id}`);
     const updated = await response.json();

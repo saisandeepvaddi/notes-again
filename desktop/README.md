@@ -92,3 +92,27 @@ To publish your own builds, generate a key with `pnpm tauri signer generate -w ~
 ## Icons
 
 `app-icon.png` and `src-tauri/icons/tray.png` come from `node scripts/build-icons.mjs` at the repo root. Regenerate the platform icons with `pnpm icons`, then delete `src-tauri/icons/android` and `src-tauri/icons/ios`.
+
+## Command line
+
+The app binary is also the `notesagain` command. Link it onto your PATH once (macOS and Linux):
+
+```sh
+"/Applications/Notes Again.app/Contents/MacOS/notes-again-desktop" install-cli
+```
+
+| Command | What it does |
+|---|---|
+| `notesagain` | Opens the app |
+| `notesagain idea.md` | Opens Markdown or text files in the app (also note ids and `notesagain://` links) |
+| `notesagain new "Title" -p Project -t tag` | Creates a note from `--file` or piped text; add `--review` to schedule it, `--open` to show it |
+| `notesagain list [--due] [-p Project]` | Lists notes; `--json` for scripts |
+| `notesagain search words` | Searches titles and text; `--json` for scripts |
+| `notesagain show 12` | Prints a note as Markdown |
+| `notesagain import path… [--dry-run]` | Imports folders, `.md`, `.zip` or `.json`; a subfolder becomes a project |
+| `notesagain export out.zip` | Exports to a ZIP of Markdown, a `.json` file or an empty folder; never overwrites |
+| `notesagain backup` | Saves a snapshot |
+| `notesagain where` | Prints the library file in use |
+
+Everything except opening works with the app closed. `--db <file>` or `DB_PATH` selects another library. The command cannot delete notes.
+

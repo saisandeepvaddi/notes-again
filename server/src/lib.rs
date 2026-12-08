@@ -3,6 +3,7 @@ pub mod app;
 pub mod attachments;
 pub mod auth;
 pub mod backups;
+pub mod cli;
 pub mod config;
 pub mod db;
 pub mod desktop_files;

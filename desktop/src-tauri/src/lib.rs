@@ -1,4 +1,6 @@
 mod backend;
+mod cli;
+pub use cli::run as run_cli;
 mod credentials;
 mod opens;
 mod tray;

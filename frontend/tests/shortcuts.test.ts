@@ -8,6 +8,7 @@ import {
   sanitizeOverrides,
   SHORTCUT_IDS,
   SHORTCUTS,
+  matchesShortcut,
 } from "../src/shortcuts/registry";
 
 const press = (key: string, extra: Partial<Parameters<typeof chordOf>[0]> = {}) => ({
@@ -55,5 +56,19 @@ describe("shortcuts", () => {
     expect(sanitizeOverrides({ "app.help": ["h"], nope: ["x"], "app.new-note": 3 })).toEqual({
       "app.help": ["h"],
     });
+  });
+});
+
+describe("matchesShortcut", () => {
+  const match = (query: string) =>
+    matchesShortcut(query, "On a note", "Zen mode", ["mod+shift+f"], false);
+
+  it("finds by action, group or key name, in any word order", () => {
+    expect(match("")).toBe(true);
+    expect(match("mode zen")).toBe(true);
+    expect(match("note")).toBe(true);
+    expect(match("ctrl shift")).toBe(true);
+    expect(match("cmd")).toBe(true);
+    expect(match("trash")).toBe(false);
   });
 });

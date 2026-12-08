@@ -16,6 +16,14 @@ test.describe("keyboard shortcuts", () => {
     await page.keyboard.press("?");
     const help = page.getByRole("dialog", { name: "Keyboard shortcuts" });
     await expect(help).toBeVisible();
+    const search = help.getByRole("textbox", { name: "Search shortcuts" });
+    await expect(search).toBeFocused();
+    await search.fill("markdown source");
+    await expect(help.getByText("Markdown source")).toBeVisible();
+    await expect(help.getByText("Go to trash")).toBeHidden();
+    await search.fill("zzzz");
+    await expect(help.getByText("No shortcuts match.")).toBeVisible();
+    await search.fill("");
     await page.keyboard.press("n");
     await expect(page).toHaveURL(/\/trash/);
     await page.keyboard.press("Escape");

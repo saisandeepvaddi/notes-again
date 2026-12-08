@@ -3,30 +3,41 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/compone
 import { useSidebar } from "@/components/ui/sidebar";
 import { useAiEnabled } from "@/discussion/aiConfig";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { useEffect } from "react";
+import { useEffect, useRef, useState } from "react";
+import { Input } from "@/components/ui/input";
 import { Keys } from "./Keys";
-import { bindingsFor, FIXED, GROUPS, SHORTCUT_IDS, SHORTCUTS } from "./registry";
+import { bindingsFor, FIXED, GROUPS, matchesShortcut, SHORTCUT_IDS, SHORTCUTS } from "./registry";
 import { helpStore, overridesStore } from "./store";
-import { useShortcuts } from "./useShortcuts";
+import { IS_MAC, useShortcuts } from "./useShortcuts";
 
-function ShortcutList() {
+function ShortcutList({ query }: { query: string }) {
   const overrides = overridesStore.useValue();
+  const groups = GROUPS.map((group) => ({
+    group,
+    rows: [
+      ...SHORTCUT_IDS.filter((id) => SHORTCUTS[id].group === group).map((id) => ({
+        label: SHORTCUTS[id].label,
+        bindings: bindingsFor(id, overrides),
+      })),
+      ...FIXED.filter((item) => item.group === group).map((item) => ({
+        label: item.label,
+        bindings: [item.keys],
+      })),
+    ].filter((row) => matchesShortcut(query, group, row.label, row.bindings, IS_MAC)),
+  })).filter(({ rows }) => rows.length > 0);
+  if (groups.length === 0)
+    return (
+      <p role="status" className="text-xs text-muted-foreground">
+        No shortcuts match.
+      </p>
+    );
   return (
-    <div className="grid gap-x-8 gap-y-4 sm:grid-cols-2">
-      {GROUPS.map((group) => (
+    <div className="grid content-start gap-x-8 gap-y-4 sm:grid-cols-2">
+      {groups.map(({ group, rows }) => (
         <section key={group} className="flex flex-col gap-1.5">
           <h3 className="text-xs font-medium text-muted-foreground">{group}</h3>
           <dl className="flex flex-col gap-1 text-xs">
-            {[
-              ...SHORTCUT_IDS.filter((id) => SHORTCUTS[id].group === group).map((id) => ({
-                label: SHORTCUTS[id].label,
-                bindings: bindingsFor(id, overrides),
-              })),
-              ...FIXED.filter((item) => item.group === group).map((item) => ({
-                label: item.label,
-                bindings: [item.keys],
-              })),
-            ].map((row) => (
+            {rows.map((row) => (
               <div key={row.label} className="flex items-center justify-between gap-3">
                 <dt>{row.label}</dt>
                 <dd>
@@ -47,6 +58,11 @@ export function GlobalShortcuts() {
   const { toggleSidebar } = useSidebar();
   const { open: paletteOpen, setOpen } = useCommandPalette();
   const open = helpStore.useValue();
+  const [query, setQuery] = useState("");
+  const search = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (!open) setQuery("");
+  }, [open]);
 
   useShortcuts({
     "app.palette": () => setOpen(!paletteOpen),
@@ -73,7 +89,10 @@ export function GlobalShortcuts() {
 
   return (
     <Dialog open={open} onOpenChange={helpStore.set}>
-      <DialogContent className="max-h-[85dvh] overflow-y-auto sm:max-w-2xl">
+      <DialogContent
+        initialFocus={search}
+        className="h-[min(85dvh,40rem)] content-start overflow-y-auto sm:max-w-2xl"
+      >
         <DialogTitle>Keyboard shortcuts</DialogTitle>
         <DialogDescription>
           Single keys work when you aren't typing.{" "}
@@ -86,7 +105,14 @@ export function GlobalShortcuts() {
             Change shortcuts
           </Link>
         </DialogDescription>
-        <ShortcutList />
+        <Input
+          ref={search}
+          value={query}
+          onChange={(event) => setQuery(event.target.value)}
+          placeholder="Search by action or key..."
+          aria-label="Search shortcuts"
+        />
+        <ShortcutList query={query} />
       </DialogContent>
     </Dialog>
   );

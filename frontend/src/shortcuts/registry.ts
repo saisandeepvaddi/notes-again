@@ -138,6 +138,32 @@ export function formatBinding(binding: string, mac: boolean): string {
     .join(" then ");
 }
 
+const MODIFIER_WORDS: Record<string, string> = {
+  mod: "ctrl cmd command",
+  alt: "alt option",
+  shift: "shift",
+};
+
+export function matchesShortcut(
+  query: string,
+  group: string,
+  label: string,
+  bindings: readonly string[],
+  mac: boolean,
+): boolean {
+  const keys = bindings.flatMap((binding) => [
+    binding,
+    formatBinding(binding, mac),
+    ...binding.split(/[+ ]/).map((part) => MODIFIER_WORDS[part] ?? ""),
+  ]);
+  const text = [group, label, ...keys].join(" ").toLowerCase();
+  return query
+    .toLowerCase()
+    .split(/\s+/)
+    .filter(Boolean)
+    .every((word) => text.includes(word));
+}
+
 const overlaps = (a: ShortcutGroup, b: ShortcutGroup) =>
   a === b ||
   a === "Anywhere" ||

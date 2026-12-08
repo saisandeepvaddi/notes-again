@@ -10,6 +10,7 @@ import {
   conflictsFor,
   formatBinding,
   GROUPS,
+  matchesShortcut,
   SHORTCUT_IDS,
   SHORTCUTS,
   type ShortcutId,
@@ -57,13 +58,9 @@ export function ShortcutsSettings() {
   const overrides = overridesStore.useValue();
   const [query, setQuery] = useState("");
   const [recording, setRecording] = useState<ShortcutId | null>(null);
-  const needle = query.trim().toLowerCase();
   const visible = SHORTCUT_IDS.filter((id) => {
     const { group, label } = SHORTCUTS[id];
-    const keys = bindingsFor(id, overrides)
-      .flatMap((binding) => [binding, formatBinding(binding, IS_MAC)])
-      .join(" ");
-    return `${group} ${label} ${keys}`.toLowerCase().includes(needle);
+    return matchesShortcut(query, group, label, bindingsFor(id, overrides), IS_MAC);
   });
 
   const finish = (id: ShortcutId, binding: string | null) => {

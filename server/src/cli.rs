@@ -14,11 +14,15 @@ use crate::state::AppState;
 
 const DESKTOP_ID: &str = "com.notesagain.desktop";
 pub const COMMAND: &str = "notesagain";
+const VERSION: &str = match option_env!("NOTESAGAIN_VERSION") {
+    Some(version) => version,
+    None => env!("CARGO_PKG_VERSION"),
+};
 
 #[derive(Parser)]
 #[command(
     name = "notesagain",
-    version,
+    version = VERSION,
     about = "Work with your Notes Again library from the terminal",
     after_help = "Examples:\n  notesagain notes/idea.md\n  notesagain search binary tree\n  git log -5 | notesagain new \"This week\"\n  notesagain import ~/Documents/vault --dry-run\n  notesagain export ~/notes-backup.zip"
 )]
@@ -790,7 +794,67 @@ fn piped_input() -> Option<String> {
     Some(text)
 }
 
-pub fn run(args: Vec<String>) -> Result<Report, String> {
+pub fn launch_commands(app: &Path, targets: &[String]) -> Vec<(PathBuf, Vec<String>)> {
+    let bundle = app.extension().is_some_and(|ext| ext == "app") || app.components().count() == 1;
+    if cfg!(target_os = "macos") && bundle {
+        let mut args = vec!["-a".to_string(), app.display().to_string()];
+        args.extend(targets.iter().cloned());
+        return vec![(PathBuf::from("/usr/bin/open"), args)];
+    }
+    if targets.is_empty() {
+        return vec![(app.to_path_buf(), vec![])];
+    }
+    targets
+        .iter()
+        .map(|target| (app.to_path_buf(), vec![target.clone()]))
+        .collect()
+}
+
+fn installed_app() -> PathBuf {
+    if cfg!(target_os = "macos") {
+        return "Notes Again".into();
+    }
+    if cfg!(windows)
+        && let Some(local) = std::env::var_os("LOCALAPPDATA")
+    {
+        return PathBuf::from(local)
+            .join("Notes Again")
+            .join("notes-again-desktop.exe");
+    }
+    "notes-again-desktop".into()
+}
+
+fn launch(app: &Path, targets: &[String]) -> Result<(), String> {
+    for (program, args) in launch_commands(app, targets) {
+        std::process::Command::new(program)
+            .args(args)
+            .stdin(std::process::Stdio::null())
+            .stdout(std::process::Stdio::null())
+            .stderr(std::process::Stdio::null())
+            .spawn()
+            .map_err(|e| format!("Couldn't open the Notes Again desktop app: {e}"))?;
+    }
+    Ok(())
+}
+
+pub fn main(args: Vec<String>, app: Option<PathBuf>) -> i32 {
+    let result = run(args).and_then(|report| {
+        let _ = std::io::Write::write_all(&mut std::io::stdout(), report.output.as_bytes());
+        if report.launch {
+            launch(&app.unwrap_or_else(installed_app), &report.open)?;
+        }
+        Ok(())
+    });
+    match result {
+        Ok(()) => 0,
+        Err(error) => {
+            eprintln!("{}", error.trim_end());
+            1
+        }
+    }
+}
+
+fn run(args: Vec<String>) -> Result<Report, String> {
     let cwd = std::env::current_dir().map_err(|e| e.to_string())?;
     tokio::runtime::Builder::new_multi_thread()
         .enable_all()

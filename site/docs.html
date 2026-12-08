@@ -35,6 +35,7 @@
 <li><a href="/skills.html">Agent skills</a></li>
 <li><a href="#self-hosting">Self-hosting</a></li>
 <li><a href="#desktop">Desktop app</a></li>
+<li><a href="#command-line">Command line</a></li>
 <li><a href="#extension">Browser extension</a></li>
 <li><a href="#importing">Importing</a></li>
 <li><a href="#backups">Backups</a></li>
@@ -67,6 +68,22 @@ docker compose up -d --build</code></pre>
 <li>Settings, then Sync, connects it to a server you run. It syncs in the background and keeps working offline; a note edited in two places gets a side-by-side compare.</li>
 </ul>
 <p>Details: <a href="https://github.com/saisandeepvaddi/notes-again/blob/main/desktop/README.md">desktop/README.md</a>. Installers are on the <a href="/download.html">download page</a>.</p>
+
+<h2 id="command-line">Command line</h2>
+<p class="ai"><button type="button" class="copy" data-copy="p-cli" hidden>Copy setup prompt</button><span id="p-cli" hidden>Set up the notesagain command line on this computer. Read the command line section of https://raw.githubusercontent.com/saisandeepvaddi/notes-again/main/README.md first. Check my operating system and whether the desktop app is installed, then follow that path. Ask before downloading anything, changing my PATH or bypassing a security prompt. Use --dry-run before any import.</span></p>
+<p><code>notesagain</code> opens files in the desktop app and creates, searches, imports and exports notes from a terminal. Everything but opening works with the app closed, and it cannot delete anything.</p>
+<h3>With the desktop app, macOS</h3>
+<pre><code>"/Applications/Notes Again.app/Contents/MacOS/notes-again-desktop" install-cli</code></pre>
+<p>With the Linux <code>.deb</code> or <code>.rpm</code>, run <code>notes-again-desktop install-cli</code>.</p>
+<h3>Standalone, including Windows</h3>
+<p>Download the <code>notesagain</code> file for your system from the <a href="https://github.com/saisandeepvaddi/notes-again/releases">releases</a>, unpack it and put it in a folder on your PATH.</p>
+<h3>Use</h3>
+<pre><code>notesagain idea.md
+notesagain new "This week" -p Work --file notes.md
+notesagain search binary tree
+notesagain import ~/vault --dry-run
+notesagain export ~/notes.zip
+notesagain --help</code></pre>
 
 <h2 id="extension">Browser extension</h2>
 <p class="ai"><button type="button" class="copy" data-copy="p-extension" hidden>Copy setup prompt</button><span id="p-extension" hidden>Help me install Notes Again Capture, the browser extension. Read https://raw.githubusercontent.com/saisandeepvaddi/notes-again/main/extension/README.md first. Ask which browser I use, get the matching file from https://github.com/saisandeepvaddi/notes-again/releases, and walk me through installing it and connecting it. I will paste the token into the extension myself; do not ask me to share it.</span></p>

@@ -95,7 +95,7 @@ To publish your own builds, generate a key with `pnpm tauri signer generate -w ~
 
 ## Command line
 
-The app binary is also the `notesagain` command. Link it onto your PATH once (macOS and Linux):
+The app binary is also the `notesagain` command, and releases carry it as a standalone download too ([setup](../README.md#command-line)). To link the bundled one onto your PATH once (macOS, and Linux `.deb`/`.rpm`):
 
 ```sh
 "/Applications/Notes Again.app/Contents/MacOS/notes-again-desktop" install-cli

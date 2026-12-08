@@ -68,7 +68,9 @@ jobs:
       - name: Take the version from the tag
         if: env.RELEASE == 'true'
         shell: bash
-        run: node scripts/ci/set-desktop-version.mjs "${GITHUB_REF_NAME#desktop-v}"
+        run: |
+          node scripts/ci/set-desktop-version.mjs "${GITHUB_REF_NAME#desktop-v}"
+          echo "NOTESAGAIN_VERSION=${GITHUB_REF_NAME#desktop-v}" >> "$GITHUB_ENV"
 
       - name: Build the frontend
         working-directory: frontend
@@ -111,10 +113,88 @@ jobs:
             - **macOS** (Apple silicon and Intel): `Notes.Again_<version>_universal.dmg`. The app isn't notarized, so the first time, right-click it in Applications and choose Open (on macOS 15 and later: System Settings > Privacy & Security > Open Anyway).
             - **Windows**: the `.exe` installer (or the `.msi`). SmartScreen may warn about an unrecognized app: choose More info > Run anyway.
             - **Linux**: the `.AppImage` (updates itself), or the `.deb` / `.rpm` for your package manager.
+            - **Command line** (`notesagain`): already inside the macOS and Linux desktop apps. Standalone: `notesagain-macos-universal.tar.gz`, `notesagain-linux-x64.tar.gz`, `notesagain-windows-x64.zip` ([setup](https://github.com/saisandeepvaddi/notes-again#command-line)).
             - **Browser extension**: `notes-again-extension-chrome.zip` (Chrome, Edge, Brave) or `notes-again-extension-firefox.zip`, loaded in developer mode ([steps](https://github.com/saisandeepvaddi/notes-again/blob/main/extension/README.md#install-from-a-release)).
           releaseDraft: false
           prerelease: ${{ contains(github.ref_name, '-') }}
           includeUpdaterJson: true
+
+  cli:
+    name: Command line (${{ matrix.name }})
+    needs: build
+    if: ${{ !cancelled() }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: macOS
+            os: macos-latest
+            rust-targets: aarch64-apple-darwin,x86_64-apple-darwin
+            asset: notesagain-macos-universal.tar.gz
+          - name: Windows
+            os: windows-latest
+            asset: notesagain-windows-x64.zip
+          - name: Linux
+            os: ubuntu-22.04
+            asset: notesagain-linux-x64.tar.gz
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.rust-targets }}
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: server
+
+      - name: Take the version from the tag
+        if: startsWith(github.ref, 'refs/tags/desktop-v')
+        shell: bash
+        run: echo "NOTESAGAIN_VERSION=${GITHUB_REF_NAME#desktop-v}" >> "$GITHUB_ENV"
+
+      - name: Build and package
+        shell: bash
+        working-directory: server
+        env:
+          ASSET: ${{ matrix.asset }}
+        run: |
+          mkdir -p ../release
+          case "$RUNNER_OS" in
+            macOS)
+              for target in aarch64-apple-darwin x86_64-apple-darwin; do
+                cargo build --release --locked --bin notesagain --target "$target"
+              done
+              lipo -create -output ../release/notesagain \
+                target/aarch64-apple-darwin/release/notesagain target/x86_64-apple-darwin/release/notesagain
+              codesign --force --sign - ../release/notesagain
+              tar -C ../release -czf "../$ASSET" notesagain
+              ;;
+            Windows)
+              cargo build --release --locked --bin notesagain
+              cp target/release/notesagain.exe ../release/
+              (cd ../release && 7z a "../$ASSET" notesagain.exe)
+              ;;
+            *)
+              cargo build --release --locked --bin notesagain
+              tar -C target/release -czf "../$ASSET" notesagain
+              ;;
+          esac
+
+      - uses: actions/upload-artifact@v4
+        if: ${{ !startsWith(github.ref, 'refs/tags/desktop-v') }}
+        with:
+          name: ${{ matrix.asset }}
+          if-no-files-found: error
+          path: ${{ matrix.asset }}
+
+      - name: Add it to the release
+        if: startsWith(github.ref, 'refs/tags/desktop-v')
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "$GITHUB_REF_NAME" "${{ matrix.asset }}" --clobber --repo "$GITHUB_REPOSITORY"
 
   extension:
     name: Browser extension

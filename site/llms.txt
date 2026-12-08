@@ -6,6 +6,7 @@
 
 - [Overview](https://raw.githubusercontent.com/saisandeepvaddi/notes-again/main/README.md)
 - [Self-hosting, sign-in and backups](https://raw.githubusercontent.com/saisandeepvaddi/notes-again/main/docs/self-hosting.md)
+- [Command line](https://raw.githubusercontent.com/saisandeepvaddi/notes-again/main/README.md): the `notesagain` command (setup in its "Command line" section)
 - [Desktop app](https://raw.githubusercontent.com/saisandeepvaddi/notes-again/main/desktop/README.md)
 - [Browser extension](https://raw.githubusercontent.com/saisandeepvaddi/notes-again/main/extension/README.md)
 

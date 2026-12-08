@@ -125,3 +125,25 @@ async fn a_missing_library_is_reported_not_created() {
     assert!(error.contains("No library at"));
     assert!(!missing.exists());
 }
+
+#[test]
+fn a_named_app_or_bundle_is_opened_through_the_system_on_macos() {
+    use notes_again_server::cli::launch_commands;
+    use std::path::PathBuf;
+
+    let bundle = Path::new("/Applications/Notes Again.app");
+    let commands = launch_commands(bundle, &["/tmp/a.md".to_string()]);
+    if cfg!(target_os = "macos") {
+        assert_eq!(commands[0].0, PathBuf::from("/usr/bin/open"));
+        assert_eq!(
+            commands[0].1,
+            ["-a", "/Applications/Notes Again.app", "/tmp/a.md"]
+        );
+    }
+    let binary = Path::new("/opt/notes-again-desktop");
+    assert_eq!(launch_commands(binary, &["a".into(), "b".into()]).len(), 2);
+    assert_eq!(
+        launch_commands(binary, &[]),
+        [(binary.to_path_buf(), vec![])]
+    );
+}

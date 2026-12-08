@@ -57,6 +57,30 @@ builds aren't code-signed, so macOS and Windows ask you to confirm the first
 launch; the release notes say how. Connect it to a server later
 (Settings → Sync) to use the same notes on other devices.
 
+## Command line
+
+`notesagain` opens files in the app and creates, searches, imports and exports notes from a terminal. It works with the app closed (except opening) and cannot delete anything.
+
+**macOS and Linux with the desktop app:** it is already inside. Link it onto your PATH once:
+
+```sh
+"/Applications/Notes Again.app/Contents/MacOS/notes-again-desktop" install-cli   # macOS
+notes-again-desktop install-cli                                                 # Linux .deb / .rpm
+```
+
+**Standalone (Windows, AppImage, or no desktop app):** download `notesagain-…` for your system from the [releases](https://github.com/saisandeepvaddi/notes-again/releases), unpack it and put it in a folder on your PATH. On macOS, if it is blocked the first time, run `xattr -d com.apple.quarantine notesagain`.
+
+```sh
+notesagain idea.md                      # open in the desktop app
+git log -5 | notesagain new "This week" -p Work
+notesagain search binary tree
+notesagain import ~/vault --dry-run     # folder, .md, .zip or .json
+notesagain export ~/notes.zip           # or .json, or an empty folder
+notesagain --help
+```
+
+It uses the desktop app's library, or a server's if there is no desktop one. `--db <file>` or `DB_PATH` picks another. All commands: [desktop/README.md](desktop/README.md#command-line).
+
 ## Use it from your AI agent
 
 Skills in [`skills/`](skills) teach an agent (Claude Code and others that read `SKILL.md` folders) to search your notes, write and research into them, and build review decks and quiz you.

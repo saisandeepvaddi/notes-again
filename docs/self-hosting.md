@@ -370,6 +370,16 @@ docker compose run --rm --entrypoint "" app \
   litestream restore -config /etc/litestream.yml -o /data/restored.db /data/notes-again.db
 ```
 
+## Command line against a server
+
+On the machine that holds the database, the [`notesagain` command](../README.md#command-line) can search, import and export it directly:
+
+```sh
+DB_PATH=/path/to/notes-again.db notesagain export ~/notes.zip
+```
+
+Without `DB_PATH` it uses the default location of `make run`, unless the desktop app has a library on that machine. The Docker image does not include it.
+
 ## Troubleshooting
 
 Start with `doctor`. It prints the effective setup (sign-in mode, database,

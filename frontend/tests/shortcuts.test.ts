@@ -9,6 +9,8 @@ import {
   SHORTCUT_IDS,
   SHORTCUTS,
   matchesShortcut,
+  highlightParts,
+  keyMatches,
 } from "../src/shortcuts/registry";
 
 const press = (key: string, extra: Partial<Parameters<typeof chordOf>[0]> = {}) => ({
@@ -56,6 +58,24 @@ describe("shortcuts", () => {
     expect(sanitizeOverrides({ "app.help": ["h"], nope: ["x"], "app.new-note": 3 })).toEqual({
       "app.help": ["h"],
     });
+  });
+});
+
+describe("highlighting search matches", () => {
+  it("marks every typed word, ignoring case, and merges overlaps", () => {
+    expect(highlightParts("Go to trash", "TRA go")).toEqual([
+      { text: "Go", hit: true },
+      { text: " to ", hit: false },
+      { text: "tra", hit: true },
+      { text: "sh", hit: false },
+    ]);
+    expect(highlightParts("Edit", "")).toEqual([{ text: "Edit", hit: false }]);
+  });
+
+  it("marks keys found by name", () => {
+    expect(keyMatches("mod+shift+f", "ctrl", false)).toBe(true);
+    expect(keyMatches("mod+shift+f", "zen", false)).toBe(false);
+    expect(keyMatches("e", "", false)).toBe(false);
   });
 });
 

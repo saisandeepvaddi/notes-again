@@ -5,7 +5,7 @@ import { useAiEnabled } from "@/discussion/aiConfig";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { Input } from "@/components/ui/input";
-import { Keys } from "./Keys";
+import { Highlight, Keys } from "./Keys";
 import { bindingsFor, FIXED, GROUPS, matchesShortcut, SHORTCUT_IDS, SHORTCUTS } from "./registry";
 import { helpStore, overridesStore } from "./store";
 import { IS_MAC, useShortcuts } from "./useShortcuts";
@@ -35,13 +35,17 @@ function ShortcutList({ query }: { query: string }) {
     <div className="grid content-start gap-x-8 gap-y-4 sm:grid-cols-2">
       {groups.map(({ group, rows }) => (
         <section key={group} className="flex flex-col gap-1.5">
-          <h3 className="text-xs font-medium text-muted-foreground">{group}</h3>
+          <h3 className="text-xs font-medium text-muted-foreground">
+            <Highlight text={group} query={query} />
+          </h3>
           <dl className="flex flex-col gap-1 text-xs">
             {rows.map((row) => (
               <div key={row.label} className="flex items-center justify-between gap-3">
-                <dt>{row.label}</dt>
+                <dt>
+                  <Highlight text={row.label} query={query} />
+                </dt>
                 <dd>
-                  <Keys bindings={row.bindings} />
+                  <Keys bindings={row.bindings} query={query} />
                 </dd>
               </div>
             ))}

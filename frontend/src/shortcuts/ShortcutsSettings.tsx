@@ -2,7 +2,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { toast } from "@/components/ui/toast";
 import { useEffect, useState } from "react";
-import { Keys } from "./Keys";
+import { Highlight, Keys } from "./Keys";
 import {
   assign,
   bindingsFor,
@@ -116,18 +116,22 @@ export function ShortcutsSettings() {
         if (ids.length === 0) return null;
         return (
           <div key={group} className="flex flex-col gap-1">
-            <h3 className="text-xs font-medium text-muted-foreground">{group}</h3>
+            <h3 className="text-xs font-medium text-muted-foreground">
+              <Highlight text={group} query={query} />
+            </h3>
             <ul className="divide-y rounded-md border">
               {ids.map((id) => {
                 const { label } = SHORTCUTS[id];
                 const bindings = bindingsFor(id, overrides);
                 return (
                   <li key={id} className="flex flex-wrap items-center gap-2 px-3 py-1.5 text-xs">
-                    <span className="min-w-0 flex-1">{label}</span>
+                    <span className="min-w-0 flex-1">
+                      <Highlight text={label} query={query} />
+                    </span>
                     {recording === id ? (
                       <Recorder onDone={(binding) => finish(id, binding)} />
                     ) : (
-                      <Keys bindings={bindings} />
+                      <Keys bindings={bindings} query={query} />
                     )}
                     <Button
                       variant="ghost"

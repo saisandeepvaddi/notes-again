@@ -164,6 +164,37 @@ export function matchesShortcut(
     .every((word) => text.includes(word));
 }
 
+export function highlightParts(text: string, query: string): { text: string; hit: boolean }[] {
+  const lower = text.toLowerCase();
+  const hits = Array.from({ length: text.length }, () => false);
+  for (const word of query.toLowerCase().split(/\s+/).filter(Boolean)) {
+    for (let at = lower.indexOf(word); at >= 0; at = lower.indexOf(word, at + 1)) {
+      hits.fill(true, at, at + word.length);
+    }
+  }
+  const parts: { text: string; hit: boolean }[] = [];
+  for (let index = 0; index < text.length; index += 1) {
+    const last = parts[parts.length - 1];
+    if (last && last.hit === hits[index]) last.text += text[index];
+    else parts.push({ text: text[index], hit: hits[index] });
+  }
+  return parts;
+}
+
+export function keyMatches(binding: string, query: string, mac: boolean): boolean {
+  const text = [
+    binding,
+    formatBinding(binding, mac),
+    ...binding.split(/[+ ]/).map((part) => MODIFIER_WORDS[part] ?? ""),
+  ]
+    .join(" ")
+    .toLowerCase();
+  return query
+    .toLowerCase()
+    .split(/\s+/)
+    .some((word) => word !== "" && text.includes(word));
+}
+
 const overlaps = (a: ShortcutGroup, b: ShortcutGroup) =>
   a === b ||
   a === "Anywhere" ||

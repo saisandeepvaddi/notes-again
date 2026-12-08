@@ -19,7 +19,8 @@ test.describe("keyboard shortcuts", () => {
     const search = help.getByRole("textbox", { name: "Search shortcuts" });
     await expect(search).toBeFocused();
     await search.fill("markdown source");
-    await expect(help.getByText("Markdown source")).toBeVisible();
+    await expect(help.locator("mark").filter({ hasText: /^Markdown$/ })).toBeVisible();
+    await expect(help.locator("mark").filter({ hasText: /^source$/ })).toBeVisible();
     await expect(help.getByText("Go to trash")).toBeHidden();
     await search.fill("zzzz");
     await expect(help.getByText("No shortcuts match.")).toBeVisible();

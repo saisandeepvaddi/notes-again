@@ -1,5 +1,5 @@
 import { cn } from "@/lib/utils";
-import { formatBinding, type ShortcutId } from "./registry";
+import { formatBinding, highlightParts, keyMatches, type ShortcutId } from "./registry";
 import { useShortcutLabel } from "./useBindings";
 import { IS_MAC } from "./useShortcuts";
 
@@ -19,14 +19,27 @@ export function ShortcutHint({ id, className }: { id: ShortcutId; className?: st
   );
 }
 
-export function Keys({ bindings }: { bindings: readonly string[] }) {
+export function Highlight({ text, query }: { text: string; query: string }) {
+  return highlightParts(text, query).map((part, index) =>
+    part.hit ? (
+      <mark key={index} className="rounded-sm bg-primary/20 text-foreground">
+        {part.text}
+      </mark>
+    ) : (
+      part.text
+    ),
+  );
+}
+
+export function Keys({ bindings, query = "" }: { bindings: readonly string[]; query?: string }) {
   if (bindings.length === 0) return <span className="text-muted-foreground">Not set</span>;
   return (
     <span className="flex flex-wrap justify-end gap-1">
       {bindings.map((binding) => (
         <kbd
           key={binding}
-          className="rounded border bg-muted px-1.5 py-0.5 font-sans text-[0.6875rem] whitespace-nowrap"
+          data-match={keyMatches(binding, query, IS_MAC) || undefined}
+          className="rounded border bg-muted px-1.5 py-0.5 font-sans text-[0.6875rem] whitespace-nowrap data-match:border-primary data-match:bg-primary/20"
         >
           {formatBinding(binding, IS_MAC)}
         </kbd>

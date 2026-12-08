@@ -30,7 +30,8 @@ pub fn merge_fields<'a>(
 ) -> Payload {
     let mut merged = Map::new();
     for name in fields {
-        let value = if get(client, name) == get(base, name) {
+        let unknown_to_client = !client.contains_key(name) && server.contains_key(name);
+        let value = if unknown_to_client || get(client, name) == get(base, name) {
             get(server, name)
         } else {
             get(client, name)
@@ -344,6 +345,17 @@ mod tests {
             base.insert(key.clone(), value.clone());
         }
         base
+    }
+
+    #[test]
+    fn a_client_that_does_not_know_a_field_leaves_it_alone() {
+        let base = p(json!({ "name": "A", "pinned_at": "2026-01-01T00:00:00+00:00" }));
+        let server = base.clone();
+        let client = p(json!({ "name": "B" }));
+        assert_eq!(
+            merge_record(&base, &server, &client),
+            p(json!({ "name": "B", "pinned_at": "2026-01-01T00:00:00+00:00" }))
+        );
     }
 
     #[test]

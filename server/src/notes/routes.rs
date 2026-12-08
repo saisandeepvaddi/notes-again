@@ -78,6 +78,15 @@ fn sort_key(sort: NoteSort) -> String {
     }
 }
 
+fn list_order(query: &ListQuery) -> String {
+    let order = order_by(query.sort, query.order);
+    if query.deleted {
+        order
+    } else {
+        format!("notes.pinned_at IS NULL, {order}")
+    }
+}
+
 fn order_by(sort: NoteSort, order: Order) -> String {
     let direction = match order {
         Order::Asc => "ASC",
@@ -104,6 +113,8 @@ struct ListQuery {
     paused: Option<bool>,
     #[serde(default)]
     status: Option<ReviewStatus>,
+    #[serde(default, deserialize_with = "lenient_opt_bool")]
+    pinned: Option<bool>,
     #[serde(default)]
     sort: NoteSort,
     #[serde(default)]
@@ -130,6 +141,11 @@ fn list_conditions(query: &ListQuery) -> Where {
     match query.paused {
         Some(true) => w.push("notes.paused_at IS NOT NULL"),
         Some(false) => w.push("notes.paused_at IS NULL"),
+        None => {}
+    }
+    match query.pinned {
+        Some(true) => w.push("notes.pinned_at IS NOT NULL"),
+        Some(false) => w.push("notes.pinned_at IS NULL"),
         None => {}
     }
     if let Some(search) = query.search.as_deref().filter(|s| !s.is_empty())
@@ -181,8 +197,7 @@ async fn count(conn: &mut Conn, w: &Where) -> Result<i64, sqlx::Error> {
 async fn page(
     conn: &mut Conn,
     w: &Where,
-    sort: NoteSort,
-    order: Order,
+    order: &str,
     limit: i64,
     offset: i64,
 ) -> ApiResult<NotePage> {
@@ -190,7 +205,7 @@ async fn page(
     let sql = format!(
         "SELECT notes.id FROM notes WHERE {} ORDER BY {} LIMIT {limit} OFFSET {offset}",
         w.sql(),
-        order_by(sort, order)
+        order
     );
     let ids: Vec<i64> = bind_scalar(sqlx::query_scalar(AssertSqlSafe(sql)), &w.binds)
         .fetch_all(&mut *conn)
@@ -217,7 +232,7 @@ async fn get_notes(
     let mut conn = state.db.acquire().await?;
     let w = list_conditions(&query);
     Ok(Json(
-        page(&mut conn, &w, query.sort, query.order, limit, offset).await?,
+        page(&mut conn, &w, &list_order(&query), limit, offset).await?,
     ))
 }
 
@@ -237,7 +252,7 @@ async fn get_note_ids(
     let sql = format!(
         "SELECT notes.id FROM notes WHERE {} ORDER BY {} LIMIT {MAX_BULK_IDS}",
         w.sql(),
-        order_by(query.sort, query.order)
+        list_order(&query)
     );
     let ids: Vec<i64> = bind_scalar(sqlx::query_scalar(AssertSqlSafe(sql)), &w.binds)
         .fetch_all(&mut *conn)
@@ -267,7 +282,14 @@ async fn get_due_notes(
         [Value::Time(Ts::now())],
     );
     Ok(Json(
-        page(&mut conn, &w, NoteSort::Due, Order::Asc, limit, offset).await?,
+        page(
+            &mut conn,
+            &w,
+            &order_by(NoteSort::Due, Order::Asc),
+            limit,
+            offset,
+        )
+        .await?,
     ))
 }
 
@@ -423,6 +445,30 @@ async fn update_note(
         .bind(note_id)
         .execute(&mut *tx)
         .await?;
+    let response = note_response(&mut tx, note_id).await?;
+    tx.commit().await?;
+    Ok(Json(response))
+}
+
+#[derive(Deserialize)]
+struct SetPinnedBody {
+    pinned: bool,
+}
+
+async fn set_note_pinned(
+    State(state): State<AppState>,
+    P(note_id): P<i64>,
+    Body(body): Body<SetPinnedBody>,
+) -> ApiResult<Json<NoteResponse>> {
+    let mut tx = state.db.begin_with(BEGIN_WRITE).await?;
+    let note = live_note(&mut tx, note_id).await?;
+    if body.pinned != note.pinned_at.is_some() {
+        sqlx::query("UPDATE notes SET pinned_at = ? WHERE id = ?")
+            .bind(body.pinned.then(Ts::now))
+            .bind(note_id)
+            .execute(&mut *tx)
+            .await?;
+    }
     let response = note_response(&mut tx, note_id).await?;
     tx.commit().await?;
     Ok(Json(response))
@@ -878,6 +924,7 @@ pub fn router() -> Router<AppState> {
         .route("/notes/{note_id}/difficulty", patch(set_note_difficulty))
         .route("/notes/{note_id}/project", patch(set_note_project))
         .route("/notes/{note_id}/paused", patch(set_note_paused))
+        .route("/notes/{note_id}/pinned", patch(set_note_pinned))
         .route("/notes/{note_id}/status", patch(set_note_status))
         .route(
             "/notes/{note_id}/reminders/pending",

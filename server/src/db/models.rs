@@ -18,6 +18,7 @@ pub struct NoteRow {
     pub updated_at: Ts,
     pub deleted_at: Option<Ts>,
     pub paused_at: Option<Ts>,
+    pub pinned_at: Option<Ts>,
     pub in_review: bool,
     pub ease_factor: f64,
     pub interval_days: i64,
@@ -27,7 +28,7 @@ pub struct NoteRow {
 }
 
 pub const NOTE_COLUMNS: &str = "notes.id, notes.uid, notes.sync_version, notes.name, notes.content, \
-    notes.created_at, notes.updated_at, notes.deleted_at, notes.paused_at, notes.in_review, \
+    notes.created_at, notes.updated_at, notes.deleted_at, notes.paused_at, notes.pinned_at, notes.in_review, \
     notes.ease_factor, notes.interval_days, notes.algorithm, notes.fsrs_card, notes.project_id";
 
 #[derive(Clone, Debug, FromRow)]

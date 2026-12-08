@@ -65,6 +65,7 @@ pub struct NoteResponse {
     pub interval_days: i64,
     pub algorithm: String,
     pub paused_at: Option<Ts>,
+    pub pinned_at: Option<Ts>,
     pub in_review: bool,
     pub reminders: Vec<ReminderResponse>,
     pub tags: Vec<TagResponse>,
@@ -93,6 +94,7 @@ impl FullNote {
             interval_days: n.interval_days,
             algorithm: n.algorithm.clone(),
             paused_at: n.paused_at,
+            pinned_at: n.pinned_at,
             in_review: n.in_review,
             reminders: self
                 .reminders

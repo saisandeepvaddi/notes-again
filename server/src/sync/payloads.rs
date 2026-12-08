@@ -267,6 +267,7 @@ pub async fn dump(conn: &mut Conn, kind: Kind, uid: &str) -> Result<Option<Paylo
             p.insert("updated_at".into(), ts(Some(note.updated_at)));
             p.insert("deleted_at".into(), ts(note.deleted_at));
             p.insert("paused_at".into(), ts(note.paused_at));
+            p.insert("pinned_at".into(), ts(note.pinned_at));
             p.insert("in_review".into(), Value::Bool(note.in_review));
             p.insert("ease_factor".into(), float(Some(note.ease_factor)));
             p.insert("interval_days".into(), Value::from(note.interval_days));
@@ -469,6 +470,7 @@ async fn apply_note(
     let updated_at = get_ts(data, "updated_at", base.as_ref().map(|n| n.updated_at)).unwrap_or(now);
     let deleted_at = get_ts(data, "deleted_at", base.as_ref().and_then(|n| n.deleted_at));
     let paused_at = get_ts(data, "paused_at", base.as_ref().and_then(|n| n.paused_at));
+    let pinned_at = get_ts(data, "pinned_at", base.as_ref().and_then(|n| n.pinned_at));
     let in_review = get_bool(data, "in_review", base.as_ref().is_none_or(|n| n.in_review));
     let ease = get_f64(
         data,
@@ -511,6 +513,7 @@ async fn apply_note(
                 && note.updated_at == updated_at
                 && note.deleted_at == deleted_at
                 && note.paused_at == paused_at
+                && note.pinned_at == pinned_at
                 && note.in_review == in_review
                 && note.ease_factor == ease
                 && note.interval_days == interval
@@ -522,7 +525,7 @@ async fn apply_note(
         }
         Some(note) => {
             sqlx::query(
-                "UPDATE notes SET name = ?, content = ?, created_at = ?, updated_at = ?, deleted_at = ?, paused_at = ?, \
+                "UPDATE notes SET name = ?, content = ?, created_at = ?, updated_at = ?, deleted_at = ?, paused_at = ?, pinned_at = ?, \
                  in_review = ?, ease_factor = ?, interval_days = ?, algorithm = ?, fsrs_card = ?, project_id = ? WHERE id = ?",
             )
             .bind(&name)
@@ -531,6 +534,7 @@ async fn apply_note(
             .bind(updated_at)
             .bind(deleted_at)
             .bind(paused_at)
+            .bind(pinned_at)
             .bind(in_review)
             .bind(ease)
             .bind(interval)
@@ -543,9 +547,9 @@ async fn apply_note(
             note.id
         }
         None => sqlx::query(
-            "INSERT INTO notes (uid, sync_version, name, content, created_at, updated_at, deleted_at, paused_at, in_review, \
+            "INSERT INTO notes (uid, sync_version, name, content, created_at, updated_at, deleted_at, paused_at, pinned_at, in_review, \
              ease_factor, interval_days, algorithm, fsrs_card, user_id, project_id) \
-             VALUES (?, 0, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?)",
+             VALUES (?, 0, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?)",
         )
         .bind(uid)
         .bind(&name)
@@ -554,6 +558,7 @@ async fn apply_note(
         .bind(updated_at)
         .bind(deleted_at)
         .bind(paused_at)
+        .bind(pinned_at)
         .bind(in_review)
         .bind(ease)
         .bind(interval)

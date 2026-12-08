@@ -22,7 +22,7 @@ export function ShortcutHint({ id, className }: { id: ShortcutId; className?: st
 export function Highlight({ text, query }: { text: string; query: string }) {
   return highlightParts(text, query).map((part, index) =>
     part.hit ? (
-      <mark key={index} className="rounded-sm bg-primary/20 text-foreground">
+      <mark key={index} className="rounded-sm bg-primary text-primary-foreground">
         {part.text}
       </mark>
     ) : (
@@ -39,7 +39,7 @@ export function Keys({ bindings, query = "" }: { bindings: readonly string[]; qu
         <kbd
           key={binding}
           data-match={keyMatches(binding, query, IS_MAC) || undefined}
-          className="rounded border bg-muted px-1.5 py-0.5 font-sans text-[0.6875rem] whitespace-nowrap data-match:border-primary data-match:bg-primary/20"
+          className="rounded border bg-muted px-1.5 py-0.5 font-sans text-[0.6875rem] whitespace-nowrap data-match:border-primary data-match:bg-primary data-match:text-primary-foreground"
         >
           {formatBinding(binding, IS_MAC)}
         </kbd>

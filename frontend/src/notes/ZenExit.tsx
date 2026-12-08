@@ -2,6 +2,7 @@ import { useShortcuts } from "@/shortcuts/useShortcuts";
 import { ArrowsOutSimpleIcon } from "@phosphor-icons/react";
 import { useEffect } from "react";
 import { Button } from "@/components/ui/button";
+import { ShortcutHint } from "@/shortcuts/Keys";
 import { isZen, setZen, useZen } from "@/lib/zenMode";
 
 export function ZenExit() {
@@ -28,6 +29,7 @@ export function ZenExit() {
       onClick={() => setZen(false)}
     >
       <ArrowsOutSimpleIcon /> Exit zen
+      <ShortcutHint id="note.zen" />
     </Button>
   );
 }

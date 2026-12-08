@@ -1,4 +1,5 @@
 import { useNavigate } from "@tanstack/react-router";
+import { ShortcutHint } from "@/shortcuts/Keys";
 import { useShortcuts } from "@/shortcuts/useShortcuts";
 import { undoLastRating } from "../hooks/useRateReminder";
 import { ReviewSkeleton } from "@/components/PageSkeletons";
@@ -188,6 +189,7 @@ export function ReviewSession() {
               className="shrink-0 text-muted-foreground"
             >
               <SkipForwardIcon /> Skip
+              <ShortcutHint id="review.skip" />
             </Button>
           )}
         </div>

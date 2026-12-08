@@ -36,7 +36,7 @@ export function OutlineButton({ markdown, scope }: OutlineButtonProps) {
         }
       />
       <PopoverContent align="end" className="max-h-80 w-72 overflow-y-auto p-1">
-        <nav aria-label={label} className="flex flex-col">
+        <nav aria-label="Note contents" className="flex flex-col">
           {shown.map((item) => (
             <button
               key={item.index}

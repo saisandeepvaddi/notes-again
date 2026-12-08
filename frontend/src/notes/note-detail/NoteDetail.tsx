@@ -1,5 +1,7 @@
 import { use } from "react";
 import { useShortcuts } from "@/shortcuts/useShortcuts";
+import { ShortcutHint } from "@/shortcuts/Keys";
+import { useShortcutLabel } from "@/shortcuts/useBindings";
 import { PaneFocusContext } from "@/workspace/paneFocus";
 import {
   AlertDialog,
@@ -285,6 +287,7 @@ export function NoteDetail({ note }: NoteDetailProps) {
   usePageCommands("note-detail", pageCommands);
 
   const paneFocused = use(PaneFocusContext);
+  const titleKey = useShortcutLabel("note.title");
   const switchMode = (mode: NoteViewMode) => {
     if (mode !== viewMode) changeViewMode(mode);
   };
@@ -527,6 +530,7 @@ export function NoteDetail({ note }: NoteDetailProps) {
           >
             <ArrowLeftIcon className="size-3.5" />
             <span className="sr-only lg:not-sr-only">All Notes</span>
+            <ShortcutHint id="note.back" className="hidden lg:inline" />
           </Link>
         </div>
         <button
@@ -622,6 +626,7 @@ export function NoteDetail({ note }: NoteDetailProps) {
                 }}
               >
                 <MarkdownLogoIcon /> Copy as Markdown
+                <ShortcutHint id="note.copy" className="ml-auto" />
               </Button>
               <Button
                 size="sm"
@@ -666,6 +671,7 @@ export function NoteDetail({ note }: NoteDetailProps) {
                 }}
               >
                 <TrashIcon /> Move to trash
+                <ShortcutHint id="note.trash" className="ml-auto" />
               </Button>
             </PopoverContent>
           </Popover>
@@ -692,6 +698,7 @@ export function NoteDetail({ note }: NoteDetailProps) {
                 <button
                   type="button"
                   aria-label="Edit title"
+                  title={titleKey ? `Edit title (${titleKey})` : undefined}
                   onClick={() => setEditingTitle(true)}
                   className="absolute inset-0 cursor-text rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring/30"
                 />

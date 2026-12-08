@@ -1,5 +1,23 @@
-import { formatBinding } from "./registry";
+import { cn } from "@/lib/utils";
+import { formatBinding, type ShortcutId } from "./registry";
+import { useShortcutLabel } from "./useBindings";
 import { IS_MAC } from "./useShortcuts";
+
+export function ShortcutHint({ id, className }: { id: ShortcutId; className?: string }) {
+  const label = useShortcutLabel(id);
+  if (!label) return null;
+  return (
+    <kbd
+      aria-hidden="true"
+      className={cn(
+        "font-sans text-[0.625rem] font-normal whitespace-nowrap text-muted-foreground [@media(pointer:coarse)]:hidden",
+        className,
+      )}
+    >
+      {label}
+    </kbd>
+  );
+}
 
 export function Keys({ bindings }: { bindings: readonly string[] }) {
   if (bindings.length === 0) return <span className="text-muted-foreground">Not set</span>;

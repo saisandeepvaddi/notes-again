@@ -1,6 +1,7 @@
 import { KeyboardIcon } from "@phosphor-icons/react";
 import { helpStore } from "@/shortcuts/store";
 import { useShortcutLabel } from "@/shortcuts/useBindings";
+import { ShortcutHint } from "@/shortcuts/Keys";
 import { useAuth } from "@/auth/AuthProvider";
 import { SearchButton } from "@/command-palette/SearchButton";
 import { useDueCount } from "@/notes/notes-list/useDueNotes";
@@ -37,13 +38,13 @@ import { useAiEnabled } from "@/discussion/aiConfig";
 const DESKTOP_DOWNLOAD_URL = "https://github.com/saisandeepvaddi/notes-again/releases/latest";
 
 const NAV_ITEMS = [
-  { to: "/notes", label: "All Notes", icon: NotebookIcon },
-  { to: "/review", label: "Review", icon: RepeatIcon },
-  { to: "/chat", label: "AI chat", icon: ChatsIcon },
-  { to: "/import", label: "Import", icon: UploadSimpleIcon },
-  { to: "/organize", label: "Organize", icon: TreeStructureIcon },
-  { to: "/trash", label: "Trash", icon: TrashIcon },
-  { to: "/settings", label: "Settings", icon: GearIcon },
+  { to: "/notes", label: "All Notes", icon: NotebookIcon, shortcut: "go.notes" },
+  { to: "/review", label: "Review", icon: RepeatIcon, shortcut: "go.review" },
+  { to: "/chat", label: "AI chat", icon: ChatsIcon, shortcut: "go.chat" },
+  { to: "/import", label: "Import", icon: UploadSimpleIcon, shortcut: null },
+  { to: "/organize", label: "Organize", icon: TreeStructureIcon, shortcut: "go.organize" },
+  { to: "/trash", label: "Trash", icon: TrashIcon, shortcut: "go.trash" },
+  { to: "/settings", label: "Settings", icon: GearIcon, shortcut: "go.settings" },
 ] as const;
 
 function SignOutButton() {
@@ -130,6 +131,12 @@ function AppSidebar() {
                     <SidebarMenuButton isActive={isActive} render={<Link to={item.to} />}>
                       <item.icon />
                       <span>{item.label}</span>
+                      {item.shortcut && !(item.to === "/review" && dueCount > 0) && (
+                        <ShortcutHint
+                          id={item.shortcut}
+                          className="ml-auto opacity-0 group-focus-within/menu-item:opacity-100 group-hover/menu-item:opacity-100"
+                        />
+                      )}
                     </SidebarMenuButton>
                     {item.to === "/review" && dueCount > 0 && (
                       <SidebarMenuBadge className="text-primary">

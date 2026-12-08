@@ -8,6 +8,7 @@ import {
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { ShortcutHint } from "@/shortcuts/Keys";
 import { cn } from "@/lib/utils";
 import { useNote } from "@/notes/hooks/useNote";
 import { noteTitleText } from "@/notes/NoteTitle";
@@ -148,6 +149,7 @@ export function TabStrip({ entries, focusedPane, canSplit, onActivate, onClose }
                     onClick={() => workspace.toSide(tab.id)}
                   >
                     <SidebarSimpleIcon /> Move to the other pane
+                    <ShortcutHint id="tabs.side" className="ml-auto" />
                   </Button>
                 )}
                 <Button
@@ -157,6 +159,7 @@ export function TabStrip({ entries, focusedPane, canSplit, onActivate, onClose }
                   onClick={() => onClose(entry)}
                 >
                   <XIcon /> Close tab
+                  <ShortcutHint id="tabs.close" className="ml-auto" />
                 </Button>
               </PopoverContent>
             </Popover>

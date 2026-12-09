@@ -1032,12 +1032,12 @@ html:has(.note-page) {
 }
 
 .titlebar-only {
-  display: none;
+  display: none !important;
 }
 
 :root[data-titlebar="overlay"] {
   .titlebar-only {
-    display: flex;
+    display: inline-flex !important;
   }
 
   .titlebar-hide {

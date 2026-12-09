@@ -32,9 +32,12 @@ test("the macOS app puts search and tabs on the window buttons' row and drags fr
   await expect(page.locator("html")).toHaveAttribute("data-titlebar", "overlay");
 
   const header = page.locator('[data-slot="sidebar-header"]');
-  const search = header.getByRole("button", { name: /Search/ });
+  const search = header.getByRole("button", { name: "Search" });
   await expect(search).toBeVisible();
-  expect((await search.boundingBox())!.x).toBeGreaterThanOrEqual(76);
+  const row = (await header.boundingBox())!;
+  const icon = (await search.boundingBox())!;
+  expect(icon.width).toBeLessThanOrEqual(32);
+  expect(row.x + row.width - (icon.x + icon.width)).toBeLessThanOrEqual(12);
   expect((await search.boundingBox())!.y).toBeLessThan(12);
   const tools = page.locator(".note-tools");
   expect((await tools.boundingBox())!.y).toBeLessThan(14);

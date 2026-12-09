@@ -96,6 +96,17 @@ fn open_externally(app: &AppHandle, url: &Url) {
     }
 }
 
+#[cfg(target_os = "macos")]
+fn quiet_native_title_bar(window: &WebviewWindow) {
+    let target = window.clone();
+    let _ = window.run_on_main_thread(move || {
+        if let Ok(pointer) = target.ns_window() {
+            let native: &objc2_app_kit::NSWindow = unsafe { &*pointer.cast() };
+            native.setMovable(false);
+        }
+    });
+}
+
 fn create_main_window(app: &AppHandle) -> tauri::Result<WebviewWindow> {
     let navigation_handle = app.clone();
     let new_window_handle = app.clone();
@@ -121,6 +132,8 @@ fn create_main_window(app: &AppHandle) -> tauri::Result<WebviewWindow> {
         .hidden_title(true)
         .traffic_light_position(tauri::LogicalPosition::new(14.0, 20.0));
     let window = builder.build()?;
+    #[cfg(target_os = "macos")]
+    quiet_native_title_bar(&window);
     let _ = window.restore_state(StateFlags::all() - StateFlags::VISIBLE);
     window.show()?;
     Ok(window)

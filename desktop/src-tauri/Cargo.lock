@@ -3202,6 +3202,7 @@ dependencies = [
  "getrandom 0.4.3",
  "keyring",
  "notes-again-server",
+ "objc2-app-kit",
  "serde_json",
  "tauri",
  "tauri-build",

@@ -109,7 +109,7 @@ function AppSidebar() {
           <img src="/favicon.svg" alt="" className="size-5" />
           Notes Again
         </div>
-        <SearchButton variant="field" className="titlebar-only" />
+        <SearchButton variant="icon" className="titlebar-only ml-auto" />
       </SidebarHeader>
       <SidebarContent>
         <SidebarGroup>

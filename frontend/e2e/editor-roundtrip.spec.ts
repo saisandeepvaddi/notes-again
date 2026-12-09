@@ -28,8 +28,9 @@ test.describe("visual editor keeps syntax it cannot edit", () => {
       const editor = page.locator(".mdxeditor-root-contenteditable");
       await expect(editor).toBeVisible();
       await expect(page.getByText("visual editor cannot open")).toHaveCount(0);
-      await editor.getByText("tail", { exact: true }).click();
-      await page.keyboard.press("End");
+      const tail = editor.getByText("tail", { exact: true });
+      const box = (await tail.boundingBox())!;
+      await tail.click({ position: { x: box.width - 1, y: box.height / 2 } });
       await page.keyboard.type(" z");
       await expect
         .poll(

@@ -9,7 +9,11 @@ interface PageHeaderProps {
 
 export function PageHeader({ title, description, actions }: PageHeaderProps) {
   return (
-    <div className="flex flex-wrap items-center justify-between gap-4 mb-6">
+    <div
+      data-page-header
+      data-window-drag
+      className="flex flex-wrap items-center justify-between gap-4 mb-6"
+    >
       <div className="flex min-w-0 items-center gap-2">
         <SidebarTrigger className="hidden md:inline-flex" />
         <div className="min-w-0">

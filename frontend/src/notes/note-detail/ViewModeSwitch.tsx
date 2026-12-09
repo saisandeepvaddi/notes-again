@@ -55,7 +55,7 @@ export function ViewModeSwitch({ value, onChange }: ViewModeSwitchProps) {
           )}
         >
           {mode.label}
-          <ShortcutHint id={mode.shortcut} />
+          <ShortcutHint id={mode.shortcut} className="@max-[56rem]:hidden" />
         </button>
       ))}
     </div>

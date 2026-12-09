@@ -520,9 +520,10 @@ export function NoteDetail({ note }: NoteDetailProps) {
       <div
         ref={barRef}
         data-condensed={condensed}
-        className="group/bar note-bar sticky top-12 z-20 grid h-11 items-center gap-3 border-b border-transparent bg-background px-4 transition-colors duration-300 data-[condensed=true]:border-border md:top-0 md:px-8"
+        data-window-drag
+        className="group/bar note-bar @container sticky top-12 z-20 flex min-h-11 flex-wrap items-center gap-x-2 gap-y-1 border-b border-transparent bg-background px-4 py-1.5 transition-colors duration-300 data-[condensed=true]:border-border md:top-0"
       >
-        <div className="flex items-center gap-1">
+        <div className="flex min-w-0 flex-1 basis-40 items-center gap-1">
           <SidebarTrigger className="-ml-1 hidden md:inline-flex" />
           <Link
             to="/notes"
@@ -533,149 +534,178 @@ export function NoteDetail({ note }: NoteDetailProps) {
             <span className="sr-only lg:not-sr-only">All Notes</span>
             <ShortcutHint id="note.back" className="hidden lg:inline" />
           </Link>
-        </div>
-        <button
-          type="button"
-          aria-hidden={!condensed}
-          tabIndex={condensed ? 0 : -1}
-          title="Back to top"
-          onClick={() =>
-            (scrollRoot ?? window).scrollTo({
-              top: 0,
-              behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches
-                ? "auto"
-                : "smooth",
-            })
-          }
-          className="min-w-0 translate-y-1.5 truncate rounded-sm text-left font-reading text-sm font-semibold tracking-tight opacity-0 transition-[opacity,translate] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring group-data-[condensed=true]/bar:translate-y-0 group-data-[condensed=true]/bar:opacity-100"
-        >
-          {noteTitleText(name).trim() || "Untitled"}
-        </button>
-        <div data-zen-hide className="flex items-center justify-end gap-1">
-          <input
-            ref={fileInput}
-            type="file"
-            hidden
-            accept={ATTACHMENT_ACCEPT}
-            aria-label="Attach a file"
-            onChange={(event) => {
-              const file = event.target.files?.[0];
-              event.target.value = "";
-              if (file) void attachFile(file);
-            }}
-          />
-          {aiEnabled && (
-            <Button
-              size="sm"
-              variant="outline"
-              onClick={() => {
-                void flushSave().then(
-                  () => {
-                    setDiscussionMounted(true);
-                    setDiscussionOpen(true);
-                  },
-                  () =>
-                    toast.add({
-                      type: "error",
-                      description: "Save this note successfully before asking AI about it.",
-                    }),
-                );
-              }}
-            >
-              AI
-            </Button>
-          )}
-          <span
-            role="status"
-            aria-live="polite"
-            title={SAVE_STATE_LABELS[saveState]}
-            className={cn(
-              "flex items-center gap-1 px-1 text-xs text-muted-foreground",
-              saveState === "error" && "text-destructive",
-            )}
+          <button
+            type="button"
+            aria-hidden={!condensed}
+            tabIndex={condensed ? 0 : -1}
+            title="Back to top"
+            onClick={() =>
+              (scrollRoot ?? window).scrollTo({
+                top: 0,
+                behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches
+                  ? "auto"
+                  : "smooth",
+              })
+            }
+            className="min-w-0 translate-y-1.5 truncate rounded-sm text-left font-reading text-sm font-semibold tracking-tight opacity-0 transition-[opacity,translate] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring group-data-[condensed=true]/bar:translate-y-0 group-data-[condensed=true]/bar:opacity-100"
           >
-            <SaveStateIcon state={saveState} />
-            <span className="sr-only sm:not-sr-only">{SAVE_STATE_LABELS[saveState]}</span>
-            {saveState === "error" ? (
-              <button type="button" onClick={retrySave} className="underline underline-offset-2">
-                Retry
-              </button>
-            ) : null}
-          </span>
-          <DisplayMenu display={display} onChange={changeDisplay} onReset={resetDisplay} />
-          <Popover open={actionsOpen} onOpenChange={setActionsOpen}>
-            <PopoverTrigger
-              render={
-                <Button
-                  size="icon-sm"
-                  variant="ghost"
-                  aria-label="More note actions"
-                  title="More note actions"
-                >
-                  <DotsThreeIcon />
-                </Button>
-              }
+            {noteTitleText(name).trim() || "Untitled"}
+          </button>
+        </div>
+        <div className="note-tools ml-auto flex items-center gap-1">
+          {viewMode === "read" ? null : (
+            <div data-zen-hide className="flex items-center">
+              <Button
+                size="icon-sm"
+                variant="ghost"
+                aria-label={attaching ? "Attaching…" : "Attach"}
+                title="Attach a file"
+                disabled={attaching}
+                onClick={() => fileInput.current?.click()}
+              >
+                <PaperclipIcon />
+              </Button>
+              <Button
+                size="icon-sm"
+                variant="ghost"
+                aria-label="Link note"
+                title="Link a note"
+                onClick={() => setLinkOpen(true)}
+              >
+                <LinkSimpleIcon />
+              </Button>
+            </div>
+          )}
+          {viewMode === "source" ? null : <OutlineButton markdown={content} scope=".note-sheet" />}
+          <ViewModeSwitch value={viewMode} onChange={changeViewMode} />
+          <div data-zen-hide className="flex items-center gap-1">
+            <input
+              ref={fileInput}
+              type="file"
+              hidden
+              accept={ATTACHMENT_ACCEPT}
+              aria-label="Attach a file"
+              onChange={(event) => {
+                const file = event.target.files?.[0];
+                event.target.value = "";
+                if (file) void attachFile(file);
+              }}
             />
-            <PopoverContent align="end" className="w-52 gap-0 p-1">
+            {aiEnabled && (
               <Button
                 size="sm"
-                variant="ghost"
-                className="w-full justify-start"
+                variant="outline"
                 onClick={() => {
-                  setActionsOpen(false);
-                  void copyMarkdown();
-                }}
-              >
-                <MarkdownLogoIcon /> Copy as Markdown
-                <ShortcutHint id="note.copy" className="ml-auto" />
-              </Button>
-              <Button
-                size="sm"
-                variant="ghost"
-                className="w-full justify-start"
-                onClick={() => {
-                  setActionsOpen(false);
-                  void downloadMarkdown();
-                }}
-              >
-                <DownloadSimpleIcon /> Download as Markdown
-              </Button>
-              <Button
-                size="sm"
-                variant="ghost"
-                className="w-full justify-start"
-                onClick={() => {
-                  setActionsOpen(false);
                   void flushSave().then(
                     () => {
-                      setHistoryMounted(true);
-                      setHistoryOpen(true);
+                      setDiscussionMounted(true);
+                      setDiscussionOpen(true);
                     },
                     () =>
                       toast.add({
                         type: "error",
-                        description: "Save this note successfully before opening its history.",
+                        description: "Save this note successfully before asking AI about it.",
                       }),
                   );
                 }}
               >
-                <ClockCounterClockwiseIcon /> History
+                AI
               </Button>
-              <Separator className="my-1" />
-              <Button
-                size="sm"
-                variant="ghost"
-                className="w-full justify-start text-destructive hover:text-destructive"
-                onClick={() => {
-                  setActionsOpen(false);
-                  setDeleteOpen(true);
-                }}
-              >
-                <TrashIcon /> Move to trash
-                <ShortcutHint id="note.trash" className="ml-auto" />
-              </Button>
-            </PopoverContent>
-          </Popover>
+            )}
+            <span
+              role="status"
+              aria-live="polite"
+              title={SAVE_STATE_LABELS[saveState]}
+              className={cn(
+                "flex items-center gap-1 px-1 text-xs text-muted-foreground",
+                saveState === "error" && "text-destructive",
+              )}
+            >
+              <SaveStateIcon state={saveState} />
+              <span className={cn(saveState !== "error" && "sr-only @min-[64rem]:not-sr-only")}>
+                {SAVE_STATE_LABELS[saveState]}
+              </span>
+              {saveState === "error" ? (
+                <button type="button" onClick={retrySave} className="underline underline-offset-2">
+                  Retry
+                </button>
+              ) : null}
+            </span>
+            <DisplayMenu display={display} onChange={changeDisplay} onReset={resetDisplay} />
+            <Popover open={actionsOpen} onOpenChange={setActionsOpen}>
+              <PopoverTrigger
+                render={
+                  <Button
+                    size="icon-sm"
+                    variant="ghost"
+                    aria-label="More note actions"
+                    title="More note actions"
+                  >
+                    <DotsThreeIcon />
+                  </Button>
+                }
+              />
+              <PopoverContent align="end" className="w-52 gap-0 p-1">
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  className="w-full justify-start"
+                  onClick={() => {
+                    setActionsOpen(false);
+                    void copyMarkdown();
+                  }}
+                >
+                  <MarkdownLogoIcon /> Copy as Markdown
+                  <ShortcutHint id="note.copy" className="ml-auto" />
+                </Button>
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  className="w-full justify-start"
+                  onClick={() => {
+                    setActionsOpen(false);
+                    void downloadMarkdown();
+                  }}
+                >
+                  <DownloadSimpleIcon /> Download as Markdown
+                </Button>
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  className="w-full justify-start"
+                  onClick={() => {
+                    setActionsOpen(false);
+                    void flushSave().then(
+                      () => {
+                        setHistoryMounted(true);
+                        setHistoryOpen(true);
+                      },
+                      () =>
+                        toast.add({
+                          type: "error",
+                          description: "Save this note successfully before opening its history.",
+                        }),
+                    );
+                  }}
+                >
+                  <ClockCounterClockwiseIcon /> History
+                </Button>
+                <Separator className="my-1" />
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  className="w-full justify-start text-destructive hover:text-destructive"
+                  onClick={() => {
+                    setActionsOpen(false);
+                    setDeleteOpen(true);
+                  }}
+                >
+                  <TrashIcon /> Move to trash
+                  <ShortcutHint id="note.trash" className="ml-auto" />
+                </Button>
+              </PopoverContent>
+            </Popover>
+          </div>
         </div>
       </div>
 
@@ -806,31 +836,6 @@ export function NoteDetail({ note }: NoteDetailProps) {
 
       <div className="flex-1 px-4 pt-6 pb-20 md:px-8">
         <div className="note-column note-sheet">
-          <div className="note-tools sticky top-23 z-10 -mt-1.5 mb-1.5 flex items-center justify-between gap-2 bg-background py-1.5 md:top-11">
-            <div data-zen-hide className="flex items-center gap-1">
-              {viewMode === "read" ? null : (
-                <>
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    disabled={attaching}
-                    onClick={() => fileInput.current?.click()}
-                  >
-                    <PaperclipIcon /> {attaching ? "Attaching…" : "Attach"}
-                  </Button>
-                  <Button size="sm" variant="ghost" onClick={() => setLinkOpen(true)}>
-                    <LinkSimpleIcon /> Link note
-                  </Button>
-                </>
-              )}
-            </div>
-            <div className="flex items-center gap-2">
-              {viewMode === "source" ? null : (
-                <OutlineButton markdown={content} scope=".note-sheet" />
-              )}
-              <ViewModeSwitch value={viewMode} onChange={changeViewMode} />
-            </div>
-          </div>
           {viewMode === "edit" ? (
             <MarkdownEditor
               key={editorKey}

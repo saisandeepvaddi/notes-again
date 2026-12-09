@@ -116,6 +116,7 @@ test.describe("files opened from disk", () => {
     const calls = await fakeDisk(page, { content: `# ${name}\n\nBody from disk.` });
     await page.goto(target(`/tmp/docs/${name}.md`));
     await expect(page.getByRole("heading", { name })).toBeVisible();
+    await page.getByRole("button", { name: "More file actions" }).click();
     await page.getByRole("button", { name: "Add to library" }).click();
     await expect
       .poll(async () => {

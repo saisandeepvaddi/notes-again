@@ -31,7 +31,7 @@ export function OutlineButton({ markdown, scope }: OutlineButtonProps) {
             className="flex h-7 max-w-56 items-center gap-1.5 rounded-md border border-border px-2 text-xs text-muted-foreground outline-none transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/30 aria-expanded:bg-muted aria-expanded:text-foreground"
           >
             <ListBulletsIcon className="size-3.5 shrink-0" />
-            <span className="truncate">{label}</span>
+            <span className="truncate @max-[48rem]:sr-only">{label}</span>
           </button>
         }
       />

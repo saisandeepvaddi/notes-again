@@ -58,6 +58,8 @@ export function TabStrip({ entries, focusedPane, canSplit, onActivate, onClose }
   return (
     <div
       data-zen-hide
+      data-slot="tab-strip"
+      data-window-drag
       role="tablist"
       aria-label="Open notes"
       className="flex h-9 shrink-0 items-stretch gap-px overflow-x-auto border-b bg-muted/40 px-1 pt-1"

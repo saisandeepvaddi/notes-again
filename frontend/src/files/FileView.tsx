@@ -1,5 +1,11 @@
-import { ArrowLeftIcon, FloppyDiskIcon, BookBookmarkIcon } from "@phosphor-icons/react";
-import { invoke } from "@tauri-apps/api/core";
+import {
+  BookBookmarkIcon,
+  CopyIcon,
+  DotsThreeIcon,
+  FloppyDiskIcon,
+  FolderOpenIcon,
+} from "@phosphor-icons/react";
+import { invoke, isTauri } from "@tauri-apps/api/core";
 import { useNavigate } from "@tanstack/react-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
@@ -13,6 +19,8 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { SidebarTrigger } from "@/components/ui/sidebar";
 import { toast } from "@/components/ui/toast";
 import { displayAttributes } from "@/lib/noteDisplay";
 import { getStoredReadingPrefs } from "@/lib/readingPrefs";
@@ -67,6 +75,7 @@ export function FileView({ path }: { path: string }) {
   const [editorKey, setEditorKey] = useState(0);
   const [problem, setProblem] = useState<"changed" | "missing" | null>(null);
   const [saving, setSaving] = useState(false);
+  const [actionsOpen, setActionsOpen] = useState(false);
   const createNote = useCreateNewNote();
   const textRef = useRef(text);
   textRef.current = text;
@@ -222,17 +231,50 @@ export function FileView({ path }: { path: string }) {
   }
 
   const shown = file ?? load.file;
+  const fileActions = [
+    {
+      label: "Add to library",
+      icon: BookBookmarkIcon,
+      run: addToLibrary,
+    },
+    ...(isTauri()
+      ? [
+          { label: "Save a copy…", icon: FloppyDiskIcon, run: saveCopy },
+          {
+            label: "Show in folder",
+            icon: FolderOpenIcon,
+            run: () =>
+              invoke("plugin:opener|reveal_item_in_dir", { paths: [path] }).catch(() =>
+                toast.add({ type: "error", description: "Could not show the file." }),
+              ),
+          },
+        ]
+      : []),
+    {
+      label: "Copy path",
+      icon: CopyIcon,
+      run: () =>
+        navigator.clipboard.writeText(path).then(
+          () => toast.add({ type: "success", description: "Path copied" }),
+          () => toast.add({ type: "error", description: "Could not copy the path." }),
+        ),
+    },
+  ];
   return (
     <div
       className="note-page -m-4 flex min-h-[calc(100dvh-3rem)] flex-col md:min-h-dvh"
       {...displayAttributes({})}
     >
-      <div className="note-bar sticky top-12 z-20 grid h-11 items-center gap-3 bg-background px-4 md:top-0 md:px-8">
-        <div className="flex min-w-0 items-center gap-2">
-          <ArrowLeftIcon className="size-3.5 shrink-0 text-muted-foreground" />
-          <span className="truncate text-sm font-medium" title={path}>
-            {shown.name}
-          </span>
+      <div
+        data-window-drag
+        className="note-bar @container sticky top-12 z-20 flex min-h-11 flex-wrap items-center gap-x-2 gap-y-1 bg-background px-4 py-1.5 md:top-0"
+      >
+        <div className="flex min-w-0 flex-1 basis-40 items-center gap-1.5">
+          <SidebarTrigger className="-ml-1 hidden md:inline-flex" />
+          <p className="min-w-0 truncate text-sm" title={path}>
+            <span className="text-muted-foreground">{folderName(path)}</span>
+            <span className="font-medium">{shown.name}</span>
+          </p>
           {dirty && (
             <span
               role="status"
@@ -241,30 +283,53 @@ export function FileView({ path }: { path: string }) {
             />
           )}
         </div>
-        <span />
-        <div className="flex items-center justify-end gap-1">
-          <Button
-            size="sm"
-            variant="outline"
-            onClick={() => void addToLibrary()}
-            disabled={createNote.isPending}
-          >
-            <BookBookmarkIcon /> Add to library
-          </Button>
-          <Button size="sm" onClick={() => void save()} disabled={!dirty || saving}>
-            <FloppyDiskIcon /> {saving ? "Saving…" : "Save"}
-          </Button>
+        <div className="ml-auto flex items-center gap-1">
+          {mode === "source" ? null : <OutlineButton markdown={text} scope=".note-sheet" />}
+          <ViewModeSwitch value={mode} onChange={setMode} />
+          {(dirty || saving) && (
+            <Button
+              size="sm"
+              onClick={() => void save()}
+              disabled={saving}
+              className="animate-in fade-in-0 zoom-in-95 duration-200"
+            >
+              <FloppyDiskIcon /> {saving ? "Saving…" : "Save"}
+            </Button>
+          )}
+          <Popover open={actionsOpen} onOpenChange={setActionsOpen}>
+            <PopoverTrigger
+              render={
+                <Button
+                  size="icon-sm"
+                  variant="ghost"
+                  aria-label="More file actions"
+                  title="More file actions"
+                >
+                  <DotsThreeIcon />
+                </Button>
+              }
+            />
+            <PopoverContent align="end" className="w-52 gap-0 p-1">
+              {fileActions.map((action) => (
+                <Button
+                  key={action.label}
+                  size="sm"
+                  variant="ghost"
+                  className="w-full justify-start"
+                  onClick={() => {
+                    setActionsOpen(false);
+                    void action.run();
+                  }}
+                >
+                  <action.icon /> {action.label}
+                </Button>
+              ))}
+            </PopoverContent>
+          </Popover>
         </div>
       </div>
-      <div className="flex-1 px-4 pt-6 pb-20 md:px-8">
+      <div className="flex-1 px-4 pt-4 pb-20 md:px-8">
         <div className="note-column note-sheet">
-          <p className="mb-3 truncate text-xs text-muted-foreground" title={path}>
-            {path}
-          </p>
-          <div className="mb-3 flex items-center justify-end gap-2">
-            {mode === "source" ? null : <OutlineButton markdown={text} scope=".note-sheet" />}
-            <ViewModeSwitch value={mode} onChange={setMode} />
-          </div>
           {mode === "edit" ? (
             <MarkdownEditor
               key={editorKey}
@@ -321,6 +386,11 @@ export function FileView({ path }: { path: string }) {
       </AlertDialog>
     </div>
   );
+}
+
+function folderName(path: string) {
+  const parts = path.split(/[\\/]/).filter(Boolean);
+  return parts.length > 1 ? `${parts[parts.length - 2]} / ` : "";
 }
 
 function closeThisTab(path: string, navigate: ReturnType<typeof useNavigate>) {

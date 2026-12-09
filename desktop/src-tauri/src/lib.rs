@@ -99,7 +99,7 @@ fn open_externally(app: &AppHandle, url: &Url) {
 fn create_main_window(app: &AppHandle) -> tauri::Result<WebviewWindow> {
     let navigation_handle = app.clone();
     let new_window_handle = app.clone();
-    let window = WebviewWindowBuilder::new(app, "main", WebviewUrl::App("index.html".into()))
+    let builder = WebviewWindowBuilder::new(app, "main", WebviewUrl::App("index.html".into()))
         .title("Notes Again")
         .inner_size(1200.0, 800.0)
         .min_inner_size(480.0, 400.0)
@@ -114,8 +114,13 @@ fn create_main_window(app: &AppHandle) -> tauri::Result<WebviewWindow> {
         .on_new_window(move |url, _features| {
             open_externally(&new_window_handle, &url);
             NewWindowResponse::Deny
-        })
-        .build()?;
+        });
+    #[cfg(target_os = "macos")]
+    let builder = builder
+        .title_bar_style(tauri::TitleBarStyle::Overlay)
+        .hidden_title(true)
+        .traffic_light_position(tauri::LogicalPosition::new(14.0, 20.0));
+    let window = builder.build()?;
     let _ = window.restore_state(StateFlags::all() - StateFlags::VISIBLE);
     window.show()?;
     Ok(window)

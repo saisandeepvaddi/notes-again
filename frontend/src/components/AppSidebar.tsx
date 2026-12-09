@@ -104,15 +104,18 @@ function AppSidebar() {
   const { data: dueCount = 0 } = useDueCount();
   return (
     <Sidebar>
-      <SidebarHeader className="flex-row items-center gap-2 px-2 font-semibold">
-        <img src="/favicon.svg" alt="" className="size-5" />
-        Notes Again
+      <SidebarHeader data-window-drag className="flex-row items-center gap-2 px-2 font-semibold">
+        <div className="titlebar-hide flex items-center gap-2">
+          <img src="/favicon.svg" alt="" className="size-5" />
+          Notes Again
+        </div>
+        <SearchButton variant="field" className="titlebar-only" />
       </SidebarHeader>
       <SidebarContent>
         <SidebarGroup>
           <SidebarGroupContent>
             <SidebarMenu>
-              <SidebarMenuItem>
+              <SidebarMenuItem className="titlebar-hide">
                 <SearchButton variant="sidebar" />
               </SidebarMenuItem>
               <SidebarMenuItem className="[@media(pointer:coarse)]:hidden">

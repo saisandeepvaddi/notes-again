@@ -16,7 +16,7 @@ export function DesktopTitlebar() {
     };
     const onMouseDown = (event: MouseEvent) => {
       if (event.button !== 0 || !root.dataset.titlebar) return;
-      if (!(event.target instanceof Element) || !dragsWindow(event.target)) return;
+      if (!(event.target instanceof Element) || !dragsWindow(event.target, event.clientY)) return;
       event.preventDefault();
       const action = event.detail === 2 ? "toggle_maximize" : "start_dragging";
       void invoke(`plugin:window|${action}`, WINDOW).catch(() => {});

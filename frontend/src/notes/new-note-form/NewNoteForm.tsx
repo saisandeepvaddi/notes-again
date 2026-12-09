@@ -118,7 +118,10 @@ function NewNoteForm() {
       }}
       className="note-page -m-4 flex min-h-[calc(100dvh-3rem)] flex-col md:min-h-dvh"
     >
-      <div className="sticky top-12 z-20 flex h-11 items-center justify-between gap-3 border-b bg-background px-4 md:top-0 md:px-8">
+      <div
+        data-window-drag
+        className="note-bar sticky top-12 z-20 flex h-11 items-center justify-between gap-3 border-b bg-background px-4 md:top-0 md:px-8"
+      >
         <Link
           to="/notes"
           search={lastNotesSearch()}

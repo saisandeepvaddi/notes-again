@@ -26,6 +26,7 @@ function Layout() {
   return (
     <ThemeProvider>
       <TooltipProvider>
+        <DesktopTitlebar />
         <AuthProvider>
           <AuthGate>
             <SidebarProvider>
@@ -45,7 +46,6 @@ function Layout() {
                     <Outlet />
                   </main>
                 </div>
-                <DesktopTitlebar />
                 <DesktopOpenHandler />
                 <CommandPalette />
                 <SyncWatcher />

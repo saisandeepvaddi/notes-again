@@ -69,4 +69,11 @@ test("the macOS app puts search and tabs on the window buttons' row and drags fr
       ),
     )
     .toBeGreaterThanOrEqual(70);
+
+  await page.goto("/notes/new");
+  const back = page.getByRole("link", { name: "Back to the notes list" });
+  await expect(back).toBeVisible();
+  await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+  await page.keyboard.press("[");
+  await expect.poll(async () => (await back.boundingBox())!.x).toBeGreaterThanOrEqual(76);
 });

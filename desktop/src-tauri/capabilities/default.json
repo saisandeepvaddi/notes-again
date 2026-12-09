@@ -13,6 +13,7 @@
     "core:default",
     "dialog:allow-open",
     "dialog:allow-save",
-    "allow-take-open-requests"
+    "allow-take-open-requests",
+    "allow-install-command"
   ]
 }

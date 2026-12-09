@@ -147,3 +147,18 @@ fn a_named_app_or_bundle_is_opened_through_the_system_on_macos() {
         [(binary.to_path_buf(), vec![])]
     );
 }
+
+#[cfg(unix)]
+#[test]
+fn linking_replaces_an_old_link_but_never_a_file() {
+    use notes_again_server::cli::link_command;
+    let dir = tempfile::tempdir().unwrap();
+    let bin = dir.path().join("bin");
+    let first = link_command(Path::new("/opt/old"), &bin).unwrap();
+    link_command(Path::new("/opt/new"), &bin).unwrap();
+    assert_eq!(std::fs::read_link(&first).unwrap(), Path::new("/opt/new"));
+    std::fs::remove_file(&first).unwrap();
+    std::fs::write(&first, "mine").unwrap();
+    assert!(link_command(Path::new("/opt/new"), &bin).is_err());
+    assert_eq!(std::fs::read_to_string(&first).unwrap(), "mine");
+}

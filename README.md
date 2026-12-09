@@ -61,7 +61,7 @@ launch; the release notes say how. Connect it to a server later
 
 `notesagain` opens files in the app and creates, searches, imports and exports notes from a terminal. It works with the app closed (except opening) and cannot delete anything.
 
-**macOS and Linux with the desktop app:** it is already inside. Link it onto your PATH once:
+**macOS and Linux with the desktop app:** it is already inside. Open the command palette (`Cmd/Ctrl+Shift+P`) and run **Install 'notesagain' command in PATH**. macOS may ask for your password to write to `/usr/local/bin`; Linux links into `~/.local/bin`. Or do it from a terminal:
 
 ```sh
 "/Applications/Notes Again.app/Contents/MacOS/notes-again-desktop" install-cli   # macOS

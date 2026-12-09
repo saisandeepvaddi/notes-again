@@ -1,15 +1,30 @@
 import { useShortcuts } from "@/shortcuts/useShortcuts";
-import { FileTextIcon, FolderOpenIcon } from "@phosphor-icons/react";
+import { FileTextIcon, FolderOpenIcon, TerminalWindowIcon } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { invoke, isTauri } from "@tauri-apps/api/core";
 import { useCallback, useEffect, useMemo } from "react";
 import { usePageCommands, type PaletteCommand } from "@/command-palette/PaletteContext";
+import { toast } from "@/components/ui/toast";
 import { workspace } from "@/workspace/store";
 import { fileName, openFileOnDisk, recentFiles } from "./api";
 import { handleOpenRequest, type Router } from "./openRequests";
 
 const MARKDOWN_FILTER = [{ name: "Markdown and text", extensions: ["md", "markdown", "txt"] }];
+
+async function installCommand() {
+  try {
+    const path = await invoke<string>("install_command");
+    toast.add({
+      type: "success",
+      title: "notesagain is installed",
+      description: `Linked at ${path}. Open a new terminal and run notesagain --help.`,
+      timeout: 10_000,
+    });
+  } catch (error) {
+    toast.add({ type: "error", priority: "high", description: String(error) });
+  }
+}
 
 function Handler() {
   const navigate = useNavigate();
@@ -69,6 +84,13 @@ function Handler() {
         icon: FolderOpenIcon,
         keywords: "markdown md document disk",
         run: () => void chooseFile(),
+      },
+      {
+        id: "install-command",
+        label: "Install 'notesagain' command in PATH",
+        icon: TerminalWindowIcon,
+        keywords: "cli terminal shell command line install path",
+        run: () => void installCommand(),
       },
       ...(recent.data ?? []).slice(0, 20).map((item): PaletteCommand => ({
         id: `recent-file:${item.path}`,

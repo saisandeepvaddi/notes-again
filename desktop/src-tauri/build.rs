@@ -5,6 +5,7 @@ fn main() {
             "write_ai_key",
             "forget_ai_key",
             "take_open_requests",
+            "install_command",
         ]),
     ))
     .expect("failed to run the Tauri build script");

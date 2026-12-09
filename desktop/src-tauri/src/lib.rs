@@ -136,7 +136,8 @@ pub fn run() {
             credentials::read_ai_key,
             credentials::write_ai_key,
             credentials::forget_ai_key,
-            opens::take_open_requests
+            opens::take_open_requests,
+            cli::install_command
         ])
         .plugin(tauri_plugin_single_instance::init(|app, args, cwd| {
             show_main(app);

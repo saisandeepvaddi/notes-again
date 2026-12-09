@@ -12,7 +12,11 @@ export interface Definition {
 const define = <T extends Record<string, Definition>>(map: T) => map;
 
 export const SHORTCUTS = define({
-  "app.palette": { group: "Anywhere", label: "Search and commands", keys: ["mod+/", "mod+k", "/"] },
+  "app.palette": {
+    group: "Anywhere",
+    label: "Search and commands",
+    keys: ["mod+/", "mod+k", "mod+shift+p", "/"],
+  },
   "app.help": { group: "Anywhere", label: "Show keyboard shortcuts", keys: ["?"] },
   "app.new-note": { group: "Anywhere", label: "New note", keys: ["n"] },
   "app.sidebar": { group: "Anywhere", label: "Show or hide the sidebar", keys: ["[", "mod+\\"] },

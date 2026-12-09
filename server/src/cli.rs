@@ -619,6 +619,23 @@ async fn export(
 }
 
 #[cfg(unix)]
+pub fn link_command(exe: &Path, folder: &Path) -> std::io::Result<PathBuf> {
+    let link = folder.join(COMMAND);
+    match std::fs::symlink_metadata(&link) {
+        Ok(meta) if meta.is_symlink() => std::fs::remove_file(&link)?,
+        Ok(_) => {
+            return Err(std::io::Error::new(
+                std::io::ErrorKind::AlreadyExists,
+                format!("{} exists and is not a link.", link.display()),
+            ));
+        }
+        Err(_) => std::fs::create_dir_all(folder)?,
+    }
+    std::os::unix::fs::symlink(exe, &link)?;
+    Ok(link)
+}
+
+#[cfg(unix)]
 fn install(dir: Option<PathBuf>) -> Result<Report, String> {
     let exe = std::env::current_exe()
         .and_then(std::fs::canonicalize)
@@ -636,17 +653,8 @@ fn install(dir: Option<PathBuf>) -> Result<Report, String> {
     };
     let mut failure = "No folder to install into.".to_string();
     for folder in choices {
-        let link = folder.join(COMMAND);
-        let replaced = match std::fs::symlink_metadata(&link) {
-            Ok(meta) if meta.is_symlink() => std::fs::remove_file(&link),
-            Ok(_) => {
-                failure = format!("{} exists and is not a link.", link.display());
-                continue;
-            }
-            Err(_) => std::fs::create_dir_all(&folder),
-        };
-        match replaced.and_then(|_| std::os::unix::fs::symlink(&exe, &link)) {
-            Ok(()) => {
+        match link_command(&exe, &folder) {
+            Ok(link) => {
                 let on_path = std::env::var_os("PATH")
                     .is_some_and(|paths| std::env::split_paths(&paths).any(|p| p == folder));
                 let hint = if on_path {
@@ -659,7 +667,7 @@ fn install(dir: Option<PathBuf>) -> Result<Report, String> {
                     link.display()
                 )));
             }
-            Err(error) => failure = format!("Couldn't create {}: {error}", link.display()),
+            Err(error) => failure = format!("Couldn't install into {}: {error}", folder.display()),
         }
     }
     Err(failure)

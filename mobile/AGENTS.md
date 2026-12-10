@@ -39,6 +39,7 @@ Follow [DESIGN.md](../DESIGN.md), sized for touch: 44pt minimum targets, 15–17
 
 ## Known platform quirks
 
+- iOS 26: a header button that returns `null` and later renders again can stay blank. Keep it mounted and disable it instead (`Select` on Notes).
 - iOS 26: setting `headerStyle.backgroundColor` hides large titles. The header picks up the paper color from the navigation theme instead.
 - `<Link asChild>` drops a `Pressable`'s function `style`, so rows navigate with `router.push`.
 

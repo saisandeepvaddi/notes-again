@@ -1,23 +1,17 @@
 import { DIFFICULTY_OPTIONS } from "@web/notes/difficulty";
+import { type NamedFilter, suggestFilters } from "@web/notes/filterSuggestions";
 import type { Difficulty, NoteItem } from "@web/notes/new-note-form/types";
 import { REVIEW_STATUS_LABELS } from "@web/notes/reviewStatus";
 import { Stack, useRouter } from "expo-router";
-import { useState } from "react";
-import { Alert, FlatList, RefreshControl, ScrollView, View } from "react-native";
+import { useRef, useState } from "react";
+import { Alert, FlatList, RefreshControl, View } from "react-native";
+import type { SearchBarCommands } from "react-native-screens";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { type BulkChange, useBulkChange } from "@/api/library";
-import {
-  NOTES_SORTS,
-  type NotesFilters,
-  type NotesSort,
-  useNotes,
-  useProjects,
-  useTags,
-} from "@/api/notes";
+import { useNotes, useProjects, useTags } from "@/api/notes";
 import { ActionMenu, type MenuItem } from "@/components/action-menu";
 import { AppText } from "@/components/app-text";
 import { Button } from "@/components/button";
-import { Chip } from "@/components/chip";
 import { HeaderButton } from "@/components/header-button";
 import { HeaderTextButton } from "@/components/header-text-button";
 import { NoteRow } from "@/components/note-row";
@@ -25,109 +19,42 @@ import { ErrorState, LoadingState, MessageState } from "@/components/screen-stat
 import { useDebounced } from "@/hooks/use-debounced";
 import { useTheme } from "@/hooks/use-theme";
 import { fonts, radius, space } from "@/theme";
-
-type ListFilters = Omit<NotesFilters, "search">;
+import { ActiveFilters, FilterSuggestions } from "./filter-rows";
+import { FilterSheet, type ListFilters } from "./filter-sheet";
 
 const DEFAULT_FILTERS: ListFilters = { projectId: null, tagId: null, status: null, sort: "due" };
 
-function SortChip({ sort, onChange }: { sort: NotesSort; onChange: (sort: NotesSort) => void }) {
-  const { colors } = useTheme();
-  const label = NOTES_SORTS.find((option) => option.value === sort)?.label ?? "Due date";
-  return (
-    <ActionMenu
-      title="Sort by"
-      items={NOTES_SORTS.map((option) => ({
-        id: option.value,
-        title: option.label,
-        checked: option.value === sort,
-      }))}
-      onSelect={(id) => onChange(id as NotesSort)}
-    >
-      <View
-        accessible
-        accessibilityRole="button"
-        accessibilityLabel={`Sort by ${label}`}
-        style={{
-          minHeight: 36,
-          paddingHorizontal: 14,
-          justifyContent: "center",
-          borderRadius: radius.full,
-          borderWidth: 1,
-          borderColor: colors.border,
-          backgroundColor: colors.card,
-        }}
-      >
-        <AppText variant="label">↕ {label}</AppText>
-      </View>
-    </ActionMenu>
-  );
-}
-
-function FilterChips({
-  filters,
-  onChange,
-}: {
-  filters: ListFilters;
-  onChange: (next: ListFilters) => void;
-}) {
-  const { colors } = useTheme();
+function useNamedFilters() {
   const { data: projects = [] } = useProjects();
   const { data: tags = [] } = useTags();
-  const visibleProjects = projects.filter((project) => project.note_count > 0);
-  const visibleTags = tags.filter((tag) => !tag.is_difficulty && tag.note_count > 0);
-  const separator = (
-    <View style={{ width: 1, height: 20, backgroundColor: colors.border, marginHorizontal: 2 }} />
-  );
-
-  return (
-    <ScrollView
-      horizontal
-      showsHorizontalScrollIndicator={false}
-      style={{ marginHorizontal: -space.gutter }}
-      contentContainerStyle={{ paddingHorizontal: space.gutter, gap: 8, alignItems: "center" }}
-    >
-      <SortChip sort={filters.sort} onChange={(sort) => onChange({ ...filters, sort })} />
-      <Chip
-        label="All"
-        selected={filters.projectId === null && filters.tagId === null && filters.status === null}
-        onPress={() => onChange({ ...DEFAULT_FILTERS, sort: filters.sort })}
-      />
-      {(["paused", "note-only"] as const).map((status) => (
-        <Chip
-          key={status}
-          label={REVIEW_STATUS_LABELS[status]}
-          selected={filters.status === status}
-          onPress={() =>
-            onChange({ ...filters, status: filters.status === status ? null : status })
-          }
-        />
-      ))}
-      {visibleProjects.length > 0 ? separator : null}
-      {visibleProjects.map((project) => (
-        <Chip
-          key={project.id}
-          label={project.name}
-          selected={filters.projectId === project.id}
-          onPress={() =>
-            onChange({
-              ...filters,
-              projectId: filters.projectId === project.id ? null : project.id,
-            })
-          }
-        />
-      ))}
-      {visibleTags.length > 0 ? separator : null}
-      {visibleTags.map((tag) => (
-        <Chip
-          key={tag.id}
-          label={`#${tag.name}`}
-          selected={filters.tagId === tag.id}
-          onPress={() => onChange({ ...filters, tagId: filters.tagId === tag.id ? null : tag.id })}
-        />
-      ))}
-    </ScrollView>
-  );
+  const statuses: NamedFilter[] = (["active", "paused", "note-only"] as const).map((status) => ({
+    kind: "status",
+    value: status,
+    name: REVIEW_STATUS_LABELS[status],
+  }));
+  const named: NamedFilter[] = [
+    ...projects.map((project) => ({
+      kind: "project" as const,
+      value: project.id,
+      name: project.name,
+    })),
+    ...tags
+      .filter((tag) => !tag.is_difficulty)
+      .map((tag) => ({ kind: "tag" as const, value: tag.id, name: tag.name })),
+    ...statuses,
+  ];
+  const used = named.filter((filter) => {
+    if (filter.kind === "status") return true;
+    const group = filter.kind === "project" ? projects : tags;
+    return (group.find((item) => item.id === filter.value)?.note_count ?? 0) > 0;
+  });
+  return { named, used };
 }
+
+const FIELD = { project: "projectId", tag: "tagId", status: "status" } as const;
+
+const applied = (filters: ListFilters, filter: NamedFilter) =>
+  filters[FIELD[filter.kind]] === filter.value;
 
 const NO_PROJECT_ID = "project:none";
 
@@ -257,6 +184,9 @@ export function NotesScreen() {
   const [filters, setFilters] = useState<ListFilters>(DEFAULT_FILTERS);
   const [selecting, setSelecting] = useState(false);
   const [selected, setSelected] = useState<number[]>([]);
+  const [filtering, setFiltering] = useState(false);
+  const searchBar = useRef<SearchBarCommands>(null);
+  const { named, used } = useNamedFilters();
   const debouncedSearch = useDebounced(search);
   const query = useNotes({ ...filters, search: debouncedSearch });
   const notes = query.data?.pages.flatMap((page) => page.items) ?? [];
@@ -266,6 +196,17 @@ export function NotesScreen() {
     filters.projectId !== null ||
     filters.tagId !== null ||
     filters.status !== null;
+  const active = named.filter((filter) => applied(filters, filter));
+  const suggestions = suggestFilters(
+    search,
+    used.filter((filter) => !applied(filters, filter)),
+  );
+
+  const pick = (filter: NamedFilter) => {
+    setFilters({ ...filters, [FIELD[filter.kind]]: filter.value });
+    setSearch("");
+    searchBar.current?.clearText();
+  };
 
   const toggle = (id: number) =>
     setSelected((ids) => (ids.includes(id) ? ids.filter((other) => other !== id) : [...ids, id]));
@@ -277,13 +218,16 @@ export function NotesScreen() {
 
   const clear = () => {
     setSearch("");
+    searchBar.current?.clearText();
     setFilters({ ...DEFAULT_FILTERS, sort: filters.sort });
   };
 
   return (
     <>
       <Stack.SearchBar
-        placeholder="Search notes"
+        ref={searchBar}
+        placeholder="Search notes, tags, projects"
+        hideNavigationBar={false}
         onChangeText={(event) => setSearch(event.nativeEvent.text)}
         onCancelButtonPress={() => setSearch("")}
         autoCapitalize="none"
@@ -293,23 +237,35 @@ export function NotesScreen() {
       />
       <Stack.Screen
         options={{
-          headerLeft: () =>
-            notes.length > 0 || selecting ? (
-              <HeaderTextButton
-                label={selecting ? "Done" : "Select"}
-                prominent={selecting}
-                onPress={selecting ? stopSelecting : () => setSelecting(true)}
-              />
-            ) : null,
+          headerLeft: () => (
+            <HeaderTextButton
+              label={selecting ? "Done" : "Select"}
+              prominent={selecting}
+              disabled={!selecting && notes.length === 0}
+              onPress={selecting ? stopSelecting : () => setSelecting(true)}
+            />
+          ),
           headerRight: selecting
             ? undefined
             : () => (
-                <HeaderButton
-                  ios="square.and.pencil"
-                  android="edit_square"
-                  label="New note"
-                  onPress={() => router.push("/new-note")}
-                />
+                <View style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
+                  <HeaderButton
+                    ios={
+                      active.length > 0
+                        ? "line.3.horizontal.decrease.circle.fill"
+                        : "line.3.horizontal.decrease.circle"
+                    }
+                    android="filter_list"
+                    label={active.length > 0 ? `Filters, ${active.length} on` : "Filters"}
+                    onPress={() => setFiltering(true)}
+                  />
+                  <HeaderButton
+                    ios="square.and.pencil"
+                    android="edit_square"
+                    label="New note"
+                    onPress={() => router.push("/new-note")}
+                  />
+                </View>
               ),
         }}
       />
@@ -343,7 +299,15 @@ export function NotesScreen() {
         onEndReachedThreshold={0.5}
         ListHeaderComponent={
           <View style={{ gap: 12, marginBottom: 2 }}>
-            <FilterChips filters={filters} onChange={setFilters} />
+            {active.length > 0 ? (
+              <ActiveFilters
+                filters={active}
+                onRemove={(filter) => setFilters({ ...filters, [FIELD[filter.kind]]: null })}
+              />
+            ) : null}
+            {suggestions.length > 0 ? (
+              <FilterSuggestions suggestions={suggestions} onPick={pick} />
+            ) : null}
             {query.data && total > 0 ? (
               <AppText variant="caption" tone="muted">
                 {total.toLocaleString()} {total === 1 ? "note" : "notes"}
@@ -352,7 +316,7 @@ export function NotesScreen() {
           </View>
         }
         ListEmptyComponent={
-          query.data ? (
+          suggestions.length > 0 ? null : query.data ? (
             filtered ? (
               <MessageState
                 title="No matching notes"
@@ -385,6 +349,14 @@ export function NotesScreen() {
         }
       />
       {selecting ? <SelectionBar selected={selected} onDone={stopSelecting} /> : null}
+      <FilterSheet
+        visible={filtering}
+        filters={filters}
+        total={query.data && !query.isPlaceholderData ? total : null}
+        onChange={setFilters}
+        onReset={() => setFilters(DEFAULT_FILTERS)}
+        onClose={() => setFiltering(false)}
+      />
     </>
   );
 }

@@ -1,5 +1,5 @@
 import type { ReviewStatus } from "@web/notes/reviewStatus";
-import { Stack, useRouter } from "expo-router";
+import { Stack, useRouter, useLocalSearchParams } from "expo-router";
 import { useNavigation, usePreventRemove } from "expo-router/react-navigation";
 import { useEffect, useState } from "react";
 import { Alert, TextInput, View } from "react-native";
@@ -41,7 +41,11 @@ export function NewNoteScreen() {
   const createNote = useCreateNote();
   const editor = useRichEditor();
   const { attachScroll, onScroll } = editor.bridge;
-  const recovery = useNewNoteDraft();
+  const params = useLocalSearchParams<{ projectId?: string }>();
+  const { data: projects = [] } = useProjects();
+  const recovery = useNewNoteDraft(
+    projects.find((item) => item.id === Number(params.projectId)) ?? null,
+  );
   const { name, content, difficulty, statusChoice } = recovery.draft;
   const projectId = recovery.draft.project?.id ?? null;
   const tagIds = recovery.draft.tags.map((tag) => tag.id);
@@ -49,7 +53,6 @@ export function NewNoteScreen() {
   const [editorKey, setEditorKey] = useState(0);
   const [completed, setCompleted] = useState(false);
   const navigation = useNavigation();
-  const { data: projects = [] } = useProjects();
   const { data: tags = [] } = useTags();
   const project = projects.find((p) => p.id === projectId) ?? recovery.draft.project;
   const status = statusChoice ?? (project?.paused ? "paused" : "active");
@@ -179,8 +182,8 @@ export function NewNoteScreen() {
                 multiline
                 submitBehavior="blurAndSubmit"
                 returnKeyType="next"
-              accessibilityLabel="Title"
-              testID="note-title"
+                accessibilityLabel="Title"
+                testID="note-title"
                 style={{
                   color: colors.foreground,
                   fontFamily: family.semibold,

@@ -30,7 +30,15 @@ const storage: DraftStorage = {
   },
 };
 
-function load() {
+type DraftProject = NewNoteDraft["project"];
+
+function load(project: DraftProject) {
+  const loaded = readStored();
+  const draft = project ? { ...loaded.draft, project } : loaded.draft;
+  return { ...loaded, draft, stored: loaded.draft };
+}
+
+function readStored() {
   try {
     const draft = readNewNoteDraft(storage);
     return { draft: draft ?? emptyNewNoteDraft(), saved: true, restored: draft !== null };
@@ -39,8 +47,8 @@ function load() {
   }
 }
 
-export function useNewNoteDraft() {
-  const [initial] = useState(load);
+export function useNewNoteDraft(project: DraftProject = null) {
+  const [initial] = useState(() => load(project));
   const [draft, setDraft] = useState(initial.draft);
   const [saved, setSaved] = useState(initial.saved);
   const [restored, setRestored] = useState(initial.restored);
@@ -73,5 +81,7 @@ export function useNewNoteDraft() {
     return true;
   };
 
-  return { draft, saved, restored, update, discard, hasDraft: hasNewNoteDraft(draft) };
+  const hasDraft = hasNewNoteDraft(draft === initial.draft ? initial.stored : draft);
+
+  return { draft, saved, restored, update, discard, hasDraft };
 }

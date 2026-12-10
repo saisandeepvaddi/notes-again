@@ -14,9 +14,15 @@ interface NoteRowProps {
   note: NoteItem;
   selected?: boolean;
   onToggle?: (id: number) => void;
+  hideProject?: boolean;
 }
 
-export const NoteRow = memo(function NoteRow({ note, selected, onToggle }: NoteRowProps) {
+export const NoteRow = memo(function NoteRow({
+  note,
+  selected,
+  onToggle,
+  hideProject,
+}: NoteRowProps) {
   const { colors, scheme } = useTheme();
   const router = useRouter();
   const difficulty = getDifficulty(note.tags);
@@ -61,7 +67,7 @@ export const NoteRow = memo(function NoteRow({ note, selected, onToggle }: NoteR
         {difficultyLabel && difficulty ? (
           <Badge label={difficultyLabel} tint={difficultyTint(difficulty, scheme)} />
         ) : null}
-        {note.project ? <Badge label={note.project.name} /> : null}
+        {note.project && !hideProject ? <Badge label={note.project.name} /> : null}
         {tags.slice(0, 2).map((tag) => (
           <Badge key={tag.id} label={`#${tag.name}`} />
         ))}

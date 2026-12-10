@@ -1,111 +1,36 @@
 import { useState } from "react";
-import { Alert, FlatList, RefreshControl, View } from "react-native";
-import {
-  type GroupAction,
-  type GroupKind,
-  useCreateProject,
-  useDeleteGroup,
-  useDeleteUnusedTags,
-  useGroupAction,
-} from "@/api/library";
+import { Alert, FlatList, RefreshControl, useWindowDimensions, View } from "react-native";
+import { type GroupKind, useDeleteUnusedTags } from "@/api/library";
 import { useProjects, useTags } from "@/api/notes";
-import { type MenuItem, ActionMenu } from "@/components/action-menu";
+import { ActionMenu } from "@/components/action-menu";
 import { AppText } from "@/components/app-text";
 import { Badge } from "@/components/badge";
 import { Button } from "@/components/button";
 import { Chip } from "@/components/chip";
-import { ErrorState, InlineError, LoadingState, MessageState } from "@/components/screen-state";
-import { TextField } from "@/components/text-field";
+import { NewProject } from "@/components/new-project";
+import { ErrorState, LoadingState, MessageState } from "@/components/screen-state";
+import { useGroupMenu } from "@/hooks/use-group-menu";
 import { useTheme } from "@/hooks/use-theme";
 import { radius, space } from "@/theme";
-
-interface Group {
-  id: number;
-  name: string;
-  note_count: number;
-  paused_count: number;
-  note_only_count: number;
-  paused?: boolean;
-}
-
-const errorText = (error: unknown) =>
-  error instanceof Error ? error.message : "Something went wrong";
-
-function counts(group: Group) {
-  const parts = [
-    `${group.note_count.toLocaleString()} ${group.note_count === 1 ? "note" : "notes"}`,
-  ];
-  if (group.paused_count > 0) parts.push(`${group.paused_count.toLocaleString()} paused`);
-  if (group.note_only_count > 0) parts.push(`${group.note_only_count.toLocaleString()} note only`);
-  return parts.join(" · ");
-}
+import { errorText, type Group, groupCounts } from "@/utils/groups";
 
 function GroupRow({ kind, group }: { kind: GroupKind; group: Group }) {
   const { colors } = useTheme();
-  const groupAction = useGroupAction();
-  const deleteGroup = useDeleteGroup();
-  const busy = groupAction.isPending || deleteGroup.isPending;
-  const label = kind === "projects" ? group.name : `#${group.name}`;
-  const noun = kind === "projects" ? "project" : "tag";
-
-  const run = (action: GroupAction) =>
-    void groupAction
-      .mutateAsync({ kind, id: group.id, action })
-      .catch((error: unknown) => Alert.alert("Couldn’t do that", errorText(error)));
-
-  const remove = (deleteNotes: boolean) =>
-    void deleteGroup
-      .mutateAsync({ kind, id: group.id, deleteNotes })
-      .catch((error: unknown) => Alert.alert(`Couldn’t delete the ${noun}`, errorText(error)));
-
-  const confirmDelete = () =>
-    Alert.alert(
-      `Delete ${label}?`,
-      group.note_count > 0
-        ? `Its ${group.note_count === 1 ? "note" : `${group.note_count} notes`} can stay, or go to the trash with it.`
-        : undefined,
-      [
-        { text: "Cancel", style: "cancel" },
-        ...(group.note_count > 0
-          ? [
-              { text: "Delete, keep notes", onPress: () => remove(false) },
-              {
-                text: "Delete with notes",
-                style: "destructive" as const,
-                onPress: () => remove(true),
-              },
-            ]
-          : [{ text: "Delete", style: "destructive" as const, onPress: () => remove(false) }]),
-      ],
-    );
-
-  const active = group.note_count - group.paused_count - group.note_only_count;
-  const reviewing = group.note_count - group.note_only_count;
-  const items: MenuItem[] = [
-    ...(active > 0 || (kind === "projects" && !group.paused)
-      ? [{ id: "pause", title: "Pause reviews" }]
-      : []),
-    ...(group.paused_count > 0 || group.paused ? [{ id: "resume", title: "Resume reviews" }] : []),
-    ...(reviewing > 0 ? [{ id: "remove-from-review", title: "Remove from review" }] : []),
-    ...(group.note_only_count > 0 ? [{ id: "add-to-review", title: "Add to review" }] : []),
-    { id: "delete", title: `Delete ${noun}…`, destructive: true },
-  ];
+  const { width } = useWindowDimensions();
+  const { label, noun, items, select, busy } = useGroupMenu(kind, group);
 
   return (
-    <ActionMenu
-      title={label}
-      items={items}
-      onSelect={(id) => (id === "delete" ? confirmDelete() : run(id as GroupAction))}
-    >
+    <ActionMenu title={label} items={items} onSelect={select}>
       <View
         accessible
         accessibilityRole="button"
-        accessibilityLabel={`${label}, ${counts(group)}`}
+        accessibilityLabel={`${label}, ${groupCounts(group)}`}
         accessibilityHint={`Pause, resume or delete this ${noun}`}
         style={{
           flexDirection: "row",
           alignItems: "center",
           gap: 10,
+          width: width - space.gutter * 2,
           minHeight: 56,
           backgroundColor: colors.card,
           borderRadius: radius.lg,
@@ -122,55 +47,12 @@ function GroupRow({ kind, group }: { kind: GroupKind; group: Group }) {
             {label}
           </AppText>
           <AppText variant="caption" tone="muted">
-            {counts(group)}
+            {groupCounts(group)}
           </AppText>
         </View>
         {group.paused ? <Badge label="Paused" /> : null}
       </View>
     </ActionMenu>
-  );
-}
-
-function NewProject() {
-  const createProject = useCreateProject();
-  const [name, setName] = useState("");
-  const [error, setError] = useState<string | null>(null);
-
-  const add = async () => {
-    if (!name.trim()) return;
-    setError(null);
-    try {
-      await createProject.mutateAsync(name.trim());
-      setName("");
-    } catch (failure) {
-      setError(errorText(failure));
-    }
-  };
-
-  return (
-    <View style={{ gap: 8 }}>
-      <View style={{ flexDirection: "row", gap: 8, alignItems: "flex-start" }}>
-        <View style={{ flex: 1 }}>
-          <TextField
-            placeholder="New project"
-            value={name}
-            onChangeText={setName}
-            returnKeyType="done"
-            submitBehavior="submit"
-            onSubmitEditing={() => void add()}
-          />
-        </View>
-        <Button
-          variant="secondary"
-          onPress={() => void add()}
-          disabled={!name.trim()}
-          loading={createProject.isPending}
-        >
-          Add
-        </Button>
-      </View>
-      {error ? <InlineError message={error} /> : null}
-    </View>
   );
 }
 

@@ -114,7 +114,7 @@ export function NoteCard({ note, select, cursor }: NoteCardProps) {
         >
           <NoteContent
             markdown={note.content}
-            className="text-xs [&_pre]:overflow-x-hidden [&_pre]:whitespace-pre-wrap [&_pre]:break-words"
+            className="markdown-preview text-xs [&_pre]:overflow-x-hidden [&_pre]:whitespace-pre-wrap [&_pre]:break-words"
           />
           <div className="pointer-events-none absolute inset-x-0 bottom-0 h-8 bg-linear-to-t from-card to-transparent" />
         </Link>

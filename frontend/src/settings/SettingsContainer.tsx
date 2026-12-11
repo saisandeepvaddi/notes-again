@@ -15,7 +15,7 @@ import {
   ChatCircleTextIcon,
 } from "@phosphor-icons/react";
 import { ClientOnly } from "@tanstack/react-router";
-import { Suspense, type ReactNode } from "react";
+import { Suspense, useEffect, useRef, type ReactNode } from "react";
 import { ApiTokens } from "./api-tokens/ApiTokens";
 import { AppearanceSettings } from "./appearance/AppearanceSettings";
 import { NotesSettings } from "./notes/NotesSettings";
@@ -56,6 +56,16 @@ interface SettingsContainerProps {
 export function SettingsContainer({ section, onSectionChange }: SettingsContainerProps) {
   const isMobile = useIsMobile();
   const isDesktop = useIsDesktop();
+  const list = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const strip = list.current;
+    const tab = strip?.querySelector<HTMLElement>('[aria-selected="true"]');
+    if (!strip || !tab) return;
+    strip.scrollLeft +=
+      tab.getBoundingClientRect().left -
+      strip.getBoundingClientRect().left -
+      (strip.clientWidth - tab.offsetWidth) / 2;
+  }, [section, isMobile, isDesktop]);
   const sections = SETTINGS_SECTIONS.filter(
     (value) => (value !== "sync" && value !== "devices") || isDesktop,
   );
@@ -67,9 +77,10 @@ export function SettingsContainer({ section, onSectionChange }: SettingsContaine
       className="w-full gap-6 py-2"
     >
       <TabsList
+        ref={list}
         variant="line"
         aria-label="Settings sections"
-        className="max-w-full shrink-0 justify-start overflow-x-auto md:w-44"
+        className="max-w-full shrink-0 justify-start overflow-x-auto max-md:[mask-image:linear-gradient(to_right,transparent,black_1.5rem,black_calc(100%-1.5rem),transparent)] max-md:px-6 md:w-44"
       >
         {sections.map((value) => {
           const { label, icon: Icon } = SECTIONS[value];

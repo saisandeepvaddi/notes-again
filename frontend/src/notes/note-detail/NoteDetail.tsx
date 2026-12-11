@@ -579,7 +579,7 @@ export function NoteDetail({ note }: NoteDetailProps) {
         data-window-drag
         className="group/bar note-bar @container sticky top-12 z-20 flex min-h-11 flex-wrap items-center gap-x-2 gap-y-1 border-b border-transparent bg-background px-4 py-1.5 transition-colors duration-300 data-[condensed=true]:border-border md:top-0"
       >
-        <div className="flex min-w-0 flex-1 basis-40 items-center gap-1">
+        <div className="flex min-w-0 flex-1 basis-7 items-center gap-1 @min-[36rem]:basis-40">
           <SidebarTrigger className="-ml-1 hidden md:inline-flex" />
           <Link
             to="/notes"
@@ -603,7 +603,7 @@ export function NoteDetail({ note }: NoteDetailProps) {
                   : "smooth",
               })
             }
-            className="min-w-0 translate-y-1.5 truncate rounded-sm text-left font-reading text-sm font-semibold tracking-tight opacity-0 transition-[opacity,translate] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring group-data-[condensed=true]/bar:translate-y-0 group-data-[condensed=true]/bar:opacity-100"
+            className="min-w-0 translate-y-1.5 truncate rounded-sm @max-[28rem]:hidden text-left font-reading text-sm font-semibold tracking-tight opacity-0 transition-[opacity,translate] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring group-data-[condensed=true]/bar:translate-y-0 group-data-[condensed=true]/bar:opacity-100"
           >
             {noteTitleText(name).trim() || "Untitled"}
           </button>

@@ -83,7 +83,7 @@ export function TrashedNoteCard({ note, select }: TrashedNoteCardProps) {
       </CardHeader>
       <CardContent>
         <div className="relative max-h-28 overflow-hidden">
-          <NoteContent markdown={note.content} className="text-xs" />
+          <NoteContent markdown={note.content} className="markdown-preview text-xs" />
           <div className="pointer-events-none absolute inset-x-0 bottom-0 h-8 bg-linear-to-t from-card to-transparent" />
         </div>
       </CardContent>

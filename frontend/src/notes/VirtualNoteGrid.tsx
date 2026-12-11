@@ -84,7 +84,10 @@ export function VirtualNoteGrid<T extends { id: number }>({
               className="grid items-start"
               style={{
                 gap: GAP,
-                gridTemplateColumns: `repeat(${columns}, minmax(${MIN_CARD_WIDTH}px, ${MAX_CARD_WIDTH}px))`,
+                gridTemplateColumns:
+                  columns === 1
+                    ? "minmax(0, 1fr)"
+                    : `repeat(${columns}, minmax(${MIN_CARD_WIDTH}px, ${MAX_CARD_WIDTH}px))`,
               }}
             >
               {items.slice(row.index * columns, row.index * columns + columns).map((item) => (

@@ -46,7 +46,7 @@ export function NoteGridSkeleton({ label = "Loading notes", count = 6 }) {
   return (
     <LoadingState
       label={label}
-      className="grid grid-cols-[repeat(auto-fill,minmax(260px,320px))] gap-4"
+      className="grid grid-cols-[repeat(auto-fill,minmax(260px,320px))] gap-4 max-sm:grid-cols-1"
     >
       {Array.from({ length: count }, (_, i) => (
         <NoteCardSkeleton key={i} index={i} />

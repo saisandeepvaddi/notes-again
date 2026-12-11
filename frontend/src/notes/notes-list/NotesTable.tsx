@@ -43,6 +43,7 @@ import {
   FolderIcon,
   FunnelSimpleIcon,
   TrashIcon,
+  PushPinIcon,
 } from "@phosphor-icons/react";
 import { useState, type MouseEvent } from "react";
 import { DIFFICULTY_BADGE_CLASSES, DIFFICULTY_OPTIONS, getDifficulty } from "../difficulty";
@@ -263,6 +264,13 @@ export function NotesTable({
             aria-label={noteTitleText(info.getValue())}
             className="peer absolute inset-0"
           />
+          {info.row.original.pinned_at && (
+            <PushPinIcon
+              aria-label="Pinned"
+              weight="fill"
+              className="mr-1.5 inline size-3 text-primary"
+            />
+          )}
           <NoteTitle
             title={info.getValue()}
             className="font-reading font-medium peer-hover:underline"

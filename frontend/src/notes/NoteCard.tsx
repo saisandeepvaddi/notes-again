@@ -4,9 +4,10 @@ import { Card, CardContent, CardFooter, CardHeader } from "@/components/ui/card"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { FolderIcon, TrashIcon } from "@phosphor-icons/react";
+import { FolderIcon, PushPinIcon, PushPinSlashIcon, TrashIcon } from "@phosphor-icons/react";
 
 import { useDeleteNote } from "./hooks/useDeleteNote";
+import { useSetPinned } from "./hooks/useSetPinned";
 import type { NoteItem, Project, Tag } from "./new-note-form/types";
 import { NoteContent } from "./NoteContent";
 import { NoteReminderList } from "./NoteReminderList";
@@ -32,6 +33,8 @@ export function NoteCard({ note, select, cursor }: NoteCardProps) {
   const navigate = useNavigate();
   const { mutateAsync: deleteNote } = useDeleteNote({ noteId: note.id });
   const titleText = noteTitleText(note.name);
+  const { mutate: setPinned } = useSetPinned(note.id);
+  const pinned = note.pinned_at !== null;
   const regularTags = note.tags.filter((tag) => !tag.is_difficulty);
   const visibleTags = regularTags.slice(0, MAX_VISIBLE_TAGS);
   const hiddenTags = regularTags.slice(MAX_VISIBLE_TAGS);
@@ -68,7 +71,10 @@ export function NoteCard({ note, select, cursor }: NoteCardProps) {
           />
           <TooltipContent>{titleText}</TooltipContent>
         </Tooltip>
-        <h2 className="min-w-0 flex-1 truncate font-reading text-sm font-semibold tracking-tight peer-hover:underline [@media(hover:none)]:pr-12">
+        {pinned && (
+          <PushPinIcon aria-label="Pinned" weight="fill" className="size-3 shrink-0 text-primary" />
+        )}
+        <h2 className="min-w-0 flex-1 truncate font-reading text-sm font-semibold tracking-tight peer-hover:underline [@media(hover:none)]:pr-20">
           <NoteTitle title={note.name} />
         </h2>
         <div className="absolute inset-y-0 right-(--card-spacing) z-10 flex items-center gap-1 bg-linear-to-l from-card from-75% to-transparent pl-6 opacity-0 transition-opacity group-hover/card:opacity-100 group-data-[selecting=true]/card:opacity-100 focus-within:opacity-100 [@media(hover:none)]:opacity-100">
@@ -79,6 +85,16 @@ export function NoteCard({ note, select, cursor }: NoteCardProps) {
               onToggle={select.onToggle}
             />
           )}
+          <Button
+            size="icon-xs"
+            onClick={() => setPinned(!pinned)}
+            variant="ghost"
+            aria-label={pinned ? "Unpin note" : "Pin note"}
+            title={pinned ? "Unpin note" : "Pin note"}
+            className="text-muted-foreground"
+          >
+            {pinned ? <PushPinSlashIcon /> : <PushPinIcon />}
+          </Button>
           <Button
             size="icon-xs"
             onClick={() => deleteNote()}

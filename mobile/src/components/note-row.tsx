@@ -47,6 +47,11 @@ export const NoteRow = memo(function NoteRow({
       })}
     >
       <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 10 }}>
+        {note.pinned_at ? (
+          <View accessible accessibilityLabel="Pinned" style={{ paddingTop: 3 }}>
+            <Icon ios="pin.fill" android="keep" size={14} color={colors.primary} />
+          </View>
+        ) : null}
         <AppText variant="heading" reading numberOfLines={2} style={{ flex: 1 }}>
           {noteTitle(note)}
         </AppText>

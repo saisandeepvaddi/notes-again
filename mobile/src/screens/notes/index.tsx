@@ -17,6 +17,7 @@ import { HeaderTextButton } from "@/components/header-text-button";
 import { NoteRow } from "@/components/note-row";
 import { ErrorState, LoadingState, MessageState } from "@/components/screen-state";
 import { useDebounced } from "@/hooks/use-debounced";
+import { usePullRefresh } from "@/hooks/use-pull-refresh";
 import { useTheme } from "@/hooks/use-theme";
 import { fonts, radius, space } from "@/theme";
 import { ActiveFilters, FilterSuggestions } from "./filter-rows";
@@ -189,6 +190,7 @@ export function NotesScreen() {
   const { named, used } = useNamedFilters();
   const debouncedSearch = useDebounced(search);
   const query = useNotes({ ...filters, search: debouncedSearch });
+  const pull = usePullRefresh(query.refetch);
   const notes = query.data?.pages.flatMap((page) => page.items) ?? [];
   const total = query.data?.pages[0]?.total ?? 0;
   const filtered =
@@ -287,8 +289,8 @@ export function NotesScreen() {
         contentContainerStyle={{ padding: space.gutter, gap: 10, paddingBottom: 32 }}
         refreshControl={
           <RefreshControl
-            refreshing={query.isRefetching && !query.isFetchingNextPage}
-            onRefresh={() => void query.refetch()}
+            refreshing={pull.refreshing}
+            onRefresh={pull.onRefresh}
             tintColor={colors.primary}
             colors={[colors.primary]}
           />

@@ -5,6 +5,7 @@ import { ShortcutHint } from "@/shortcuts/Keys";
 import { useAuth } from "@/auth/AuthProvider";
 import { SearchButton } from "@/command-palette/SearchButton";
 import { useDueCount } from "@/notes/notes-list/useDueNotes";
+import { PinnedSidebarSection } from "@/notes/PinnedSidebarSection";
 import { ProjectsSidebarSection } from "@/notes/projects/ProjectsSidebarSection";
 import ThemeToggle from "@/theme/ThemeToggle";
 import { Link, useRouterState } from "@tanstack/react-router";
@@ -153,6 +154,7 @@ function AppSidebar() {
           </SidebarGroupContent>
         </SidebarGroup>
         <SidebarSeparator />
+        <PinnedSidebarSection />
         <ProjectsSidebarSection />
       </SidebarContent>
       <SidebarFooter className="gap-2">

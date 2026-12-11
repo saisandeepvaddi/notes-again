@@ -7,6 +7,7 @@ import { ActionMenu } from "@/components/action-menu";
 import { AppText } from "@/components/app-text";
 import { HeaderTextButton } from "@/components/header-text-button";
 import { ErrorState, LoadingState, MessageState } from "@/components/screen-state";
+import { usePullRefresh } from "@/hooks/use-pull-refresh";
 import { useTheme } from "@/hooks/use-theme";
 import { radius, space } from "@/theme";
 import { noteExcerpt, noteTitle } from "@/utils/note-format";
@@ -80,6 +81,7 @@ function TrashedRow({ note }: { note: NoteItem }) {
 export function TrashScreen() {
   const { colors } = useTheme();
   const query = useTrashedNotes();
+  const pull = usePullRefresh(query.refetch);
   const emptyTrash = useEmptyTrash();
   const notes = query.data?.pages.flatMap((page) => page.items) ?? [];
   const total = query.data?.pages[0]?.total ?? 0;
@@ -125,8 +127,8 @@ export function TrashScreen() {
         contentContainerStyle={{ padding: space.gutter, gap: 10, paddingBottom: 32 }}
         refreshControl={
           <RefreshControl
-            refreshing={query.isRefetching && !query.isFetchingNextPage}
-            onRefresh={() => void query.refetch()}
+            refreshing={pull.refreshing}
+            onRefresh={pull.onRefresh}
             tintColor={colors.primary}
             colors={[colors.primary]}
           />

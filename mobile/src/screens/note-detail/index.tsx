@@ -33,6 +33,7 @@ import {
   useSetDifficulty,
   useSetNoteTags,
   useSetReviewStatus,
+  useSetPinned,
   useSetProject,
 } from "@/api/notes";
 import { useBacklinks } from "@/api/links";
@@ -377,6 +378,8 @@ function EditableNote({
       );
     },
   );
+  const setPinned = useSetPinned(note.id);
+  const pinned = note.pinned_at !== null;
   const share = async () => {
     if (sharing) return;
     setSharing(true);
@@ -396,7 +399,11 @@ function EditableNote({
     else if (id === "discuss") open("/discuss/[id]");
     else if (id === "link") open("/link-note/[id]");
     else if (id === "history") open("/history/[id]");
-    else void attach(id);
+    else if (id === "pin") {
+      setPinned.mutate(!pinned, {
+        onError: (error) => Alert.alert("Couldn’t change the pin", error.message),
+      });
+    } else void attach(id);
   };
   return (
     <>
@@ -417,6 +424,7 @@ function EditableNote({
               <ActionMenu
                 items={[
                   { id: "details", title: "Details and review" },
+                  { id: "pin", title: pinned ? "Unpin note" : "Pin note" },
                   { id: "discuss", title: "Discuss this note" },
                   { id: "link", title: "Link a note" },
                   { id: "history", title: "History" },
@@ -573,7 +581,10 @@ function NoteView({ note, live }: { note: NoteItem; live: boolean }) {
               <NoteBody
                 markdown={note.content}
                 onJump={(offset) =>
-                  scroller.current?.scrollTo({ y: Math.max(0, bodyTop.current + offset - 16), animated: true })
+                  scroller.current?.scrollTo({
+                    y: Math.max(0, bodyTop.current + offset - 16),
+                    animated: true,
+                  })
                 }
               />
             </View>

@@ -215,6 +215,12 @@ export function useSetReviewStatus(id: number) {
   );
 }
 
+export function useSetPinned(id: number) {
+  return useNoteMutation((pinned: boolean) =>
+    api(NoteItemSchema, `/notes/${id}/pinned`, { method: "PATCH", body: { pinned } }),
+  );
+}
+
 export function useSetProject(id: number) {
   return useNoteMutation((projectId: number | null) =>
     api(NoteItemSchema, `/notes/${id}/project`, {

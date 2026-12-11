@@ -68,6 +68,7 @@ export const NoteItemSchema = NoteBaseSchema.extend({
   algorithm: AlgorithmSchema,
   paused_at: z.coerce.date().nullable().optional().default(null),
   in_review: z.boolean().default(true),
+  pinned_at: z.coerce.date().nullable().optional().default(null),
   reminders: z.array(NoteReminderSchema).default([]),
   tags: z.array(TagSchema).default([]),
   project: ProjectSchema.nullable().optional().default(null),

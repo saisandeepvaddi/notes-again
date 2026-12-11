@@ -12,6 +12,7 @@ import { NoteRow } from "@/components/note-row";
 import { ErrorState, LoadingState, MessageState } from "@/components/screen-state";
 import { useDebounced } from "@/hooks/use-debounced";
 import { useGroupMenu } from "@/hooks/use-group-menu";
+import { usePullRefresh } from "@/hooks/use-pull-refresh";
 import { useTheme } from "@/hooks/use-theme";
 import { space } from "@/theme";
 import { type Group, groupCounts } from "@/utils/groups";
@@ -29,6 +30,7 @@ function ProjectNotes({ project }: { project: Group }) {
     sort,
     search: debouncedSearch,
   });
+  const pull = usePullRefresh(query.refetch);
   const notes = query.data?.pages.flatMap((page) => page.items) ?? [];
   const menu = useGroupMenu("projects", project, () => router.back());
   const newNote = () =>
@@ -100,8 +102,8 @@ function ProjectNotes({ project }: { project: Group }) {
         contentContainerStyle={{ padding: space.gutter, gap: 10, paddingBottom: 32 }}
         refreshControl={
           <RefreshControl
-            refreshing={query.isRefetching && !query.isFetchingNextPage}
-            onRefresh={() => void query.refetch()}
+            refreshing={pull.refreshing}
+            onRefresh={pull.onRefresh}
             tintColor={colors.primary}
             colors={[colors.primary]}
           />

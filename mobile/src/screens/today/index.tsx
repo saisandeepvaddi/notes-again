@@ -9,6 +9,7 @@ import { HeaderButton } from "@/components/header-button";
 import { Icon } from "@/components/icon";
 import { NoteRow } from "@/components/note-row";
 import { ErrorState, LoadingState } from "@/components/screen-state";
+import { usePullRefresh } from "@/hooks/use-pull-refresh";
 import { useTheme } from "@/hooks/use-theme";
 import { fonts, space } from "@/theme";
 
@@ -66,6 +67,7 @@ export function TodayScreen() {
   const { colors } = useTheme();
   const router = useRouter();
   const query = useDueNotes();
+  const pull = usePullRefresh(query.refetch);
   const notes = query.data?.pages.flatMap((page) => page.items) ?? [];
   const total = query.data?.pages[0]?.total ?? 0;
 
@@ -91,8 +93,8 @@ export function TodayScreen() {
         contentContainerStyle={{ padding: space.gutter, gap: 10, paddingBottom: 32 }}
         refreshControl={
           <RefreshControl
-            refreshing={query.isRefetching && !query.isFetchingNextPage}
-            onRefresh={() => void query.refetch()}
+            refreshing={pull.refreshing}
+            onRefresh={pull.onRefresh}
             tintColor={colors.primary}
             colors={[colors.primary]}
           />

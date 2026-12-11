@@ -10,6 +10,7 @@ import { Chip } from "@/components/chip";
 import { NewProject } from "@/components/new-project";
 import { ErrorState, LoadingState, MessageState } from "@/components/screen-state";
 import { useGroupMenu } from "@/hooks/use-group-menu";
+import { usePullRefresh } from "@/hooks/use-pull-refresh";
 import { useTheme } from "@/hooks/use-theme";
 import { radius, space } from "@/theme";
 import { errorText, type Group, groupCounts } from "@/utils/groups";
@@ -90,6 +91,7 @@ export function OrganizeScreen() {
   const projects = useProjects();
   const tags = useTags();
   const query = kind === "projects" ? projects : tags;
+  const pull = usePullRefresh(query.refetch);
   const groups: Group[] =
     kind === "projects"
       ? (projects.data ?? [])
@@ -105,8 +107,8 @@ export function OrganizeScreen() {
       contentContainerStyle={{ padding: space.gutter, gap: 10, paddingBottom: 32 }}
       refreshControl={
         <RefreshControl
-          refreshing={query.isRefetching}
-          onRefresh={() => void query.refetch()}
+          refreshing={pull.refreshing}
+          onRefresh={pull.onRefresh}
           tintColor={colors.primary}
           colors={[colors.primary]}
         />

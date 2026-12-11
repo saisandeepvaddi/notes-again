@@ -6,6 +6,7 @@ import { Badge } from "@/components/badge";
 import { Icon } from "@/components/icon";
 import { NewProject } from "@/components/new-project";
 import { ErrorState, LoadingState, MessageState } from "@/components/screen-state";
+import { usePullRefresh } from "@/hooks/use-pull-refresh";
 import { useTheme } from "@/hooks/use-theme";
 import { radius, space } from "@/theme";
 import { type Group, groupCounts } from "@/utils/groups";
@@ -50,6 +51,7 @@ function ProjectRow({ project }: { project: Group }) {
 export function ProjectsScreen() {
   const { colors } = useTheme();
   const query = useProjects();
+  const pull = usePullRefresh(query.refetch);
   return (
     <FlatList<Group>
       data={query.data ?? []}
@@ -61,8 +63,8 @@ export function ProjectsScreen() {
       contentContainerStyle={{ padding: space.gutter, gap: 10, paddingBottom: 32 }}
       refreshControl={
         <RefreshControl
-          refreshing={query.isRefetching}
-          onRefresh={() => void query.refetch()}
+          refreshing={pull.refreshing}
+          onRefresh={pull.onRefresh}
           tintColor={colors.primary}
           colors={[colors.primary]}
         />

@@ -49,6 +49,8 @@ import {
   SpinnerGapIcon,
   TrashIcon,
   WarningCircleIcon,
+  PushPinIcon,
+  PushPinSlashIcon,
 } from "@phosphor-icons/react";
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { DifficultySelector } from "../DifficultySelector";
@@ -59,6 +61,7 @@ import { useDetachTag } from "../hooks/useDetachTag";
 import type { NoteItem, Tag } from "../new-note-form/types";
 import { useRestoreNote } from "../hooks/useRestoreNote";
 import { useSetNoteStatus } from "../hooks/usePausing";
+import { useSetPinned } from "../hooks/useSetPinned";
 import { useSetProject } from "../hooks/useSetProject";
 import { useUpdateNote } from "../hooks/useUpdateNote";
 import { MarkdownEditor } from "../MarkdownEditor";
@@ -160,6 +163,8 @@ export function NoteDetail({ note }: NoteDetailProps) {
   const { mutateAsync: attachTag } = useAttachTag({ noteId });
   const { mutateAsync: detachTag } = useDetachTag({ noteId });
   const { mutateAsync: setProject } = useSetProject({ noteId });
+  const { mutate: setPinned } = useSetPinned(noteId);
+  const pinned = note.pinned_at !== null;
   const { mutateAsync: setStatus, isPending: isChangingStatus } = useSetNoteStatus(noteId);
 
   const [name, setName] = useState(note.name);
@@ -275,6 +280,13 @@ export function NoteDetail({ note }: NoteDetailProps) {
         run: () => setZen(true),
       },
       {
+        id: "pin-note",
+        label: pinned ? "Unpin this note" : "Pin this note",
+        icon: pinned ? PushPinSlashIcon : PushPinIcon,
+        keywords: "pin favorite star keep top",
+        run: () => setPinned(!pinned),
+      },
+      {
         id: "trash-note",
         label: "Move this note to trash",
         icon: TrashIcon,
@@ -283,7 +295,7 @@ export function NoteDetail({ note }: NoteDetailProps) {
         run: () => setDeleteOpen(true),
       },
     ],
-    [copyMarkdown, downloadMarkdown],
+    [copyMarkdown, downloadMarkdown, pinned, setPinned],
   );
   usePageCommands("note-detail", pageCommands);
 
@@ -646,6 +658,18 @@ export function NoteDetail({ note }: NoteDetailProps) {
                 }
               />
               <PopoverContent align="end" className="w-52 gap-0 p-1">
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  className="w-full justify-start"
+                  onClick={() => {
+                    setActionsOpen(false);
+                    setPinned(!pinned);
+                  }}
+                >
+                  {pinned ? <PushPinSlashIcon /> : <PushPinIcon />}
+                  {pinned ? "Unpin note" : "Pin note"}
+                </Button>
                 <Button
                   size="sm"
                   variant="ghost"

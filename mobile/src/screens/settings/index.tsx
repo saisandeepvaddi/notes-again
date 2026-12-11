@@ -142,6 +142,16 @@ export function SettingsScreen() {
         <ReadingFontPicker />
       </Card>
 
+      <Card>
+        <NavRow
+          label="Statistics"
+          description="Streak, recall and what’s coming up"
+          ios="chart.bar"
+          android="bar_chart"
+          onPress={() => router.push("/stats")}
+        />
+      </Card>
+
       <SchedulingCard />
 
       <Card><NavRow label="Discuss" description="AI provider, model and your own API key" ios="text.bubble" android="chat" onPress={() => router.push("/discuss-settings")} /></Card>

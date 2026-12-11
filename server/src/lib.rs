@@ -22,6 +22,7 @@ pub mod scheduling;
 pub mod search;
 pub mod sql;
 pub mod state;
+pub mod stats;
 pub mod sync;
 pub mod system;
 pub mod text;

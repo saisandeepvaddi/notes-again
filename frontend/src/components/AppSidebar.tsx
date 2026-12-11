@@ -15,6 +15,7 @@ import {
   NotebookIcon,
   RepeatIcon,
   SignOutIcon,
+  ChartBarIcon,
   ChatsIcon,
   TrashIcon,
   TreeStructureIcon,
@@ -41,6 +42,7 @@ const DESKTOP_DOWNLOAD_URL = "https://github.com/saisandeepvaddi/notes-again/rel
 const NAV_ITEMS = [
   { to: "/notes", label: "All Notes", icon: NotebookIcon, shortcut: "go.notes" },
   { to: "/review", label: "Review", icon: RepeatIcon, shortcut: "go.review" },
+  { to: "/stats", label: "Statistics", icon: ChartBarIcon, shortcut: null },
   { to: "/chat", label: "AI chat", icon: ChatsIcon, shortcut: "go.chat" },
   { to: "/import", label: "Import", icon: UploadSimpleIcon, shortcut: null },
   { to: "/organize", label: "Organize", icon: TreeStructureIcon, shortcut: "go.organize" },

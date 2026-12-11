@@ -32,6 +32,7 @@ import {
   TreeStructureIcon,
   UploadSimpleIcon,
   WarningCircleIcon,
+  ChartBarIcon,
 } from "@phosphor-icons/react";
 import { useNavigate, useRouterState } from "@tanstack/react-router";
 import { Command as CommandPrimitive } from "cmdk";
@@ -108,6 +109,14 @@ function useAppCommands(): AppCommand[] {
       keywords: "due study practice",
       hint: dueCount > 0 ? `${dueCount.toLocaleString()} due` : undefined,
       run: () => navigate({ to: "/review" }),
+    },
+    {
+      id: "go-stats",
+      section: go,
+      label: "Statistics",
+      icon: ChartBarIcon,
+      keywords: "streak recall progress reviews",
+      run: () => navigate({ to: "/stats" }),
     },
     {
       id: "go-import",

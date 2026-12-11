@@ -16,6 +16,7 @@ import { Route as ImportRouteImport } from './routes/import'
 import { Route as OrganizeRouteImport } from './routes/organize'
 import { Route as ReviewRouteImport } from './routes/review'
 import { Route as SettingsRouteImport } from './routes/settings'
+import { Route as StatsRouteImport } from './routes/stats'
 import { Route as TrashRouteImport } from './routes/trash'
 import { Route as NotesIndexRouteImport } from './routes/notes/index'
 import { Route as NotesNoteIdRouteImport } from './routes/notes/$noteId'
@@ -56,6 +57,11 @@ const SettingsRoute = SettingsRouteImport.update({
   path: '/settings',
   getParentRoute: () => rootRouteImport,
 } as any)
+const StatsRoute = StatsRouteImport.update({
+  id: '/stats',
+  path: '/stats',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const TrashRoute = TrashRouteImport.update({
   id: '/trash',
   path: '/trash',
@@ -85,6 +91,7 @@ export interface FileRoutesByFullPath {
   '/organize': typeof OrganizeRoute
   '/review': typeof ReviewRoute
   '/settings': typeof SettingsRoute
+  '/stats': typeof StatsRoute
   '/trash': typeof TrashRoute
   '/notes/$noteId': typeof NotesNoteIdRoute
   '/notes/new': typeof NotesNewRoute
@@ -98,6 +105,7 @@ export interface FileRoutesByTo {
   '/organize': typeof OrganizeRoute
   '/review': typeof ReviewRoute
   '/settings': typeof SettingsRoute
+  '/stats': typeof StatsRoute
   '/trash': typeof TrashRoute
   '/notes/$noteId': typeof NotesNoteIdRoute
   '/notes/new': typeof NotesNewRoute
@@ -112,6 +120,7 @@ export interface FileRoutesById {
   '/organize': typeof OrganizeRoute
   '/review': typeof ReviewRoute
   '/settings': typeof SettingsRoute
+  '/stats': typeof StatsRoute
   '/trash': typeof TrashRoute
   '/notes/$noteId': typeof NotesNoteIdRoute
   '/notes/new': typeof NotesNewRoute
@@ -127,6 +136,7 @@ export interface FileRouteTypes {
     | '/organize'
     | '/review'
     | '/settings'
+    | '/stats'
     | '/trash'
     | '/notes/$noteId'
     | '/notes/new'
@@ -140,6 +150,7 @@ export interface FileRouteTypes {
     | '/organize'
     | '/review'
     | '/settings'
+    | '/stats'
     | '/trash'
     | '/notes/$noteId'
     | '/notes/new'
@@ -153,6 +164,7 @@ export interface FileRouteTypes {
     | '/organize'
     | '/review'
     | '/settings'
+    | '/stats'
     | '/trash'
     | '/notes/$noteId'
     | '/notes/new'
@@ -167,6 +179,7 @@ export interface RootRouteChildren {
   OrganizeRoute: typeof OrganizeRoute
   ReviewRoute: typeof ReviewRoute
   SettingsRoute: typeof SettingsRoute
+  StatsRoute: typeof StatsRoute
   TrashRoute: typeof TrashRoute
   NotesNoteIdRoute: typeof NotesNoteIdRoute
   NotesNewRoute: typeof NotesNewRoute
@@ -224,6 +237,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SettingsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/stats': {
+      id: '/stats'
+      path: '/stats'
+      fullPath: '/stats'
+      preLoaderRoute: typeof StatsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/trash': {
       id: '/trash'
       path: '/trash'
@@ -263,6 +283,7 @@ const rootRouteChildren: RootRouteChildren = {
   OrganizeRoute: OrganizeRoute,
   ReviewRoute: ReviewRoute,
   SettingsRoute: SettingsRoute,
+  StatsRoute: StatsRoute,
   TrashRoute: TrashRoute,
   NotesNoteIdRoute: NotesNoteIdRoute,
   NotesNewRoute: NotesNewRoute,

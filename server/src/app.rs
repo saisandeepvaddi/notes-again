@@ -37,6 +37,7 @@ fn api_router(state: &AppState) -> Router<AppState> {
         .merge(crate::imports::router())
         .merge(crate::auth::tokens::router())
         .merge(crate::system::router())
+        .merge(crate::stats::router())
         .merge(crate::diagnostics::router())
         .merge(crate::search::router())
         .merge(crate::discussion::router())

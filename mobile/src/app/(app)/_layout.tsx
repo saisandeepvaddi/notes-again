@@ -1,5 +1,6 @@
 import { Stack } from "expo-router";
 import { useStackOptions } from "@/hooks/use-stack-options";
+import { ReminderSync } from "@/reminders/reminder-sync";
 import { ShareInHandler } from "@/share/share-in";
 
 export default function AppLayout() {
@@ -7,6 +8,7 @@ export default function AppLayout() {
   return (
     <>
     <ShareInHandler />
+    <ReminderSync />
     <Stack screenOptions={options}>
       <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
       <Stack.Screen name="note/[id]" options={{ title: "" }} />

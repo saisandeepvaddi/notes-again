@@ -17,6 +17,7 @@ import { useTheme } from "@/hooks/use-theme";
 import { shareDiagnostics } from "@/utils/diagnostics";
 import { space } from "@/theme";
 import { ReadingFontPicker } from "./reading-font-picker";
+import { ReminderCard } from "./reminder-card";
 
 const METHOD_LABELS: Record<"password" | "token" | "open", string> = {
   password: "Username and password",
@@ -153,6 +154,8 @@ export function SettingsScreen() {
       </Card>
 
       <SchedulingCard />
+
+      <ReminderCard />
 
       <Card><NavRow label="Discuss" description="AI provider, model and your own API key" ios="text.bubble" android="chat" onPress={() => router.push("/discuss-settings")} /></Card>
 

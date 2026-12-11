@@ -42,6 +42,7 @@ Follow [DESIGN.md](../DESIGN.md), sized for touch: 44pt minimum targets, 15–17
 - A `RefreshControl` whose `refreshing` follows a query sticks over the large title on iOS when the refetch happens off screen. Use `usePullRefresh` so only a pull shows the spinner.
 - iOS 26: a header button that returns `null` and later renders again can stay blank. Keep it mounted and disable it instead (`Select` on Notes).
 - iOS 26: setting `headerStyle.backgroundColor` hides large titles. The header picks up the paper color from the navigation theme instead.
+- A simulator build made with `CODE_SIGNING_ALLOWED=NO` has no keychain, so everything in SecureStore silently fails to save. Pass `CODE_SIGN_IDENTITY=-` when testing a setting.
 - `<Link asChild>` drops a `Pressable`'s function `style`, so rows navigate with `router.push`.
 
 ## Verify

@@ -75,7 +75,8 @@
         }
       ],
       "expo-sharing",
-      "./plugins/with-scene-lifecycle"
+      "./plugins/with-scene-lifecycle",
+      "./plugins/without-push-entitlement"
     ],
     "experiments": {
       "typedRoutes": true,

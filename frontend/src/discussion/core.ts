@@ -122,12 +122,12 @@ export interface Turn {
 export function historyFor(turns: Turn[]) {
   const messages = turns
     .filter((turn) => turn.status === "done")
-    .slice(-3)
+    .slice(-20)
     .flatMap((turn) => [
       { role: "user" as const, content: turn.question },
       { role: "assistant" as const, content: turn.answer },
     ]);
-  while (messages.reduce((size, message) => size + Array.from(message.content).length, 0) > 8_000)
+  while (messages.reduce((size, message) => size + Array.from(message.content).length, 0) > 100_000)
     messages.splice(0, 2);
   return messages;
 }
@@ -221,4 +221,6 @@ export interface DiscussionBody {
   question: string;
   history: ReturnType<typeof historyFor>;
   scope?: ChatScope;
+  note_id?: number;
+  read_only?: boolean;
 }

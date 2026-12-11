@@ -127,12 +127,14 @@ const turn = (id: number, status: Turn["status"], size = 10): Turn => ({
 });
 
 describe("historyFor", () => {
-  it("keeps only the last three completed pairs", () => {
+  it("sends completed pairs and leaves trimming to the server", () => {
     const turns = [1, 2, 3, 4, 5].map((n) => turn(n, "done"));
     turns.splice(2, 0, turn(9, "error"), turn(8, "stopped"));
     const history = historyFor(turns);
-    expect(history).toHaveLength(6);
+    expect(history).toHaveLength(10);
     expect(history.map((m) => m.content).filter((c) => c.startsWith("q"))).toEqual([
+      "q1",
+      "q2",
       "q3",
       "q4",
       "q5",
@@ -141,17 +143,17 @@ describe("historyFor", () => {
 
   it("drops oldest pairs beyond the character budget", () => {
     const history = historyFor([
-      turn(1, "done", 5000),
-      turn(2, "done", 5000),
+      turn(1, "done", 60_000),
+      turn(2, "done", 60_000),
       turn(3, "done", 100),
     ]);
     const size = history.reduce((sum, m) => sum + Array.from(m.content).length, 0);
-    expect(size).toBeLessThanOrEqual(8000);
+    expect(size).toBeLessThanOrEqual(100_000);
     expect(history[0].content).toBe("q2");
   });
 
   it("counts characters, not UTF-16 units", () => {
-    const history = historyFor([{ ...turn(1, "done"), answer: "😀".repeat(3900) }]);
+    const history = historyFor([{ ...turn(1, "done"), answer: "😀".repeat(60_000) }]);
     expect(history).toHaveLength(2);
   });
 });

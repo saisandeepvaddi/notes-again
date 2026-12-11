@@ -239,7 +239,7 @@ async fn capture_token_cannot_go_beyond_capturing() {
         (Method::GET, "/api/search?q=abc"),
         (Method::GET, "/api/notes/1/markdown"),
         (Method::GET, "/api/sync/pull"),
-        (Method::POST, "/api/notes/1/discuss"),
+        (Method::POST, "/api/ai/agent"),
         (Method::POST, "/api/chat"),
         (Method::GET, "/api/notes/1/revisions"),
         (Method::GET, "/api/notes/1/archive"),

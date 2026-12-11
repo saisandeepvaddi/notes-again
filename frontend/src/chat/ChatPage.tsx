@@ -26,7 +26,7 @@ export function ChatPage() {
   const [groupId, setGroupId] = useState<number | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const createNote = useCreateNewNote();
-  const [mode, setMode] = useState<"passages" | "agent">("passages");
+  const [mode, setMode] = useState<"passages" | "agent">("agent");
   const scope: ChatScope | undefined =
     mode === "agent" || choice === "library"
       ? { kind: "library" }
@@ -73,6 +73,7 @@ export function ChatPage() {
       const thread = await fetchThread(id);
       const kind = thread.scope?.kind;
       const target = thread.scope as { id?: number } | null;
+      if (kind === "project" || kind === "tag") setMode("passages");
       setChoice(kind === "project" || kind === "tag" ? kind : "library");
       setGroupId(kind === "project" || kind === "tag" ? (target?.id ?? null) : null);
       savedTurns.current = thread.turns;
@@ -120,8 +121,8 @@ export function ChatPage() {
             disabled={chat.running}
             onChange={(event) => setMode(event.target.value as "passages" | "agent")}
           >
-            <option value="passages">Answer from passages</option>
             <option value="agent">Search and suggest edits</option>
+            <option value="passages">Answer from passages</option>
           </select>
         </label>
         {mode === "passages" && (

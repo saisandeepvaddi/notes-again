@@ -26,7 +26,7 @@ export function DiscussionScreen({ id }: { id: number }) {
   const transport = useCallback(
     async (body: DiscussionBody, signal: AbortSignal) => {
       await api(z.unknown(), "/ai/enabled", { method: "PUT", body: { enabled: true } });
-      return streamRequest(`/notes/${id}/discuss`, body, signal);
+      return streamRequest("/ai/agent", { ...body, note_id: id, read_only: true }, signal);
     },
     [id],
   );
@@ -100,10 +100,10 @@ export function DiscussionScreen({ id }: { id: number }) {
         {title}
       </AppText>
       <AppText variant="caption" tone="muted" selectable>
-        Only this saved note (up to 12,000 characters), your question and up to three recent
-        completed exchanges go to{" "}
+        This saved note (up to 12,000 characters), your question and this conversation go to{" "}
         {credentials.config.provider === "anthropic" ? "Anthropic" : "OpenAI"} through your Notes
-        Again backend. Charges and provider data policies apply. Your library is not sent.
+        Again backend. To answer, it can also search and read your other notes, but it cannot change
+        anything. Charges and provider data policies apply.
       </AppText>
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
         <Button
@@ -145,6 +145,11 @@ export function DiscussionScreen({ id }: { id: number }) {
           <AppText variant="heading" selectable>
             {turn.question}
           </AppText>
+          {turn.steps?.map((step, index) => (
+            <AppText key={index} variant="caption" tone="muted">
+              • {step}
+            </AppText>
+          ))}
           <AppText reading selectable>
             {turn.answer ||
               (turn.status === "streaming"
@@ -231,7 +236,7 @@ export function DiscussionScreen({ id }: { id: number }) {
         </Button>
       )}
       <AppText variant="caption" tone="muted" selectable>
-        Up to 1,200 output tokens per response. No automatic retries. Conversation stays in memory
+        No automatic retries. Conversation stays in memory
         while this screen is open; save an answer explicitly to keep it.
       </AppText>
     </KeyboardAwareScrollView>

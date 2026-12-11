@@ -432,3 +432,190 @@ async fn review_questions_become_a_suggestion_with_foldable_callouts() {
         400
     );
 }
+
+async fn sse_mock(frames: Vec<String>) -> (String, Arc<Mutex<Vec<Value>>>) {
+    let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let url = format!("http://{}/v1", listener.local_addr().unwrap());
+    let seen = Arc::new(Mutex::new(Vec::new()));
+    let log = seen.clone();
+    tokio::spawn(async move {
+        for frame in frames {
+            let Ok((mut socket, _)) = listener.accept().await else {
+                return;
+            };
+            let mut bytes = Vec::new();
+            let mut chunk = [0u8; 8192];
+            loop {
+                let n = socket.read(&mut chunk).await.unwrap_or(0);
+                if n == 0 {
+                    return;
+                }
+                bytes.extend_from_slice(&chunk[..n]);
+                let text = String::from_utf8_lossy(&bytes).to_string();
+                if let Some(split) = text.find("\r\n\r\n") {
+                    let length = text
+                        .lines()
+                        .find_map(|l| {
+                            l.to_ascii_lowercase()
+                                .strip_prefix("content-length:")
+                                .map(|v| v.trim().parse::<usize>().unwrap())
+                        })
+                        .unwrap_or(0);
+                    if bytes.len() >= split + 4 + length {
+                        log.lock()
+                            .unwrap()
+                            .push(serde_json::from_str(&text[split + 4..]).unwrap_or(Value::Null));
+                        break;
+                    }
+                }
+            }
+            let (status, kind) = if frame.starts_with("data:") {
+                ("200 OK", "text/event-stream")
+            } else {
+                ("400 Bad Request", "application/json")
+            };
+            let head = format!(
+                "HTTP/1.1 {status}\r\ncontent-type: {kind}\r\ncontent-length: {}\r\nconnection: close\r\n\r\n",
+                frame.len()
+            );
+            let _ = socket.write_all(head.as_bytes()).await;
+            let _ = socket.write_all(frame.as_bytes()).await;
+        }
+    });
+    (url, seen)
+}
+
+fn frames(values: Vec<Value>) -> String {
+    values
+        .iter()
+        .map(|value| format!("data: {value}\n\n"))
+        .collect::<String>()
+        + "data: [DONE]\n\n"
+}
+
+fn delta(delta: Value) -> Value {
+    json!({"choices": [{"delta": delta}]})
+}
+
+fn finish(reason: &str) -> Value {
+    json!({"choices": [{"delta": {}, "finish_reason": reason}]})
+}
+
+fn texts(stream: &[Value]) -> String {
+    stream
+        .iter()
+        .filter(|e| e["type"] == "delta")
+        .map(|e| e["text"].as_str().unwrap())
+        .collect()
+}
+
+#[tokio::test]
+async fn an_open_note_is_given_as_context_and_tool_calls_arrive_in_a_stream() {
+    let app = TestApp::new().await;
+    let note = app
+        .note(json!({"name": "Tides", "content": "The moon pulls the sea."}))
+        .await;
+    let (url, seen) = sse_mock(vec![
+        frames(vec![
+            delta(json!({"content": "Checking."})),
+            delta(
+                json!({"tool_calls": [{"index": 0, "id": "c1", "function": {"name": "search_notes", "arguments": "{\"que"}}]}),
+            ),
+            delta(json!({"tool_calls": [{"index": 0, "function": {"arguments": "ry\": \"moon\"}"}}]})),
+            finish("tool_calls"),
+        ]),
+        frames(vec![
+            delta(json!({"content": "The moon "})),
+            delta(json!({"content": "[1]."})),
+            finish("stop"),
+        ]),
+    ])
+    .await;
+    configure(&app, &url).await;
+
+    let history = json!([
+        {"role": "user", "content": "What is a tide?"},
+        {"role": "assistant", "content": "z".repeat(40_000)},
+    ]);
+    let response = app
+        .post("/api/ai/agent")
+        .json(json!({"stored": true, "question": "Why?", "note_id": id(&note), "history": history}))
+        .send()
+        .await;
+    assert_eq!(response.code(), 200, "{}", response.text());
+    let stream = events(&response.text());
+
+    let context = stream.iter().find(|e| e["type"] == "context").unwrap();
+    assert_eq!(context["context"]["content"], "The moon pulls the sea.");
+    assert_eq!(texts(&stream), "Checking.\n\nThe moon [1].");
+    assert_eq!(
+        stream.iter().find(|e| e["type"] == "step").unwrap()["tool"],
+        "search_notes"
+    );
+
+    let bodies = seen.lock().unwrap().clone();
+    assert_eq!(bodies[0]["stream"], true);
+    let messages = bodies[0]["messages"].as_array().unwrap();
+    assert!(
+        messages[1]["content"]
+            .as_str()
+            .unwrap()
+            .contains("pulls the sea")
+    );
+    assert_eq!(messages[2]["content"], "What is a tide?");
+    assert!(messages[3]["content"].as_str().unwrap().ends_with("[…]"));
+    assert_eq!(messages[4]["content"], "Why?");
+    let call = &bodies[1]["messages"][5]["tool_calls"][0]["function"];
+    assert_eq!(call["arguments"], "{\"query\": \"moon\"}");
+}
+
+#[tokio::test]
+async fn a_read_only_conversation_cannot_propose_anything() {
+    let app = TestApp::new().await;
+    let note = app.note(json!({"name": "Keep", "content": "As is."})).await;
+    let (url, seen) = mock(vec![
+        turn(
+            vec![call(
+                "c1",
+                "propose_edit",
+                json!({"note_id": id(&note), "new_content": "Changed", "summary": "x"}),
+            )],
+            None,
+        ),
+        turn(vec![], Some("I can only read.")),
+    ])
+    .await;
+    configure(&app, &url).await;
+
+    let response = app
+        .post("/api/ai/agent")
+        .json(json!({"stored": true, "question": "Change it", "read_only": true}))
+        .send()
+        .await;
+    let stream = events(&response.text());
+    assert!(!stream.iter().any(|e| e["type"] == "proposal"));
+    let bodies = seen.lock().unwrap().clone();
+    assert_eq!(bodies[0]["tools"].as_array().unwrap().len(), 3);
+}
+
+#[tokio::test]
+async fn a_local_model_without_tools_still_answers() {
+    let app = TestApp::new().await;
+    let (url, seen) = sse_mock(vec![
+        json!({"error": "tools are not supported"}).to_string(),
+        frames(vec![
+            delta(json!({"content": "Plain answer."})),
+            finish("stop"),
+        ]),
+    ])
+    .await;
+    configure(&app, &url).await;
+
+    let stream = ask(&app, "Hello").await;
+    assert_eq!(texts(&stream), "Plain answer.");
+    assert!(stream.iter().any(|e| e["type"] == "limit"));
+    assert!(!stream.iter().any(|e| e["type"] == "error"));
+    let bodies = seen.lock().unwrap().clone();
+    assert!(bodies[0]["tools"].is_array());
+    assert!(bodies[1].get("tools").is_none());
+}

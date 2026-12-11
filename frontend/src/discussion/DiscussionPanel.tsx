@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { SparkleIcon } from "@phosphor-icons/react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import {
   AlertDialog,
@@ -42,11 +43,11 @@ export function DiscussionPanel({ noteId, title, open, onOpenChange, beforeSend 
   const ai = useAiConfig();
   const transport = useCallback(
     async (body: DiscussionBody, signal: AbortSignal) =>
-      fetch(`${getURL()}/notes/${noteId}/discuss`, {
+      fetch(`${getURL()}/ai/agent`, {
         method: "POST",
         headers: await getHeaders(),
-        body: JSON.stringify(body),
-        signal: AbortSignal.any([signal, AbortSignal.timeout(95_000)]),
+        body: JSON.stringify({ ...body, note_id: noteId }),
+        signal: AbortSignal.any([signal, AbortSignal.timeout(170_000)]),
         credentials: "same-origin",
       }),
     [noteId],
@@ -104,12 +105,14 @@ export function DiscussionPanel({ noteId, title, open, onOpenChange, beforeSend 
       <Sheet open={open} onOpenChange={onOpenChange}>
         <SheetContent className="gap-0 data-[side=right]:w-full data-[side=right]:sm:max-w-xl">
           <SheetHeader className="shrink-0 border-b pr-12">
-            <SheetTitle>Ask AI</SheetTitle>
+            <SheetTitle className="flex items-center gap-1.5">
+              <SparkleIcon aria-hidden /> Ask AI
+            </SheetTitle>
             <SheetDescription className="truncate">{title || "Untitled note"}</SheetDescription>
           </SheetHeader>
           <div className="flex shrink-0 items-center justify-between gap-2 border-b px-4 py-1.5 text-xs text-muted-foreground">
-            <span className="truncate">
-              Sends this note's saved text and your question to {providerLabel(ai.data)}.
+            <span className="min-w-0">
+              {providerLabel(ai.data)} gets this note and chat, and can read your other notes.
             </span>
             <div className="flex shrink-0 items-center gap-1">
               <Button

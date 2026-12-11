@@ -26,7 +26,7 @@ async function mockDiscuss(
   ) => { status?: number; body: string; delay?: number },
 ) {
   const requests: Record<string, unknown>[] = [];
-  await page.route("**/api/notes/*/discuss", async (route) => {
+  await page.route("**/api/ai/agent", async (route) => {
     const body = route.request().postDataJSON();
     requests.push(body);
     const reply = respond(body, requests.length);
@@ -43,7 +43,7 @@ async function mockDiscuss(
 async function openDiscuss(page: Page, noteId: number) {
   await page.request.put(`${API_URL}/ai/enabled`, { data: { enabled: true } });
   await page.goto(`/notes/${noteId}`);
-  await page.getByRole("button", { name: "AI", exact: true }).click();
+  await page.getByRole("button", { name: "Ask AI", exact: true }).click();
   const sheet = page.getByRole("dialog");
   await expect(sheet.getByText("Ask AI", { exact: true })).toBeVisible();
   return sheet;
@@ -56,7 +56,7 @@ async function configure(sheet: ReturnType<Page["getByRole"]>) {
   });
   await page.request.put(`${API_URL}/ai/enabled`, { data: { enabled: true } });
   await page.reload();
-  await page.getByRole("button", { name: "AI", exact: true }).click();
+  await page.getByRole("button", { name: "Ask AI", exact: true }).click();
   await expect(sheet.getByText("Ask AI", { exact: true })).toBeVisible();
 }
 

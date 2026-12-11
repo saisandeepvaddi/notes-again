@@ -26,10 +26,9 @@ async fn enable(app: &TestApp) {
 }
 
 async fn discuss(app: &TestApp, note: i64, payload: Value) -> Res {
-    app.post(&format!("/api/notes/{note}/discuss"))
-        .json(payload)
-        .send()
-        .await
+    let mut payload = payload;
+    payload["note_id"] = json!(note);
+    app.post("/api/ai/agent").json(payload).send().await
 }
 
 #[tokio::test]
@@ -38,9 +37,9 @@ async fn rejects_invalid_requests_before_any_provider_call() {
     enable(&app).await;
     let note = id(&app.named("n").await);
     let long_question = "q".repeat(2_001);
-    let big_history = json!([{"role": "user", "content": "x".repeat(8_001)}]);
+    let big_history = json!([{"role": "user", "content": "x".repeat(100_001)}]);
     let many = json!(
-        (0..7)
+        (0..41)
             .map(|_| json!({"role": "user", "content": "a"}))
             .collect::<Vec<_>>()
     );
@@ -107,7 +106,7 @@ async fn requires_authentication() {
     })
     .await;
     let response = app
-        .post("/api/notes/1/discuss")
+        .post("/api/ai/agent")
         .without_cookies()
         .json(body(json!({})))
         .send()
@@ -261,8 +260,8 @@ async fn stored_settings_drive_requests_and_the_connection_test() {
     enable(&app).await;
     let note = id(&app.named("n").await);
     let missing = app
-        .post(&format!("/api/notes/{note}/discuss"))
-        .json(json!({"stored": true, "question": "hi"}))
+        .post("/api/ai/agent")
+        .json(json!({"stored": true, "question": "hi", "note_id": note}))
         .send()
         .await;
     assert_eq!(missing.code(), 400);

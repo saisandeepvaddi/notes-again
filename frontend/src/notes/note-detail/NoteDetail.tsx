@@ -37,22 +37,23 @@ import { Link, useBlocker, useNavigate } from "@tanstack/react-router";
 import {
   ArrowLeftIcon,
   ArrowsInSimpleIcon,
-  ClockCounterClockwiseIcon,
-  LinkSimpleIcon,
-  PaperclipIcon,
   CheckCircleIcon,
+  ClockCounterClockwiseIcon,
   ClockIcon,
+  CopyIcon,
   DotsThreeIcon,
   DownloadSimpleIcon,
+  FilesIcon,
   LinkIcon,
+  LinkSimpleIcon,
   MarkdownLogoIcon,
+  PaperclipIcon,
+  PushPinIcon,
+  PushPinSlashIcon,
+  SparkleIcon,
   SpinnerGapIcon,
   TrashIcon,
   WarningCircleIcon,
-  PushPinIcon,
-  PushPinSlashIcon,
-  CopyIcon,
-  FilesIcon,
 } from "@phosphor-icons/react";
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { DifficultySelector } from "../DifficultySelector";
@@ -665,7 +666,8 @@ export function NoteDetail({ note }: NoteDetailProps) {
                   );
                 }}
               >
-                AI
+                <SparkleIcon aria-hidden />
+                <span className="sr-only @min-[32rem]:not-sr-only">Ask AI</span>
               </Button>
             )}
             <span

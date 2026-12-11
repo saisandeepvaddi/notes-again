@@ -45,6 +45,7 @@ test.describe("library chat", () => {
     });
     await page.request.put(`${API_URL}/ai/enabled`, { data: { enabled: true } });
     await page.goto("/chat");
+    await page.getByLabel("Mode").selectOption("passages");
     await page.getByLabel("Your question").fill("Where does ATP come from?");
     await page.getByRole("button", { name: "Send", exact: true }).click();
 
@@ -68,6 +69,7 @@ test.describe("library chat", () => {
     });
     await page.request.put(`${API_URL}/ai/enabled`, { data: { enabled: true } });
     await page.goto("/chat");
+    await page.getByLabel("Mode").selectOption("passages");
     await page.getByLabel("Ask about").selectOption("project");
     await page.getByLabel("Your question").fill("Anything?");
     await expect(page.getByRole("button", { name: "Send", exact: true })).toBeDisabled();
@@ -91,6 +93,7 @@ test.describe("library chat", () => {
     );
     const question = uniqueName("Remember me");
     await page.goto("/chat");
+    await page.getByLabel("Mode").selectOption("passages");
     await page.getByLabel("Your question").fill(question);
     await page.getByRole("button", { name: "Send", exact: true }).click();
     await expect(page.getByText("Kept answer.")).toBeVisible();
@@ -146,7 +149,6 @@ test.describe("library chat", () => {
       });
     });
     await page.goto("/chat");
-    await page.getByLabel("Mode").selectOption("agent");
     await page.getByLabel("Your question").fill("Improve my tides note");
     await page.getByRole("button", { name: "Send", exact: true }).click();
     await expect(page.getByText('Searched notes for "tides" (2 passages)')).toBeVisible();

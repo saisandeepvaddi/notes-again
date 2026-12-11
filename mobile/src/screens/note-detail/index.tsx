@@ -446,7 +446,7 @@ function EditableNote({
                   { id: "pin", title: pinned ? "Unpin note" : "Pin note" },
                   { id: "duplicate", title: "Duplicate" },
                   { id: "template", title: "Save as template" },
-                  { id: "discuss", title: "Discuss this note" },
+                  { id: "discuss", title: "Ask AI", image: "sparkles" },
                   { id: "link", title: "Link a note" },
                   { id: "history", title: "History" },
                   { id: "photo", title: "Attach from photo library" },

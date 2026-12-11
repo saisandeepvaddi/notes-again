@@ -7,7 +7,9 @@ use serde::Serialize;
 use serde_json::json;
 use sqlx::AssertSqlSafe;
 
-use super::{DiscussionRequest, MAX_QUESTION, Prompt, Scope, provider, sse, validate};
+use super::{
+    DiscussionRequest, MAX_QUESTION, Prompt, Role, Scope, memory, provider, sse, validate,
+};
 use crate::error::{ApiError, Body};
 use crate::sql::{Value, bind_as};
 use crate::state::AppState;
@@ -188,6 +190,29 @@ pub(super) async fn candidates(
         .await?)
 }
 
+async fn retrieve(
+    db: &crate::db::Pool,
+    scope: &Scope,
+    request: &DiscussionRequest,
+) -> Result<Vec<Passage>, ApiError> {
+    let explicit = matches!(scope, Scope::Notes { .. });
+    let words = keywords(&request.question);
+    let found = pick_passages(&candidates(db, scope, &words).await?, &words, explicit);
+    let previous = request
+        .history
+        .iter()
+        .rev()
+        .find(|message| matches!(message.role, Role::User));
+    match previous {
+        Some(previous) if found.is_empty() => {
+            let words = keywords(&format!("{} {}", request.question, previous.content));
+            let notes = candidates(db, scope, &words).await?;
+            Ok(pick_passages(&notes, &words, explicit))
+        }
+        _ => Ok(found),
+    }
+}
+
 pub(super) async fn chat(
     State(state): State<AppState>,
     Body(mut request): Body<DiscussionRequest>,
@@ -198,9 +223,8 @@ pub(super) async fn chat(
         .scope
         .clone()
         .ok_or_else(|| ApiError::bad_request("Choose what to ask about."))?;
-    let words = keywords(&request.question);
-    let notes = candidates(&state.db, &scope, &words).await?;
-    let passages = pick_passages(&notes, &words, matches!(scope, Scope::Notes { .. }));
+    let passages = retrieve(&state.db, &scope, &request).await?;
+    request.history = memory::fit(&request.history);
     if passages.is_empty() {
         return Err(ApiError::new(
             StatusCode::UNPROCESSABLE_ENTITY,

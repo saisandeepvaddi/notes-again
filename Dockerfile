@@ -4,7 +4,7 @@
 FROM node:22-slim AS frontend
 WORKDIR /app/frontend
 
-RUN corepack enable && corepack prepare pnpm@10.6.4 --activate
+RUN npm install -g pnpm@12.4.1
 
 # Deps first (cached unless the lockfile changes); the pnpm store is a cache
 # mount so even a lockfile change only fetches the packages that are new.

@@ -50,6 +50,4 @@ jobs:
         with:
           workspaces: mobile/modules/notes-core/rust
       - run: cargo install cargo-ndk --locked
-      - run: mobile/modules/notes-core/scripts/build-android.sh
-        env:
-          ANDROID_NDK_HOME: ${{ env.ANDROID_NDK_LATEST_HOME }}
+      - run: ANDROID_NDK_HOME="$ANDROID_NDK_LATEST_HOME" mobile/modules/notes-core/scripts/build-android.sh

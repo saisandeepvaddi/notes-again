@@ -102,6 +102,24 @@ pub struct Config {
     pub admin_username: String,
     pub admin_password: String,
     pub ai_catalog_url: String,
+    pub ai_endpoints: AiEndpoints,
+}
+
+#[derive(Clone, Debug)]
+pub struct AiEndpoints {
+    pub openrouter: String,
+    pub openai_auth: String,
+    pub openai_api: String,
+}
+
+impl Default for AiEndpoints {
+    fn default() -> Self {
+        AiEndpoints {
+            openrouter: "https://openrouter.ai".into(),
+            openai_auth: "https://auth.openai.com".into(),
+            openai_api: "https://api.openai.com/v1".into(),
+        }
+    }
 }
 
 fn var(name: &str) -> String {
@@ -342,6 +360,7 @@ impl Config {
             admin_password: env_or_file("ADMIN_PASSWORD")?,
             ai_catalog_url: env::var("AI_CATALOG_URL")
                 .unwrap_or_else(|_| crate::discussion::CATALOG_SOURCE.into()),
+            ai_endpoints: AiEndpoints::default(),
         })
     }
 
@@ -370,6 +389,7 @@ impl Config {
             admin_username: String::new(),
             admin_password: String::new(),
             ai_catalog_url: crate::discussion::CATALOG_SOURCE.into(),
+            ai_endpoints: AiEndpoints::default(),
         }
     }
 

@@ -69,6 +69,27 @@ impl Reply {
             return;
         }
         match self.provider {
+            Provider::Responses => match value["type"].as_str().unwrap_or_default() {
+                "response.output_text.delta" => {
+                    if let Some(text) = value["delta"].as_str() {
+                        self.delta(text);
+                    }
+                }
+                kind @ ("response.completed" | "response.incomplete") => {
+                    let usage = &value["response"]["usage"];
+                    self.queued.push_back(json!({"type":"usage", "input_tokens":usage["input_tokens"], "output_tokens":usage["output_tokens"]}));
+                    if kind == "response.incomplete" {
+                        self.queued.push_back(json!({"type":"limit", "message":"The response reached its output limit."}));
+                    }
+                    self.done = true;
+                    self.ended = true;
+                    self.queued.push_back(json!({"type":"done"}));
+                }
+                "response.failed" => self.fail(
+                    "The provider interrupted this response. The partial answer has been kept.",
+                ),
+                _ => {}
+            },
             Provider::Openai => {
                 if let Some(text) = value["choices"][0]["delta"]["content"].as_str() {
                     self.delta(text);

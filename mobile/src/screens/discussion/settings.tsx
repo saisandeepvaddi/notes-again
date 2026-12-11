@@ -3,6 +3,7 @@ import { useState } from "react";
 import { Linking } from "react-native";
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 import {
+  CHATGPT,
   CUSTOM,
   EMPTY_INPUT,
   inputFor,
@@ -19,6 +20,7 @@ import {
   useSetAiEnabled,
   useTestAiConfig,
 } from "@/api/ai";
+import { AccountSignIn } from "@/components/account-sign-in";
 import { AppText } from "@/components/app-text";
 import { Button } from "@/components/button";
 import { Card } from "@/components/card";
@@ -43,6 +45,11 @@ export function AiSettingsScreen() {
 function AiSettingsForm({ view }: { view: AiConfigView }) {
   const { colors, scheme } = useTheme();
   const [config, setConfig] = useState(() => (view.configured ? inputFor(view) : EMPTY_INPUT));
+  const [shown, setShown] = useState(view);
+  if (shown !== view) {
+    setShown(view);
+    if (view.configured) setConfig(inputFor(view));
+  }
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const setEnabled = useSetAiEnabled();
@@ -52,6 +59,7 @@ function AiSettingsForm({ view }: { view: AiConfigView }) {
   const catalog = useAiCatalog(view.enabled);
   const provider = catalog.data?.providers.find((item) => item.id === config.choice);
   const custom = config.choice === CUSTOM;
+  const account = config.choice === CHATGPT;
   const busy = setEnabled.isPending || save.isPending || forget.isPending || test.isPending;
 
   const run = async (action: () => Promise<unknown>, done: string) => {
@@ -94,6 +102,7 @@ function AiSettingsForm({ view }: { view: AiConfigView }) {
       </Card>
       {view.enabled && (
         <Card>
+          <AccountSignIn disabled={busy} />
           <SearchPicker
             label="Provider"
             value={config.choice}
@@ -136,20 +145,28 @@ function AiSettingsForm({ view }: { view: AiConfigView }) {
               disabled={busy}
             />
           )}
-          <TextField
-            label={custom ? "API key (optional for local models)" : "API key"}
-            accessibilityLabel="API key"
-            value={config.apiKey}
-            onChangeText={(apiKey) => setConfig({ ...config, apiKey })}
-            placeholder={view.has_key ? "Saved — leave blank to keep it" : ""}
-            hint="Stored encrypted on this phone. Never synced or exported."
-            maxLength={512}
-            secureTextEntry
-            autoCapitalize="none"
-            autoCorrect={false}
-            autoComplete="off"
-            editable={!busy}
-          />
+          {account ? (
+            <AppText variant="caption" tone="muted">
+              {view.signed_out
+                ? "The sign-in ended. Continue with ChatGPT again."
+                : `Signed in with ChatGPT${view.account ? ` as ${view.account}` : ""}. Remove signs out.`}
+            </AppText>
+          ) : (
+            <TextField
+              label={custom ? "API key (optional for local models)" : "API key"}
+              accessibilityLabel="API key"
+              value={config.apiKey}
+              onChangeText={(apiKey) => setConfig({ ...config, apiKey })}
+              placeholder={view.has_key ? "Saved — leave blank to keep it" : ""}
+              hint="Stored encrypted on this phone. Never synced or exported."
+              maxLength={512}
+              secureTextEntry
+              autoCapitalize="none"
+              autoCorrect={false}
+              autoComplete="off"
+              editable={!busy}
+            />
+          )}
           {provider?.doc ? (
             <Button variant="ghost" onPress={() => void Linking.openURL(provider.doc!)}>
               {`${provider.name} documentation`}

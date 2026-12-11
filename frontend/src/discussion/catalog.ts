@@ -7,7 +7,7 @@ export const CatalogSchema = z.object({
     z.object({
       id: z.string(),
       name: z.string(),
-      wire: z.enum(["openai", "anthropic"]),
+      wire: z.enum(["openai", "anthropic", "responses"]),
       base_url: z.string().nullable(),
       doc: z.string().nullable(),
       models: z.array(
@@ -23,11 +23,13 @@ export type CatalogProvider = Catalog["providers"][number];
 export const AiConfigSchema = z.object({
   enabled: z.boolean().default(false),
   configured: z.boolean(),
-  provider: z.enum(["openai", "anthropic"]).optional(),
+  provider: z.enum(["openai", "anthropic", "responses"]).optional(),
   model: z.string().optional(),
   base_url: z.string().nullable().optional(),
   source: z.string().nullable().optional(),
   has_key: z.boolean().optional(),
+  account: z.string().nullable().optional(),
+  signed_out: z.boolean().optional(),
 });
 export type AiConfigView = z.infer<typeof AiConfigSchema>;
 
@@ -85,4 +87,44 @@ export const providerLabel = (view: AiConfigView | undefined) =>
       ? (/^[a-z]+:\/\/([^/]+)/i.exec(view.base_url)?.[1] ?? view.base_url)
       : view.provider === "anthropic"
         ? "Anthropic"
-        : "OpenAI";
+        : view.provider === "responses"
+          ? "ChatGPT"
+          : "OpenAI";
+
+export const CHATGPT = "chatgpt";
+
+export const SIGN_INS = [
+  { service: CHATGPT, label: "Continue with ChatGPT" },
+  { service: "openrouter", label: "Sign in with OpenRouter" },
+] as const;
+export type SignInService = (typeof SIGN_INS)[number]["service"];
+
+export const SIGN_IN_NOTE =
+  "No key to type. ChatGPT uses your Plus or Pro plan; OpenRouter bills your OpenRouter credits and offers models from many companies, Claude included. Anthropic does not let other apps use a Claude subscription.";
+
+export const SignInStartSchema = z.object({ attempt: z.string(), url: z.string() });
+export const SignInStatusSchema = z.object({
+  status: z.enum(["pending", "done", "error"]),
+  message: z.string().optional(),
+});
+
+export const canSignIn = (service: SignInService, origin: string) => {
+  const match = /^(https?):\/\/([^/:]+)/i.exec(origin);
+  if (!match) return false;
+  const local = match[2] === "127.0.0.1" || match[2] === "localhost";
+  return service === CHATGPT ? local && match[1] === "http" : local || match[1] === "https";
+};
+
+export async function waitForSignIn(
+  check: () => Promise<z.infer<typeof SignInStatusSchema>>,
+  cancelled: () => boolean,
+  pause: () => Promise<unknown> = () => new Promise((resolve) => setTimeout(resolve, 1500)),
+) {
+  for (let attempt = 0; attempt < 400 && !cancelled(); attempt += 1) {
+    await pause();
+    const result = await check().catch(() => ({ status: "pending" as const, message: undefined }));
+    if (result.status === "done") return true;
+    if (result.status === "error") throw new Error(result.message ?? "Sign-in did not finish.");
+  }
+  return false;
+}

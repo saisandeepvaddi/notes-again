@@ -1,10 +1,12 @@
 import { describe, expect, it } from "vitest";
 import {
   choiceOf,
+  canSignIn,
   configBody,
   inputFor,
   providerLabel,
   switchProvider,
+  waitForSignIn,
   type CatalogProvider,
 } from "../src/discussion/catalog";
 
@@ -50,5 +52,35 @@ describe("AI provider settings", () => {
     expect(inputFor(view).apiKey).toBe("");
     expect(providerLabel({ ...view, base_url: "https://api.x.ai/v1" })).toBe("api.x.ai");
     expect(providerLabel(undefined)).toBe("your provider");
+  });
+});
+
+describe("account sign-in", () => {
+  it("offers ChatGPT only where OpenAI can return to this device", () => {
+    expect(canSignIn("chatgpt", "http://127.0.0.1:47821")).toBe(true);
+    expect(canSignIn("chatgpt", "https://notes.example.com")).toBe(false);
+    expect(canSignIn("openrouter", "https://notes.example.com")).toBe(true);
+    expect(canSignIn("openrouter", "http://192.168.1.4:8000")).toBe(false);
+  });
+
+  it("waits through a failed check until the sign-in finishes", async () => {
+    const replies = [
+      () => Promise.reject(new Error("offline")),
+      () => Promise.resolve({ status: "pending" as const }),
+      () => Promise.resolve({ status: "done" as const }),
+    ];
+    const done = await waitForSignIn(
+      () => replies.shift()!(),
+      () => false,
+      () => Promise.resolve(),
+    );
+    expect(done).toBe(true);
+    await expect(
+      waitForSignIn(
+        () => Promise.resolve({ status: "error", message: "Sign-in was cancelled." }),
+        () => false,
+        () => Promise.resolve(),
+      ),
+    ).rejects.toThrow("cancelled");
   });
 });

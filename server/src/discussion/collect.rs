@@ -33,6 +33,7 @@ struct Assembled {
     tools: BTreeMap<u64, Tool>,
     input: u64,
     output: u64,
+    items: Vec<Value>,
     truncated: bool,
     done: bool,
 }
@@ -51,6 +52,26 @@ impl Assembled {
         }
         let mut delta = None;
         match provider {
+            Provider::Responses => match event["type"].as_str().unwrap_or_default() {
+                "response.output_text.delta" => {
+                    delta = event["delta"].as_str().map(str::to_string);
+                }
+                "response.output_item.done" => self.items.push(event["item"].clone()),
+                kind @ ("response.completed" | "response.incomplete") => {
+                    let usage = &event["response"]["usage"];
+                    self.input = usage["input_tokens"].as_u64().unwrap_or(0);
+                    self.output = usage["output_tokens"].as_u64().unwrap_or(0);
+                    if self.items.is_empty()
+                        && let Some(items) = event["response"]["output"].as_array()
+                    {
+                        self.items = items.clone();
+                    }
+                    self.truncated = kind == "response.incomplete";
+                    self.done = true;
+                }
+                "response.failed" => return Err(broken("The provider interrupted this response.")),
+                _ => {}
+            },
             Provider::Openai => {
                 let choice = &event["choices"][0];
                 delta = choice["delta"]["content"].as_str().map(str::to_string);
@@ -130,6 +151,7 @@ impl Assembled {
                 .map(|t| t.arguments.len())
                 .sum::<usize>()
                 > MAX_ARGUMENTS
+            || self.items.len() > 64
         {
             return Err(broken("The response exceeded its size limit."));
         }
@@ -138,6 +160,9 @@ impl Assembled {
 
     fn body(self, provider: Provider) -> Value {
         match provider {
+            Provider::Responses => {
+                json!({"output": self.items, "usage": {"input_tokens": self.input, "output_tokens": self.output}})
+            }
             Provider::Openai => {
                 let mut message = json!({"role": "assistant", "content": self.text});
                 if !self.tools.is_empty() {
@@ -179,7 +204,7 @@ pub(super) async fn turn(
         .map_err(Failure::Failed)?;
     let status = response.status().as_u16();
     if !response.status().is_success() {
-        let error = provider::status_error(status);
+        let error = provider::status_error(request.provider, status);
         return Err(match status {
             400 | 422 => Failure::Rejected(error),
             _ => Failure::Failed(error),

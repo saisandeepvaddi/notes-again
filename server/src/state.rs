@@ -23,6 +23,7 @@ pub struct Inner {
     pub desktop_port: OnceLock<u16>,
     pub lan: tokio::sync::Mutex<Option<crate::lan::LanListener>>,
     pub discussion_slots: Arc<tokio::sync::Semaphore>,
+    pub signins: crate::discussion::SignIns,
     pub opened_files: Mutex<HashSet<PathBuf>>,
 }
 
@@ -55,6 +56,7 @@ impl AppState {
             desktop_port: OnceLock::new(),
             lan: tokio::sync::Mutex::new(None),
             discussion_slots: Arc::new(tokio::sync::Semaphore::new(2)),
+            signins: Default::default(),
             opened_files: Mutex::new(HashSet::new()),
         }))
     }

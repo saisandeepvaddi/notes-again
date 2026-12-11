@@ -28,3 +28,21 @@ test("a provider and model are picked from the searchable list and saved", async
     has_key: true,
   });
 });
+
+test("signing in with an account needs no key", async ({ page, request }) => {
+  await request.put(`${API_URL}/ai/enabled`, { data: { enabled: true } });
+  await request.delete(`${API_URL}/ai/config`);
+  const started: unknown[] = [];
+  await page.route("**/api/ai/signin/openrouter", (route) => {
+    started.push(route.request().postDataJSON());
+    return route.fulfill({ json: { attempt: "a1", url: "about:blank" } });
+  });
+  await page.route("**/api/ai/signin/attempts/a1", (route) =>
+    route.fulfill({ json: { status: "done" } }),
+  );
+  await page.goto("/settings?section=discuss");
+  await expect(page.getByRole("button", { name: "Continue with ChatGPT" })).toBeVisible();
+  await page.getByRole("button", { name: "Sign in with OpenRouter" }).click();
+  await expect(page.getByText("Signed in.")).toBeVisible();
+  expect(started).toEqual([{ origin: new URL(API_URL).origin }]);
+});

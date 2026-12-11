@@ -78,6 +78,7 @@ fn tool_definitions(provider: Provider, read_only: bool) -> Value {
             .map(|(name, description, schema)| match provider {
                 Provider::Openai => json!({"type":"function","function":{"name":name,"description":description,"parameters":schema}}),
                 Provider::Anthropic => json!({"name":name,"description":description,"input_schema":schema}),
+                Provider::Responses => json!({"type":"function","name":name,"description":description,"parameters":schema,"strict":false}),
             })
             .collect(),
     )
@@ -105,6 +106,33 @@ fn parse_turn(provider: Provider, response: &Value) -> Result<Turn, ApiError> {
         )
     };
     match provider {
+        Provider::Responses => {
+            let items = response["output"].as_array().ok_or_else(bad)?.clone();
+            let text = items
+                .iter()
+                .filter(|item| item["type"] == "message")
+                .flat_map(|item| item["content"].as_array().into_iter().flatten())
+                .filter_map(|part| part["text"].as_str())
+                .collect::<Vec<_>>()
+                .join("");
+            let calls = items
+                .iter()
+                .filter(|item| item["type"] == "function_call")
+                .map(|item| Call {
+                    id: item["call_id"].as_str().unwrap_or_default().to_string(),
+                    name: item["name"].as_str().unwrap_or_default().to_string(),
+                    args: serde_json::from_str(item["arguments"].as_str().unwrap_or("{}"))
+                        .unwrap_or(Value::Null),
+                })
+                .collect();
+            Ok(Turn {
+                text,
+                calls,
+                assistant: items,
+                input: response["usage"]["input_tokens"].as_u64().unwrap_or(0),
+                output: response["usage"]["output_tokens"].as_u64().unwrap_or(0),
+            })
+        }
         Provider::Openai => {
             let message = response["choices"][0]["message"].clone();
             if !message.is_object() {
@@ -180,6 +208,14 @@ fn system(request: &DiscussionRequest) -> String {
 
 fn payload(request: &DiscussionRequest, messages: &[Value], tools: bool) -> Value {
     let mut body = match request.provider {
+        Provider::Responses => {
+            let mut input = vec![];
+            if tools {
+                input.push(json!({"type":"additional_tools","role":"developer","tools":tool_definitions(Provider::Responses, request.read_only)}));
+            }
+            input.extend_from_slice(messages);
+            return json!({"model":request.model,"instructions":system(request),"input":input,"store":false,"include":["reasoning.encrypted_content"]});
+        }
         Provider::Openai => {
             let limit = if request.base_url.is_some() {
                 "max_tokens"
@@ -505,6 +541,7 @@ async fn drive(
     for step in 0..MAX_STEPS {
         let mut reply = collect::turn(request, payload(request, &messages, tools), wrote, tx).await;
         if step == 0
+            && request.provider == Provider::Openai
             && request.base_url.is_some()
             && matches!(reply, Err(collect::Failure::Rejected(_)))
         {
@@ -574,6 +611,13 @@ async fn drive(
             results.push((call.id.clone(), content));
         }
         match request.provider {
+            Provider::Responses => {
+                messages.extend(turn.assistant);
+                for (id, content) in results {
+                    messages
+                        .push(json!({"type":"function_call_output","call_id":id,"output":content}));
+                }
+            }
             Provider::Openai => {
                 messages.extend(turn.assistant);
                 for (id, content) in results {
@@ -869,6 +913,9 @@ const QUESTION_SYSTEM: &str = "You write review questions from one note. Use onl
 
 fn plain_payload(request: &DiscussionRequest, system: &str, user: &str) -> Value {
     match request.provider {
+        Provider::Responses => {
+            json!({"model":request.model,"instructions":system,"input":[{"role":"user","content":user}],"store":false})
+        }
         Provider::Openai => {
             let limit = if request.base_url.is_some() {
                 "max_tokens"
@@ -888,6 +935,9 @@ fn plain_payload(request: &DiscussionRequest, system: &str, user: &str) -> Value
 
 fn reply_text(provider: Provider, response: &Value) -> String {
     match provider {
+        Provider::Responses => parse_turn(provider, response)
+            .map(|turn| turn.text)
+            .unwrap_or_default(),
         Provider::Openai => response["choices"][0]["message"]["content"]
             .as_str()
             .unwrap_or_default()

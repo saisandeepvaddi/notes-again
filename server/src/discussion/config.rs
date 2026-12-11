@@ -29,6 +29,39 @@ pub(super) struct Stored {
     pub api_key: String,
     #[serde(default)]
     pub source: Option<String>,
+    #[serde(default)]
+    pub chatgpt: Option<ChatGpt>,
+}
+
+#[derive(Clone, Deserialize, Serialize)]
+pub(super) struct ChatGpt {
+    pub client_id: String,
+    pub access_token: String,
+    pub refresh_token: String,
+    pub expires_at: i64,
+    pub email: Option<String>,
+}
+
+pub(super) async fn store(state: &AppState, stored: &Stored) -> Result<(), ApiError> {
+    let sealed = seal(
+        &state.config.db_path,
+        &serde_json::to_string(stored).unwrap(),
+    )?;
+    crate::db::set_device_setting(&state.db, SETTING, Some(&sealed)).await?;
+    Ok(())
+}
+
+pub(super) async fn switch_on(state: &AppState) -> Result<(), ApiError> {
+    crate::db::set_device_setting(&state.db, ENABLED, Some("1")).await?;
+    Ok(())
+}
+
+async fn discard(state: &AppState) -> Result<(), ApiError> {
+    if let Some(session) = load(state).await.and_then(|stored| stored.chatgpt) {
+        super::signin::revoke(state, &session).await;
+    }
+    crate::db::set_device_setting(&state.db, SETTING, None).await?;
+    Ok(())
 }
 
 #[derive(Deserialize)]
@@ -117,7 +150,7 @@ async fn view(State(state): State<AppState>) -> Json<serde_json::Value> {
     let enabled = enabled(&state).await;
     Json(match load(&state).await {
         Some(c) => {
-            json!({"enabled":enabled, "configured":true, "provider":c.provider, "model":c.model, "base_url":c.base_url, "source":c.source, "has_key":!c.api_key.is_empty()})
+            json!({"enabled":enabled, "configured":true, "provider":c.provider, "model":c.model, "base_url":c.base_url, "source":c.source, "has_key":!c.api_key.is_empty(), "account":c.chatgpt.as_ref().map(|s| s.email.clone().unwrap_or_default()), "signed_out":c.chatgpt.as_ref().is_some_and(|s| s.refresh_token.is_empty())})
         }
         None => json!({"enabled":enabled, "configured":false}),
     })
@@ -142,7 +175,7 @@ async fn remove_data(
     Extension(identity): Extension<Identity>,
 ) -> Result<Json<serde_json::Value>, ApiError> {
     identity.require_session()?;
-    crate::db::set_device_setting(&state.db, SETTING, None).await?;
+    discard(&state).await?;
     sqlx::query("DELETE FROM ai_threads")
         .execute(&state.db)
         .await?;
@@ -165,6 +198,14 @@ async fn save(
         validate_base_url(url)?;
     }
     let previous = load(&state).await;
+    if update.provider == Provider::Responses || update.source.as_deref() == Some("chatgpt") {
+        let Some(mut stored) = previous.filter(|p| p.chatgpt.is_some()) else {
+            return Err(ApiError::bad_request("Sign in with ChatGPT first."));
+        };
+        stored.model = update.model;
+        store(&state, &stored).await?;
+        return Ok(view(State(state)).await);
+    }
     let api_key = match update.api_key.as_deref().map(str::trim) {
         Some(key) if !key.is_empty() => {
             if key.len() > 512 || !key.bytes().all(|b| b.is_ascii_graphic()) {
@@ -186,12 +227,10 @@ async fn save(
         base_url: base_url.map(str::to_string),
         api_key,
         source: update.source.filter(|v| v.len() <= 60),
+        chatgpt: None,
     };
-    let sealed = seal(
-        &state.config.db_path,
-        &serde_json::to_string(&stored).unwrap(),
-    )?;
-    crate::db::set_device_setting(&state.db, SETTING, Some(&sealed)).await?;
+    discard(&state).await?;
+    store(&state, &stored).await?;
     Ok(view(State(state)).await)
 }
 
@@ -200,7 +239,7 @@ async fn forget(
     Extension(identity): Extension<Identity>,
 ) -> Result<Json<serde_json::Value>, ApiError> {
     identity.require_session()?;
-    crate::db::set_device_setting(&state.db, SETTING, None).await?;
+    discard(&state).await?;
     Ok(view(State(state)).await)
 }
 
@@ -209,7 +248,9 @@ async fn test(State(state): State<AppState>) -> Result<Json<serde_json::Value>, 
     let stored = load(&state)
         .await
         .ok_or_else(|| ApiError::bad_request("Save a provider and model first."))?;
-    super::provider::probe(&stored).await?;
+    let mut request = super::DiscussionRequest::probe(&stored);
+    super::resolve(&state, &mut request).await?;
+    super::provider::probe(request).await?;
     Ok(Json(
         json!({"ok":true, "provider":stored.provider, "model":stored.model}),
     ))

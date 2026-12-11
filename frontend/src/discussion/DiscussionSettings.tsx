@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Field, FieldDescription, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
+import { AccountSignIn } from "./AccountSignIn";
 import { AgentSkills } from "./AgentSkills";
 import {
   useAiCatalog,
@@ -15,6 +16,7 @@ import {
   useTestAiConfig,
 } from "./aiConfig";
 import {
+  CHATGPT,
   CUSTOM,
   EMPTY_INPUT,
   inputFor,
@@ -46,6 +48,7 @@ export function DiscussionSettings() {
     setEnabled.isPending ||
     removeData.isPending;
   const compatible = config.choice === CUSTOM;
+  const account = config.choice === CHATGPT;
   const catalog = useAiCatalog(view?.enabled === true);
   const provider = catalog.data?.providers.find((item) => item.id === config.choice);
 
@@ -129,6 +132,7 @@ export function DiscussionSettings() {
             }}
           >
             <FieldGroup>
+              <AccountSignIn disabled={busy} />
               <Field>
                 <FieldLabel htmlFor="ai-provider">Provider</FieldLabel>
                 <SearchPicker
@@ -188,36 +192,44 @@ export function DiscussionSettings() {
                   />
                 )}
               </Field>
-              <Field>
-                <FieldLabel htmlFor="ai-key">
-                  API key{compatible ? " (optional for local models)" : ""}
-                </FieldLabel>
-                {provider?.doc && (
-                  <a
-                    href={provider.doc}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="w-fit text-xs text-primary hover:underline"
-                  >
-                    {provider.name} documentation
-                  </a>
-                )}
-                <Input
-                  id="ai-key"
-                  type="password"
-                  value={config.apiKey}
-                  maxLength={512}
-                  placeholder={view?.has_key ? "Saved — leave blank to keep it" : ""}
-                  disabled={busy}
-                  onChange={(event) => setConfig({ ...config, apiKey: event.target.value })}
-                  autoComplete="off"
-                  spellCheck={false}
-                />
-                <FieldDescription>
-                  Stored encrypted on the machine running Notes Again. It is never shown again,
-                  synced, exported or written to notes or logs.
-                </FieldDescription>
-              </Field>
+              {account ? (
+                <p className="text-xs text-muted-foreground">
+                  {view?.signed_out
+                    ? "The sign-in ended. Continue with ChatGPT again."
+                    : `Signed in with ChatGPT${view?.account ? ` as ${view.account}` : ""}. Remove signs out.`}
+                </p>
+              ) : (
+                <Field>
+                  <FieldLabel htmlFor="ai-key">
+                    API key{compatible ? " (optional for local models)" : ""}
+                  </FieldLabel>
+                  {provider?.doc && (
+                    <a
+                      href={provider.doc}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="w-fit text-xs text-primary hover:underline"
+                    >
+                      {provider.name} documentation
+                    </a>
+                  )}
+                  <Input
+                    id="ai-key"
+                    type="password"
+                    value={config.apiKey}
+                    maxLength={512}
+                    placeholder={view?.has_key ? "Saved — leave blank to keep it" : ""}
+                    disabled={busy}
+                    onChange={(event) => setConfig({ ...config, apiKey: event.target.value })}
+                    autoComplete="off"
+                    spellCheck={false}
+                  />
+                  <FieldDescription>
+                    Stored encrypted on the machine running Notes Again. It is never shown again,
+                    synced, exported or written to notes or logs.
+                  </FieldDescription>
+                </Field>
+              )}
               <div className="flex flex-wrap gap-2">
                 <Button type="submit" disabled={busy}>
                   Save

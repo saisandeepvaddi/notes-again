@@ -164,6 +164,7 @@ async fn healthz() -> Json<serde_json::Value> {
 pub fn router(state: AppState) -> Router {
     let mut app = Router::new()
         .merge(crate::auth::local::router())
+        .merge(crate::discussion::signin_router())
         .nest("/api", api_router(&state))
         .route("/healthz", get(healthz))
         .fallback(spa)

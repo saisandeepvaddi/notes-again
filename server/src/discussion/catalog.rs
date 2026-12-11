@@ -244,6 +244,35 @@ pub(super) async fn catalog(
             None,
         ),
     };
+    let mut providers = providers;
+    if super::config::load(&state)
+        .await
+        .is_some_and(|stored| stored.chatgpt.is_some())
+        && let Ok(token) = super::signin::access_token(&state).await
+    {
+        let models: Vec<Model> = super::signin::chatgpt_models(&state, &token)
+            .await
+            .into_iter()
+            .map(|(id, name)| Model {
+                id,
+                name,
+                released: None,
+            })
+            .collect();
+        if !models.is_empty() {
+            providers.insert(
+                0,
+                Entry {
+                    id: "chatgpt".into(),
+                    name: "ChatGPT plan".into(),
+                    wire: Provider::Responses,
+                    base_url: None,
+                    doc: Some("https://chatgpt.com/settings/usage".into()),
+                    models,
+                },
+            );
+        }
+    }
     Ok(Json(Catalog {
         providers,
         updated_at,

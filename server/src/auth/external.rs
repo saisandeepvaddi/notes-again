@@ -57,7 +57,7 @@ impl JwksCache {
     }
 }
 
-async fn verify_rs256(
+pub(crate) async fn verify_rs256(
     state: &AppState,
     url: &str,
     token: &str,

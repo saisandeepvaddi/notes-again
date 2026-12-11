@@ -19,6 +19,9 @@ pub(super) fn payload(request: &DiscussionRequest, prompt: &Prompt) -> Value {
     messages.extend(request.history.iter().map(|message| json!(message)));
     messages.push(json!({"role":"user", "content":request.question.trim()}));
     match request.provider {
+        Provider::Responses => {
+            json!({"model":request.model,"instructions":prompt.system,"input":messages,"store":false,"stream":true})
+        }
         Provider::Openai => {
             messages.insert(0, json!({"role":"system", "content":prompt.system}));
             let limit = if request.base_url.is_some() {
@@ -36,6 +39,12 @@ pub(super) fn payload(request: &DiscussionRequest, prompt: &Prompt) -> Value {
 
 fn endpoint_for(request: &DiscussionRequest) -> Result<String, ApiError> {
     match (&request.base_url, request.provider) {
+        (Some(base), Provider::Responses) => {
+            Ok(format!("{}/responses", base.trim().trim_end_matches('/')))
+        }
+        (None, Provider::Responses) => Err(ApiError::bad_request(
+            "Sign in with ChatGPT in AI settings.",
+        )),
         (Some(base), Provider::Openai) => Ok(format!(
             "{}/chat/completions",
             base.trim().trim_end_matches('/')
@@ -57,6 +66,7 @@ fn authorize(
     key.set_sensitive(true);
     let has_key = !request.api_key.trim().is_empty();
     Ok(match request.provider {
+        Provider::Responses => builder.bearer_auth(request.api_key.trim()),
         Provider::Openai if has_key => builder.bearer_auth(request.api_key.trim()),
         Provider::Openai => builder,
         Provider::Anthropic => builder
@@ -65,8 +75,17 @@ fn authorize(
     })
 }
 
-pub(super) fn status_error(status: u16) -> ApiError {
+pub(super) fn status_error(provider: Provider, status: u16) -> ApiError {
     let message = match status {
+        401 if provider == Provider::Responses => {
+            "OpenAI no longer accepts this sign-in. Sign in with ChatGPT again in AI settings."
+        }
+        403 if provider == Provider::Responses => {
+            "Using your ChatGPT plan here is not available for this account or workspace."
+        }
+        429 if provider == Provider::Responses => {
+            "Your ChatGPT plan's limit was reached. See chatgpt.com/settings/usage."
+        }
         401 | 403 => "The provider rejected the API key. Check its permissions and billing.",
         429 => {
             "The provider's rate or spending limit was reached. Check your provider account before trying again."
@@ -99,9 +118,19 @@ pub(super) async fn complete(
     request: &DiscussionRequest,
     payload: &Value,
 ) -> Result<Value, ApiError> {
+    if request.provider == Provider::Responses {
+        let (tx, _rx) = tokio::sync::mpsc::channel(1);
+        drop(_rx);
+        return match super::collect::turn(request, payload.clone(), false, &tx).await {
+            Ok(reply) => Ok(reply.body),
+            Err(
+                super::collect::Failure::Rejected(error) | super::collect::Failure::Failed(error),
+            ) => Err(error),
+        };
+    }
     let response = open(request, payload).await?;
     if !response.status().is_success() {
-        return Err(status_error(response.status().as_u16()));
+        return Err(status_error(request.provider, response.status().as_u16()));
     }
     response.json::<Value>().await.map_err(|_| {
         ApiError::new(
@@ -119,19 +148,7 @@ pub(super) async fn send(
     send_to(&CLIENT, &endpoint, request, prompt).await
 }
 
-pub(super) async fn probe(stored: &super::config::Stored) -> Result<(), ApiError> {
-    let request = DiscussionRequest {
-        scope: None,
-        note_id: None,
-        read_only: false,
-        provider: stored.provider,
-        model: stored.model.clone(),
-        api_key: stored.api_key.clone(),
-        base_url: stored.base_url.clone(),
-        stored: false,
-        question: "Reply with the single word OK.".into(),
-        history: Vec::new(),
-    };
+pub(super) async fn probe(request: DiscussionRequest) -> Result<(), ApiError> {
     let prompt = Prompt {
         system: "Reply briefly.",
         reference: "Connection test.".into(),
@@ -159,7 +176,7 @@ async fn send_to(
         )
     })?;
     if !response.status().is_success() {
-        return Err(status_error(response.status().as_u16()));
+        return Err(status_error(request.provider, response.status().as_u16()));
     }
     if !response
         .headers()

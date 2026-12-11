@@ -5,6 +5,8 @@ mod chat;
 mod collect;
 mod config;
 mod provider;
+mod signin;
+pub use signin::Attempts as SignIns;
 pub(crate) mod skills;
 pub(crate) use config::require_enabled;
 mod memory;
@@ -34,6 +36,7 @@ pub(super) enum Provider {
     #[default]
     Openai,
     Anthropic,
+    Responses,
 }
 
 #[derive(Clone, Deserialize, Serialize)]
@@ -86,6 +89,23 @@ pub(super) struct DiscussionRequest {
     history: Vec<Message>,
 }
 
+impl DiscussionRequest {
+    fn probe(stored: &config::Stored) -> DiscussionRequest {
+        DiscussionRequest {
+            scope: None,
+            note_id: None,
+            read_only: false,
+            provider: stored.provider,
+            model: stored.model.clone(),
+            api_key: stored.api_key.clone(),
+            base_url: stored.base_url.clone(),
+            stored: true,
+            question: "Reply with the single word OK.".into(),
+            history: Vec::new(),
+        }
+    }
+}
+
 #[derive(Serialize)]
 pub(super) struct Context {
     note_id: i64,
@@ -94,6 +114,10 @@ pub(super) struct Context {
     content: String,
     truncated: bool,
     limit: usize,
+}
+
+pub fn signin_router() -> Router<AppState> {
+    Router::new().route("/ai-signin/callback", axum::routing::get(signin::callback))
 }
 
 pub(super) fn validate_model(model: &str) -> Result<(), ApiError> {
@@ -143,6 +167,11 @@ pub(super) async fn resolve(
 ) -> Result<(), ApiError> {
     config::require_enabled(state).await?;
     if !request.stored {
+        if request.provider == Provider::Responses {
+            return Err(ApiError::bad_request(
+                "Sign in with ChatGPT in AI settings.",
+            ));
+        }
         return Ok(());
     }
     let stored = config::load(state)
@@ -152,6 +181,10 @@ pub(super) async fn resolve(
     request.model = stored.model;
     request.api_key = stored.api_key;
     request.base_url = stored.base_url;
+    if stored.chatgpt.is_some() {
+        request.api_key = signin::access_token(state).await?;
+        request.base_url = Some(state.config.ai_endpoints.openai_api.clone());
+    }
     Ok(())
 }
 
@@ -160,8 +193,13 @@ pub(super) fn validate(request: &DiscussionRequest) -> Result<(), ApiError> {
         validate_base_url(url)?;
     }
     let key = request.api_key.trim();
+    let limit = if request.provider == Provider::Responses {
+        16_384
+    } else {
+        512
+    };
     if request.base_url.is_none() && key.is_empty()
-        || key.len() > 512
+        || key.len() > limit
         || !key.bytes().all(|b| b.is_ascii_graphic())
     {
         return Err(ApiError::bad_request(
@@ -220,6 +258,11 @@ pub(super) fn sse(
 
 pub fn router() -> Router<AppState> {
     Router::new()
+        .route("/ai/signin/{service}", post(signin::start))
+        .route(
+            "/ai/signin/attempts/{id}",
+            axum::routing::get(signin::status),
+        )
         .route("/ai/catalog", axum::routing::get(catalog::catalog))
         .route("/chat", post(chat::chat))
         .route("/ai/agent", post(agent::agent))

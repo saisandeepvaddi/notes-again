@@ -4,28 +4,26 @@ import { Button } from "@/components/ui/button";
 import { Field, FieldDescription, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
-import {
-  Select,
-  SelectContent,
-  SelectGroup,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { AgentSkills } from "./AgentSkills";
 import {
-  AI_PROVIDERS,
-  choiceOf,
+  useAiCatalog,
   useAiConfig,
   useForgetAiConfig,
   useRemoveAiData,
   useSaveAiConfig,
   useSetAiEnabled,
   useTestAiConfig,
-  type AiConfigInput,
 } from "./aiConfig";
-
-const EMPTY: AiConfigInput = { choice: "openai", model: "gpt-4.1-mini", baseUrl: "", apiKey: "" };
+import {
+  CUSTOM,
+  EMPTY_INPUT,
+  inputFor,
+  modelOptions,
+  providerOptions,
+  switchProvider,
+  type AiConfigInput,
+} from "./catalog";
+import { SearchPicker } from "./SearchPicker";
 
 export function DiscussionSettings() {
   const stored = useAiConfig();
@@ -34,18 +32,12 @@ export function DiscussionSettings() {
   const test = useTestAiConfig();
   const setEnabled = useSetAiEnabled();
   const removeData = useRemoveAiData();
-  const [config, setConfig] = useState<AiConfigInput>(EMPTY);
+  const [config, setConfig] = useState<AiConfigInput>(EMPTY_INPUT);
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const view = stored.data;
   useEffect(() => {
-    if (view?.configured)
-      setConfig({
-        choice: choiceOf(view),
-        model: view.model ?? "",
-        baseUrl: view.base_url ?? "",
-        apiKey: "",
-      });
+    if (view?.configured) setConfig(inputFor(view));
   }, [view]);
   const busy =
     save.isPending ||
@@ -53,7 +45,9 @@ export function DiscussionSettings() {
     test.isPending ||
     setEnabled.isPending ||
     removeData.isPending;
-  const compatible = config.choice === "compatible";
+  const compatible = config.choice === CUSTOM;
+  const catalog = useAiCatalog(view?.enabled === true);
+  const provider = catalog.data?.providers.find((item) => item.id === config.choice);
 
   const run = async (action: () => Promise<unknown>, done: string) => {
     setError(null);
@@ -67,10 +61,10 @@ export function DiscussionSettings() {
   };
 
   return (
-    <section className="flex max-w-lg flex-col gap-5" aria-labelledby="discuss-settings-title">
+    <section className="flex max-w-lg flex-col gap-5" aria-labelledby="ai-settings-title">
       <div className="flex flex-col gap-1">
-        <h2 id="discuss-settings-title" className="text-sm font-medium">
-          AI assistant
+        <h2 id="ai-settings-title" className="text-sm font-medium">
+          AI settings
         </h2>
         <p className="text-xs text-muted-foreground">
           Chat about a note or your whole library with your own provider account, or a model running
@@ -131,39 +125,26 @@ export function DiscussionSettings() {
           <form
             onSubmit={(event) => {
               event.preventDefault();
-              void run(() => save.mutateAsync(config), "Saved on this device.");
+              void run(() => save.mutateAsync({ ...config, provider }), "Saved on this device.");
             }}
           >
             <FieldGroup>
               <Field>
                 <FieldLabel htmlFor="ai-provider">Provider</FieldLabel>
-                <Select
+                <SearchPicker
+                  id="ai-provider"
                   value={config.choice}
-                  onValueChange={(value) => {
-                    const provider = AI_PROVIDERS.find((item) => item.value === value);
-                    if (provider)
-                      setConfig({
-                        choice: provider.value,
-                        model: provider.model,
-                        baseUrl: provider.value === "compatible" ? "http://localhost:11434/v1" : "",
-                        apiKey: "",
-                      });
-                  }}
+                  options={providerOptions(catalog.data)}
+                  onChange={(choice) => setConfig(switchProvider(choice))}
+                  placeholder="Choose a provider"
+                  search="Search providers…"
                   disabled={busy}
-                >
-                  <SelectTrigger id="ai-provider">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectGroup>
-                      {AI_PROVIDERS.map((provider) => (
-                        <SelectItem key={provider.value} value={provider.value}>
-                          {provider.label}
-                        </SelectItem>
-                      ))}
-                    </SelectGroup>
-                  </SelectContent>
-                </Select>
+                />
+                <FieldDescription>
+                  {catalog.isError
+                    ? "Could not load the provider list."
+                    : "The list of providers and models comes from models.dev and refreshes daily."}
+                </FieldDescription>
               </Field>
               {compatible && (
                 <Field>
@@ -178,27 +159,49 @@ export function DiscussionSettings() {
                   />
                   <FieldDescription>
                     Anything that speaks the OpenAI chat API, such as Ollama
-                    (http://localhost:11434/v1), LM Studio or OpenRouter. https, or http on this
-                    computer or a private network.
+                    (http://localhost:11434/v1), LM Studio or vLLM. https, or http on this computer
+                    or a private network.
                   </FieldDescription>
                 </Field>
               )}
               <Field>
-                <FieldLabel htmlFor="ai-model">Model ID</FieldLabel>
-                <Input
-                  id="ai-model"
-                  value={config.model}
-                  maxLength={120}
-                  disabled={busy}
-                  onChange={(event) => setConfig({ ...config, model: event.target.value })}
-                  autoComplete="off"
-                />
-                <FieldDescription>Each response is capped at 1,200 output tokens.</FieldDescription>
+                <FieldLabel htmlFor="ai-model">Model</FieldLabel>
+                {compatible ? (
+                  <Input
+                    id="ai-model"
+                    value={config.model}
+                    maxLength={120}
+                    disabled={busy}
+                    onChange={(event) => setConfig({ ...config, model: event.target.value })}
+                    autoComplete="off"
+                  />
+                ) : (
+                  <SearchPicker
+                    id="ai-model"
+                    value={config.model}
+                    options={modelOptions(provider)}
+                    onChange={(model) => setConfig({ ...config, model })}
+                    placeholder="Choose a model"
+                    search="Search models or type an ID…"
+                    allowCustom
+                    disabled={busy}
+                  />
+                )}
               </Field>
               <Field>
                 <FieldLabel htmlFor="ai-key">
                   API key{compatible ? " (optional for local models)" : ""}
                 </FieldLabel>
+                {provider?.doc && (
+                  <a
+                    href={provider.doc}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="w-fit text-xs text-primary hover:underline"
+                  >
+                    {provider.name} documentation
+                  </a>
+                )}
                 <Input
                   id="ai-key"
                   type="password"

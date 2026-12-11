@@ -40,9 +40,9 @@ fn endpoint_for(request: &DiscussionRequest) -> Result<String, ApiError> {
             "{}/chat/completions",
             base.trim().trim_end_matches('/')
         )),
-        (Some(_), Provider::Anthropic) => Err(ApiError::bad_request(
-            "A custom address works with the OpenAI-compatible provider.",
-        )),
+        (Some(base), Provider::Anthropic) => {
+            Ok(format!("{}/messages", base.trim().trim_end_matches('/')))
+        }
         (None, Provider::Openai) => Ok("https://api.openai.com/v1/chat/completions".into()),
         (None, Provider::Anthropic) => Ok("https://api.anthropic.com/v1/messages".into()),
     }

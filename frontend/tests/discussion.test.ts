@@ -54,7 +54,7 @@ describe("EventDecoder", () => {
   it("handles CRLF and rejects malformed or unknown events", () => {
     expect(new EventDecoder().push('data: {"type":"done"}\r\n\r\n')).toHaveLength(1);
     expect(() => new EventDecoder().push("data: {nope\n\n")).toThrow(/unreadable/);
-    expect(() => new EventDecoder().push(frame({ type: "surprise" }))).toThrow(/unsupported/);
+    expect(() => new EventDecoder().push(frame({ type: "surprise" }))).toThrow(/cannot read/);
   });
 
   it("refuses oversized streams", () => {
@@ -95,7 +95,7 @@ describe("consumeDiscussion", () => {
     );
     expect(detail.error?.message).toHaveLength(500);
     const plain = await collect(new Response("nope", { status: 502 }));
-    expect(plain.error?.message).toBe("Discussion failed (502).");
+    expect(plain.error?.message).toBe("The AI request failed (502).");
   });
 
   it("rejects malformed streams", async () => {
@@ -167,7 +167,7 @@ describe("answerAsNote", () => {
   it("creates an unscheduled note with a stable source uid", () => {
     const note = answerAsNote(done, "My note");
     expect(note.in_review).toBe(false);
-    expect(note.name).toBe("Discussion: My note");
+    expect(note.name).toBe("AI answer: My note");
     expect(note.content).toContain('source_note_uid: "uid-1"');
     expect(note.content).toContain("AI-generated answer");
     expect(note.content).not.toContain("incomplete");

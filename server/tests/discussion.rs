@@ -451,3 +451,46 @@ async fn the_kill_switch_needs_authentication() {
         .await;
     assert!(matches!(response.code(), 401 | 403));
 }
+
+#[tokio::test]
+async fn a_saved_key_is_never_reused_for_another_server() {
+    let app = TestApp::new().await;
+    enable(&app).await;
+    app.put("/api/ai/config")
+        .json(json!({"provider": "openai", "model": "m", "api_key": "sk-first"}))
+        .send()
+        .await
+        .ok();
+    let kept = app
+        .put("/api/ai/config")
+        .json(json!({"provider": "openai", "model": "m2"}))
+        .send()
+        .await
+        .ok();
+    assert_eq!(kept["has_key"], true);
+    for other in [
+        json!({"provider": "anthropic", "model": "m"}),
+        json!({"provider": "openai", "model": "m", "base_url": "https://other.example/v1", "source": "other"}),
+    ] {
+        let response = app.put("/api/ai/config").json(other).send().await;
+        if response.code() == 200 {
+            assert_eq!(response.ok()["has_key"], false);
+        } else {
+            assert_eq!(response.code(), 400);
+        }
+    }
+}
+
+#[tokio::test]
+async fn the_model_list_works_offline_and_only_while_ai_is_on() {
+    let app = TestApp::new().await;
+    assert_eq!(app.get("/api/ai/catalog").send().await.code(), 403);
+    enable(&app).await;
+    let catalog = app.get("/api/ai/catalog?refresh=true").send().await.ok();
+    let providers = catalog["providers"].as_array().unwrap();
+    assert!(providers.len() > 10);
+    assert_eq!(providers[0]["id"], "openrouter");
+    assert_eq!(providers[0]["wire"], "openai");
+    assert!(providers[0]["models"].as_array().unwrap().len() > 20);
+    assert!(catalog["updated_at"].is_null());
+}

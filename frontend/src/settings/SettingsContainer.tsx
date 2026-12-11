@@ -12,7 +12,7 @@ import {
   PlugsConnectedIcon,
   RepeatIcon,
   SignInIcon,
-  ChatCircleTextIcon,
+  SparkleIcon,
 } from "@phosphor-icons/react";
 import { ClientOnly } from "@tanstack/react-router";
 import { Suspense, useEffect, useRef, type ReactNode } from "react";
@@ -36,7 +36,7 @@ const SECTIONS: Record<
   shortcuts: { label: "Shortcuts", icon: KeyboardIcon, content: <ShortcutsSettings /> },
   notes: { label: "Notes", icon: NotePencilIcon, content: <NotesSettings /> },
   review: { label: "Review", icon: RepeatIcon, content: <SettingsForm /> },
-  discuss: { label: "AI", icon: ChatCircleTextIcon, content: <DiscussionSettings /> },
+  discuss: { label: "AI", icon: SparkleIcon, content: <DiscussionSettings /> },
   "sign-in": { label: "Sign-in", icon: SignInIcon, content: <SignInSettings /> },
   sync: { label: "Sync", icon: CloudCheckIcon, content: <SyncSettings /> },
   devices: {

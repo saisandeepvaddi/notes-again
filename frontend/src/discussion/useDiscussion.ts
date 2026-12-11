@@ -15,7 +15,6 @@ export function useDiscussion(
   beforeSend?: () => Promise<unknown>,
   scope?: ChatScope,
   info: { provider: string; model: string } = { provider: "", model: "" },
-  credentials?: () => { provider: string; model: string; api_key: string } | null,
 ) {
   const [turns, setTurns] = useState<Turn[]>([]);
   const [question, setQuestion] = useState("");
@@ -71,11 +70,9 @@ export function useDiscussion(
       ]);
       started = true;
       setQuestion("");
-      const own = credentials?.();
-      if (credentials && !own) throw new Error("Set your provider, model and API key first.");
       const response = await transport(
         {
-          ...(own ? own : { stored: true }),
+          stored: true,
           question: text.trim(),
           history,
           ...(scope ? { scope } : {}),
@@ -115,7 +112,7 @@ export function useDiscussion(
         setError(
           failure instanceof Error
             ? failure.message
-            : "The discussion failed. No automatic retry was made.",
+            : "The AI request failed. No automatic retry was made.",
         );
     } finally {
       if (active.current === controller) {

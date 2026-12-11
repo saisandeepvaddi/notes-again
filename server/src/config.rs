@@ -101,6 +101,7 @@ pub struct Config {
     pub backup_replica_url: Option<String>,
     pub admin_username: String,
     pub admin_password: String,
+    pub ai_catalog_url: String,
 }
 
 fn var(name: &str) -> String {
@@ -339,6 +340,8 @@ impl Config {
             backup_replica_url: replica_url(),
             admin_username: env_or_file("ADMIN_USERNAME")?.trim().to_string(),
             admin_password: env_or_file("ADMIN_PASSWORD")?,
+            ai_catalog_url: env::var("AI_CATALOG_URL")
+                .unwrap_or_else(|_| crate::discussion::CATALOG_SOURCE.into()),
         })
     }
 
@@ -366,6 +369,7 @@ impl Config {
             backup_replica_url: None,
             admin_username: String::new(),
             admin_password: String::new(),
+            ai_catalog_url: crate::discussion::CATALOG_SOURCE.into(),
         }
     }
 

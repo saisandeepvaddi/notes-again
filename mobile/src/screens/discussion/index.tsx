@@ -3,10 +3,10 @@ import { Alert, AppState, View } from "react-native";
 import { useFocusEffect, useRouter } from "expo-router";
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 import { useDiscussion } from "@web/discussion/useDiscussion";
-import { z } from "zod";
-import { credentialSnapshot } from "@web/discussion/credentials";
-import { ACTIONS, answerAsNote, CredentialsSchema, type DiscussionBody, type Turn } from "@web/discussion/core";
-import { api, streamRequest } from "@/api/client";
+import { ACTIONS, answerAsNote, type DiscussionBody, type Turn } from "@web/discussion/core";
+import { streamRequest } from "@/api/client";
+import { useAiConfig } from "@/api/ai";
+import { providerLabel } from "@web/discussion/catalog";
 import { useCreateNote, useNote } from "@/api/notes";
 import { AppText } from "@/components/app-text";
 import { Button } from "@/components/button";
@@ -16,27 +16,22 @@ import { TextField } from "@/components/text-field";
 import { useTheme } from "@/hooks/use-theme";
 import { space } from "@/theme";
 import { noteTitle } from "@/utils/note-format";
-import { useDiscussionCredentials } from "@/discussion/credentials";
 
 export function DiscussionScreen({ id }: { id: number }) {
   const { colors } = useTheme();
   const router = useRouter();
   const note = useNote(id);
-  const credentials = useDiscussionCredentials();
+  const ai = useAiConfig();
   const transport = useCallback(
-    async (body: DiscussionBody, signal: AbortSignal) => {
-      await api(z.unknown(), "/ai/enabled", { method: "PUT", body: { enabled: true } });
-      return streamRequest("/ai/agent", { ...body, note_id: id, read_only: true }, signal);
-    },
+    (body: DiscussionBody, signal: AbortSignal) =>
+      streamRequest("/ai/agent", { ...body, note_id: id, read_only: true }, signal),
     [id],
   );
-  const ownCredentials = useCallback(() => {
-    const parsed = CredentialsSchema.safeParse(credentialSnapshot().config);
-    return parsed.success
-      ? { provider: parsed.data.provider, model: parsed.data.model, api_key: parsed.data.apiKey }
-      : null;
-  }, []);
-  const chat = useDiscussion(transport, undefined, undefined, undefined, ownCredentials);
+  const chat = useDiscussion(transport, undefined, undefined, {
+    provider: ai.data?.provider ?? "",
+    model: ai.data?.model ?? "",
+  });
+  const ready = !!ai.data?.enabled && ai.data.configured;
   const stopChat = chat.stop;
   const [contextOpen, setContextOpen] = useState<string | null>(null);
   const [saveError, setSaveError] = useState<string | null>(null);
@@ -81,7 +76,7 @@ export function DiscussionScreen({ id }: { id: number }) {
                 () => Alert.alert("Saved", "The answer is now a Note only in your library."),
                 () =>
                   setSaveError(
-                    "Could not save the answer. It is still in this discussion; you can try again.",
+                    "Could not save the answer. It is still in this chat; you can try again.",
                   ),
               );
           },
@@ -101,8 +96,7 @@ export function DiscussionScreen({ id }: { id: number }) {
       </AppText>
       <AppText variant="caption" tone="muted" selectable>
         This saved note (up to 12,000 characters), your question and this conversation go to{" "}
-        {credentials.config.provider === "anthropic" ? "Anthropic" : "OpenAI"} through your Notes
-        Again backend. To answer, it can also search and read your other notes, but it cannot change
+        {providerLabel(ai.data)}. To answer, it can also search and read your other notes, but it cannot change
         anything. Charges and provider data policies apply.
       </AppText>
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
@@ -111,15 +105,15 @@ export function DiscussionScreen({ id }: { id: number }) {
           disabled={chat.running}
           onPress={() => router.push("/discuss-settings")}
         >
-          Discuss settings
+          AI settings
         </Button>
         <Button variant="ghost" disabled={chat.running || !chat.turns.length} onPress={chat.clear}>
-          New discussion
+          New chat
         </Button>
       </View>
-      {!credentials.config.apiKey && (
+      {ai.data && !ready && (
         <AppText tone="muted">
-          Set your provider, model and key in Discuss settings before sending.
+          Set up your provider and model in AI settings before sending.
         </AppText>
       )}
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
@@ -215,7 +209,7 @@ export function DiscussionScreen({ id }: { id: number }) {
       )}
       <TextField
         label="Your question"
-        accessibilityLabel="Discussion question"
+        accessibilityLabel="Your question"
         value={chat.question}
         onChangeText={chat.setQuestion}
         multiline
@@ -230,14 +224,14 @@ export function DiscussionScreen({ id }: { id: number }) {
       ) : (
         <Button
           onPress={() => void chat.send()}
-          disabled={!credentials.ready || !credentials.config.apiKey || !chat.question.trim()}
+          disabled={!ready || !chat.question.trim()}
         >
-          Send to provider
+          Send
         </Button>
       )}
       <AppText variant="caption" tone="muted" selectable>
         No automatic retries. Conversation stays in memory
-        while this screen is open; save an answer explicitly to keep it.
+        while this screen is open; save an answer as a note to keep it.
       </AppText>
     </KeyboardAwareScrollView>
   );

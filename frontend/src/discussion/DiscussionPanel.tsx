@@ -94,7 +94,7 @@ export function DiscussionPanel({ noteId, title, open, onOpenChange, beforeSend 
     } catch {
       toast.add({
         type: "error",
-        description: "Could not save the answer. It is still in this discussion.",
+        description: "Could not save the answer. It is still in this chat.",
       });
     }
   };

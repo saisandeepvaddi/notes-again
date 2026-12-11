@@ -36,4 +36,4 @@ Things that cannot be verified without a real phone. Run through this after buil
 ## AI
 
 - [ ] Settings → AI: turning it off hides the AI entries and a chat request is refused.
-- [ ] With a key: Discuss this note answers and the answer can be saved as a note.
+- [ ] With a key: Ask AI answers and the answer can be saved as a note.

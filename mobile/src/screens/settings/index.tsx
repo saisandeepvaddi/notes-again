@@ -157,7 +157,15 @@ export function SettingsScreen() {
 
       <ReminderCard />
 
-      <Card><NavRow label="Discuss" description="AI provider, model and your own API key" ios="text.bubble" android="chat" onPress={() => router.push("/discuss-settings")} /></Card>
+      <Card>
+        <NavRow
+          label="AI settings"
+          description="Provider, model and your own account"
+          ios="sparkles"
+          android="auto_awesome"
+          onPress={() => router.push("/discuss-settings")}
+        />
+      </Card>
 
       <Card>
         <AppText variant="heading">Library</AppText>

@@ -20,9 +20,9 @@ schedule, so it sticks instead of being written once and forgotten.
   directly with your phone over Wi-Fi).
 - **Plain Markdown in and out.** Copy or download any note (with its images and
   PDFs) as Markdown, import Anki-style decks and keep automatic backups.
-- **AI only on your terms.** Optional "Discuss this note" uses your own
-  OpenAI or Anthropic key, sends only the note you are viewing and saves
-  nothing unless you confirm.
+- **AI only on your terms.** Optional "Ask AI" and chat use your own account
+  with the provider you pick, or a model on your own machine. They send nothing
+  until you ask, only suggest changes, and can be switched off entirely.
 - **Capture and connect.** A browser extension clips pages or readable
   articles, notes link to each other with backlinks, and every note keeps a
   history you can compare and restore. Get the extension as a zip from the

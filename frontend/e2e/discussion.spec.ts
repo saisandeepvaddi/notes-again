@@ -200,7 +200,7 @@ test.describe("discuss a note", () => {
     const countBefore = (
       await (
         await request.get(
-          `${API_URL}/notes/list?status=note-only&search=${encodeURIComponent(`Discussion: ${note.name}`)}`,
+          `${API_URL}/notes/list?status=note-only&search=${encodeURIComponent(`AI answer: ${note.name}`)}`,
         )
       ).json()
     ).items.length;
@@ -210,7 +210,7 @@ test.describe("discuss a note", () => {
     const afterCancel = (
       await (
         await request.get(
-          `${API_URL}/notes/list?status=note-only&search=${encodeURIComponent(`Discussion: ${note.name}`)}`,
+          `${API_URL}/notes/list?status=note-only&search=${encodeURIComponent(`AI answer: ${note.name}`)}`,
         )
       ).json()
     ).items.length;
@@ -224,7 +224,7 @@ test.describe("discuss a note", () => {
           (
             await (
               await request.get(
-                `${API_URL}/notes/list?status=note-only&search=${encodeURIComponent(`Discussion: ${note.name}`)}`,
+                `${API_URL}/notes/list?status=note-only&search=${encodeURIComponent(`AI answer: ${note.name}`)}`,
               )
             ).json()
           ).items.length,
@@ -233,7 +233,7 @@ test.describe("discuss a note", () => {
     const saved = (
       await (
         await request.get(
-          `${API_URL}/notes/list?status=note-only&search=${encodeURIComponent(`Discussion: ${note.name}`)}`,
+          `${API_URL}/notes/list?status=note-only&search=${encodeURIComponent(`AI answer: ${note.name}`)}`,
         )
       ).json()
     ).items[0];

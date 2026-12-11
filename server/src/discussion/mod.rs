@@ -1,4 +1,6 @@
 mod agent;
+mod catalog;
+pub use catalog::SOURCE as CATALOG_SOURCE;
 mod chat;
 mod collect;
 mod config;
@@ -26,7 +28,7 @@ const MAX_NOTE: usize = 12_000;
 pub(super) const MAX_QUESTION: usize = 2_000;
 pub(super) const MAX_OUTPUT: usize = 40_000;
 
-#[derive(Clone, Copy, Default, Deserialize, Serialize)]
+#[derive(Clone, Copy, Default, Deserialize, PartialEq, Serialize)]
 #[serde(rename_all = "lowercase")]
 pub(super) enum Provider {
     #[default]
@@ -99,7 +101,7 @@ pub(super) fn validate_model(model: &str) -> Result<(), ApiError> {
         || model.len() > 120
         || !model
             .bytes()
-            .all(|b| b.is_ascii_alphanumeric() || b"-_.:/".contains(&b))
+            .all(|b| b.is_ascii_alphanumeric() || b"-_.:/@~".contains(&b))
     {
         return Err(ApiError::bad_request(
             "Enter a valid model ID in AI settings.",
@@ -181,7 +183,7 @@ pub(super) fn validate(request: &DiscussionRequest) -> Result<(), ApiError> {
             > memory::MAX_RECEIVED
     {
         return Err(ApiError::bad_request(
-            "Conversation context is too large. Start a new discussion.",
+            "Conversation context is too large. Start a new chat.",
         ));
     }
     Ok(())
@@ -218,6 +220,7 @@ pub(super) fn sse(
 
 pub fn router() -> Router<AppState> {
     Router::new()
+        .route("/ai/catalog", axum::routing::get(catalog::catalog))
         .route("/chat", post(chat::chat))
         .route("/ai/agent", post(agent::agent))
         .route("/notes/{id}/questions", post(agent::questions))

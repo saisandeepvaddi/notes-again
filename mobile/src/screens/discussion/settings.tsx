@@ -1,68 +1,71 @@
-import { Host, Picker, Switch } from "@expo/ui";
+import { Host, Switch } from "@expo/ui";
 import { useState } from "react";
+import { Linking } from "react-native";
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
-import { PROVIDERS } from "@web/discussion/core";
-import { forgetCredentials, saveCredentials } from "@web/discussion/credentials";
+import {
+  CUSTOM,
+  EMPTY_INPUT,
+  inputFor,
+  modelOptions,
+  providerOptions,
+  switchProvider,
+  type AiConfigView,
+} from "@web/discussion/catalog";
+import {
+  useAiCatalog,
+  useAiConfig,
+  useForgetAiConfig,
+  useSaveAiConfig,
+  useSetAiEnabled,
+  useTestAiConfig,
+} from "@/api/ai";
 import { AppText } from "@/components/app-text";
 import { Button } from "@/components/button";
 import { Card } from "@/components/card";
-import { InlineError, LoadingState } from "@/components/screen-state";
-import { TextField } from "@/components/text-field";
+import { ErrorState, InlineError, LoadingState } from "@/components/screen-state";
+import { SearchPicker } from "@/components/search-picker";
 import { SettingRow } from "@/components/setting-row";
+import { TextField } from "@/components/text-field";
 import { useTheme } from "@/hooks/use-theme";
 import { space } from "@/theme";
-import { useDiscussionCredentials } from "@/discussion/credentials";
 
-export function DiscussionSettingsScreen() {
-  const stored = useDiscussionCredentials();
-  if (!stored.ready) return <LoadingState />;
-  return <DiscussionSettingsForm stored={stored} />;
+export function AiSettingsScreen() {
+  const config = useAiConfig();
+  if (!config.data)
+    return config.error ? (
+      <ErrorState error={config.error} onRetry={() => void config.refetch()} />
+    ) : (
+      <LoadingState />
+    );
+  return <AiSettingsForm view={config.data} />;
 }
 
-function DiscussionSettingsForm({
-  stored,
-}: {
-  stored: ReturnType<typeof useDiscussionCredentials>;
-}) {
+function AiSettingsForm({ view }: { view: AiConfigView }) {
   const { colors, scheme } = useTheme();
-  const [config, setConfig] = useState(stored.config);
-  const [remember, setRemember] = useState(stored.remembered);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [config, setConfig] = useState(() => (view.configured ? inputFor(view) : EMPTY_INPUT));
   const [message, setMessage] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const setEnabled = useSetAiEnabled();
+  const save = useSaveAiConfig();
+  const forget = useForgetAiConfig();
+  const test = useTestAiConfig();
+  const catalog = useAiCatalog(view.enabled);
+  const provider = catalog.data?.providers.find((item) => item.id === config.choice);
+  const custom = config.choice === CUSTOM;
+  const busy = setEnabled.isPending || save.isPending || forget.isPending || test.isPending;
 
-  const save = async () => {
-    if (busy) return;
-    setBusy(true);
+  const run = async (action: () => Promise<unknown>, done: string) => {
     setError(null);
     setMessage(null);
     try {
-      await saveCredentials(config, remember);
-      setMessage(
-        remember
-          ? "Saved securely on this device."
-          : "Ready for this app session. Restarting clears the key.",
-      );
-    } catch {
+      await action();
+      setMessage(done);
+    } catch (failure) {
       setError(
-        "Could not save these settings. Check the model and API key, or try turning off Remember on this device.",
+        failure instanceof Error
+          ? failure.message
+          : "That did not work. Check the settings and retry.",
       );
-    } finally {
-      setBusy(false);
-    }
-  };
-  const forget = async () => {
-    if (busy) return;
-    setBusy(true);
-    setError(null);
-    setMessage(null);
-    try {
-      await forgetCredentials();
-      setMessage("Key removed from this session and secure storage.");
-    } catch {
-      setError("Could not remove the saved key. Please try again.");
-    } finally {
-      setBusy(false);
     }
   };
 
@@ -73,77 +76,133 @@ function DiscussionSettingsForm({
       keyboardShouldPersistTaps="handled"
       contentContainerStyle={{ padding: space.gutter, gap: 16, paddingBottom: 40 }}
     >
-      <AppText tone="muted">
-        Discuss a saved note using your own provider account. Nothing is sent until you press Send.
-      </AppText>
       <Card>
-        <SettingRow label="Provider">
-          <Host matchContents colorScheme={scheme}>
-            <Picker
-              selectedValue={config.provider}
-              enabled={!busy}
-              onValueChange={(value) => {
-                const provider = PROVIDERS.find((item) => item.value === value);
-                if (provider)
-                  setConfig({ provider: provider.value, model: provider.model, apiKey: "" });
-              }}
-            >
-              {PROVIDERS.map((provider) => (
-                <Picker.Item key={provider.value} label={provider.label} value={provider.value} />
-              ))}
-            </Picker>
-          </Host>
-        </SettingRow>
-        <TextField
-          label="Model ID"
-          accessibilityLabel="AI model ID"
-          value={config.model}
-          onChangeText={(model) => setConfig({ ...config, model })}
-          maxLength={120}
-          autoCapitalize="none"
-          autoCorrect={false}
-          editable={!busy}
-        />
-        <TextField
-          label="Provider API key"
-          accessibilityLabel="AI provider API key"
-          value={config.apiKey}
-          onChangeText={(apiKey) => setConfig({ ...config, apiKey })}
-          maxLength={512}
-          secureTextEntry
-          autoCapitalize="none"
-          autoCorrect={false}
-          autoComplete="off"
-          editable={!busy}
-        />
         <SettingRow
-          label="Remember on this device"
-          description="Use iOS Keychain. The key does not sync or enter note backups."
+          label="Use AI features"
+          description="Off means this phone refuses all AI requests"
         >
           <Host matchContents colorScheme={scheme}>
-            <Switch value={remember} onValueChange={setRemember} disabled={busy} />
+            <Switch
+              value={view.enabled}
+              disabled={busy}
+              onValueChange={(next) =>
+                void run(() => setEnabled.mutateAsync(next), next ? "AI is on." : "AI is off.")
+              }
+            />
           </Host>
         </SettingRow>
-        <Button onPress={() => void save()} loading={busy}>
-          Save Discuss settings
-        </Button>
-        <Button variant="outline" onPress={() => void forget()} disabled={busy}>
-          Forget key
-        </Button>
       </Card>
-      {(error || stored.error) && (
-        <InlineError message={error || stored.error || "Could not load settings."} />
+      {view.enabled && (
+        <Card>
+          <SearchPicker
+            label="Provider"
+            value={config.choice}
+            options={providerOptions(catalog.data)}
+            onChange={(choice) => setConfig(switchProvider(choice))}
+            placeholder="Choose a provider"
+            disabled={busy}
+          />
+          {custom ? (
+            <>
+              <TextField
+                label="Server address"
+                accessibilityLabel="Server address"
+                value={config.baseUrl}
+                onChangeText={(baseUrl) => setConfig({ ...config, baseUrl })}
+                autoCapitalize="none"
+                autoCorrect={false}
+                keyboardType="url"
+                editable={!busy}
+              />
+              <TextField
+                label="Model"
+                accessibilityLabel="Model"
+                value={config.model}
+                onChangeText={(model) => setConfig({ ...config, model })}
+                maxLength={120}
+                autoCapitalize="none"
+                autoCorrect={false}
+                editable={!busy}
+              />
+            </>
+          ) : (
+            <SearchPicker
+              label="Model"
+              value={config.model}
+              options={modelOptions(provider)}
+              onChange={(model) => setConfig({ ...config, model })}
+              placeholder="Choose a model"
+              allowCustom
+              disabled={busy}
+            />
+          )}
+          <TextField
+            label={custom ? "API key (optional for local models)" : "API key"}
+            accessibilityLabel="API key"
+            value={config.apiKey}
+            onChangeText={(apiKey) => setConfig({ ...config, apiKey })}
+            placeholder={view.has_key ? "Saved — leave blank to keep it" : ""}
+            hint="Stored encrypted on this phone. Never synced or exported."
+            maxLength={512}
+            secureTextEntry
+            autoCapitalize="none"
+            autoCorrect={false}
+            autoComplete="off"
+            editable={!busy}
+          />
+          {provider?.doc ? (
+            <Button variant="ghost" onPress={() => void Linking.openURL(provider.doc!)}>
+              {`${provider.name} documentation`}
+            </Button>
+          ) : null}
+          <Button
+            onPress={() =>
+              void run(
+                () => save.mutateAsync({ ...config, provider }),
+                "Saved on this device.",
+              )
+            }
+            loading={save.isPending}
+          >
+            Save
+          </Button>
+          <Button
+            variant="outline"
+            disabled={busy || !view.configured}
+            loading={test.isPending}
+            onPress={() =>
+              void run(
+                () => test.mutateAsync(),
+                "Connected. The provider accepted a test message.",
+              )
+            }
+          >
+            Test connection
+          </Button>
+          <Button
+            variant="outline"
+            disabled={busy || !view.configured}
+            onPress={() =>
+              void run(async () => {
+                await forget.mutateAsync(undefined);
+                setConfig(EMPTY_INPUT);
+              }, "Settings and key removed.")
+            }
+          >
+            Remove
+          </Button>
+        </Card>
       )}
+      {error && <InlineError message={error} />}
       {message && (
         <AppText accessibilityRole="text" selectable tone="muted">
           {message}
         </AppText>
       )}
       <AppText variant="caption" tone="muted" selectable>
-        Only the current saved note, your question and bounded recent conversation are sent to the
-        selected provider through your Notes Again backend. The provider may charge and retain data.
-        Keys never enter notes, logs, synced settings or database backups. Each response is capped
-        at 1,200 output tokens; there are no automatic retries.
+        Nothing is sent until you ask. The note, your question and the conversation go to the
+        provider; it may charge and retain data under its own policies. The list of providers and
+        models comes from models.dev.
       </AppText>
     </KeyboardAwareScrollView>
   );

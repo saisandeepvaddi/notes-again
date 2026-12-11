@@ -27,6 +27,8 @@ pub(super) struct Stored {
     pub base_url: Option<String>,
     #[serde(default)]
     pub api_key: String,
+    #[serde(default)]
+    pub source: Option<String>,
 }
 
 #[derive(Deserialize)]
@@ -37,6 +39,8 @@ struct Update {
     base_url: Option<String>,
     #[serde(default)]
     api_key: Option<String>,
+    #[serde(default)]
+    source: Option<String>,
 }
 
 fn key_path(db_path: &Path) -> PathBuf {
@@ -113,7 +117,7 @@ async fn view(State(state): State<AppState>) -> Json<serde_json::Value> {
     let enabled = enabled(&state).await;
     Json(match load(&state).await {
         Some(c) => {
-            json!({"enabled":enabled, "configured":true, "provider":c.provider, "model":c.model, "base_url":c.base_url, "has_key":!c.api_key.is_empty()})
+            json!({"enabled":enabled, "configured":true, "provider":c.provider, "model":c.model, "base_url":c.base_url, "source":c.source, "has_key":!c.api_key.is_empty()})
         }
         None => json!({"enabled":enabled, "configured":false}),
     })
@@ -168,7 +172,10 @@ async fn save(
             }
             key.to_string()
         }
-        _ => previous.map(|p| p.api_key).unwrap_or_default(),
+        _ => previous
+            .filter(|p| p.provider == update.provider && p.base_url.as_deref() == base_url)
+            .map(|p| p.api_key)
+            .unwrap_or_default(),
     };
     if api_key.is_empty() && base_url.is_none() {
         return Err(ApiError::bad_request("Enter a provider API key."));
@@ -178,6 +185,7 @@ async fn save(
         model: update.model,
         base_url: base_url.map(str::to_string),
         api_key,
+        source: update.source.filter(|v| v.len() <= 60),
     };
     let sealed = seal(
         &state.config.db_path,

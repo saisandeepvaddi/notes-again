@@ -115,9 +115,8 @@ Done when every row above is ✓ and the Maestro suite passes. Left: list sort a
 
 Web and desktop features that mobile does not have yet. Mobile follows on a slower cadence; add a line here when a feature lands only on web and desktop, and remove it when mobile catches up.
 
-- AI settings stored on the server and saved library chats (mobile keeps its own provider settings and has no chat history); the note screen still says "Discuss" instead of "AI".
-- The AI agent mode, suggestion cards and review-question button (the phone still has the single-note Discuss only).
-- The AI kill switch (the phone has no switch of its own; it turns its on-device server's switch on when it sends).
+- Saved library chats and the Chat page (the phone has Ask AI on a note only).
+- Suggestion cards and the review-question button (the phone's Ask AI is read-only).
 - Exporting and importing the library as a ZIP of Markdown files (the phone still exports JSON).
 - Opening Markdown files from the Files app and `notesagain://` links on the phone (desktop only for now).
 - Per-note display options, reading layout presets and zen mode.

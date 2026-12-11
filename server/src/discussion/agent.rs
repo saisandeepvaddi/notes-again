@@ -649,7 +649,7 @@ pub(super) async fn agent(
         .map_err(|_| {
             ApiError::new(
                 StatusCode::TOO_MANY_REQUESTS,
-                "Another discussion is still running. Stop it or try again shortly.",
+                "Another answer is still being written. Stop it or try again shortly.",
             )
         })?;
     let (tx, rx) = mpsc::channel::<Value>(32);
@@ -966,7 +966,7 @@ pub(super) async fn questions(
         .map_err(|_| {
             ApiError::new(
                 StatusCode::TOO_MANY_REQUESTS,
-                "Another discussion is still running. Stop it or try again shortly.",
+                "Another answer is still being written. Stop it or try again shortly.",
             )
         })?;
     let user = format!(

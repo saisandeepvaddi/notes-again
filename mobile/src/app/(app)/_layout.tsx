@@ -15,7 +15,7 @@ export default function AppLayout() {
       <Stack.Screen name="link-note/[id]" options={{ title: "Link a note" }} />
       <Stack.Screen name="history/[id]" options={{ title: "History" }} />
       <Stack.Screen name="discuss/[id]" options={{ title: "Ask AI" }} />
-      <Stack.Screen name="discuss-settings" options={{ title: "Discuss settings" }} />
+      <Stack.Screen name="discuss-settings" options={{ title: "AI settings" }} />
       <Stack.Screen
         name="review"
         options={{ presentation: "fullScreenModal", headerShown: false, gestureEnabled: false }}

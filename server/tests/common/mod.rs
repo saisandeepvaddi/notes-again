@@ -86,6 +86,7 @@ pub fn base_config(dir: &TempDir) -> Config {
     config.desktop_secret = None;
     config.backup_interval_hours = 0;
     config.background_sync = false;
+    config.ai_catalog_url = String::new();
     config
 }
 

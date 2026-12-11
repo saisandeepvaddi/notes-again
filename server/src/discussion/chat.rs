@@ -238,7 +238,7 @@ pub(super) async fn chat(
         .map_err(|_| {
             ApiError::new(
                 StatusCode::TOO_MANY_REQUESTS,
-                "Another discussion is still running. Stop it or try again shortly.",
+                "Another answer is still being written. Stop it or try again shortly.",
             )
         })?;
     let prompt = Prompt {

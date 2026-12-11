@@ -168,8 +168,8 @@ export function NewNoteScreen() {
             />
           ) : null}
           {recovery.hasDraft ? (
-            <View style={{ gap: 8 }}>
-              <AppText variant="caption" tone="muted">
+            <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+              <AppText variant="caption" tone="muted" style={{ flex: 1 }}>
                 {recovery.saved
                   ? recovery.restored
                     ? "Draft restored. Saved on this device only."

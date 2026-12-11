@@ -7,6 +7,7 @@ pub mod cli;
 pub mod config;
 pub mod db;
 pub mod desktop_files;
+pub mod diagnostics;
 pub mod difficulty;
 pub mod discussion;
 pub mod error;
@@ -33,15 +34,20 @@ use std::path::PathBuf;
 
 use config::{AuthMode, Config};
 use state::AppState;
+use tracing_subscriber::layer::SubscriberExt;
+use tracing_subscriber::util::SubscriberInitExt;
 
 pub fn log_to(file: std::fs::File) {
     let filter = tracing_subscriber::EnvFilter::try_from_default_env()
         .unwrap_or_else(|_| tracing_subscriber::EnvFilter::new("info"));
-    let _ = tracing_subscriber::fmt()
-        .with_env_filter(filter)
+    let output = tracing_subscriber::fmt::layer()
         .with_target(false)
         .with_ansi(false)
-        .with_writer(std::sync::Mutex::new(file))
+        .with_writer(std::sync::Mutex::new(file));
+    let _ = tracing_subscriber::registry()
+        .with(filter)
+        .with(output)
+        .with(diagnostics::Capture)
         .try_init();
 }
 
@@ -55,6 +61,10 @@ pub async fn prepare(config: Config) -> Result<AppState, String> {
     let pool = db::open(&config.db_path)
         .await
         .map_err(|e| format!("Couldn't open the database: {e}"))?;
+    diagnostics::persist_to(PathBuf::from(format!(
+        "{}.errors",
+        config.db_path.display()
+    )));
     let state = AppState::new(pool, config);
     match backups::load_backup_dir(&state.db).await {
         Ok(dir) => *state.backup_dir_override.write().unwrap() = dir,

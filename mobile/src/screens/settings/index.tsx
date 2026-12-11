@@ -14,6 +14,7 @@ import { NavRow } from "@/components/nav-row";
 import { InlineError } from "@/components/screen-state";
 import { Divider, SettingRow } from "@/components/setting-row";
 import { useTheme } from "@/hooks/use-theme";
+import { shareDiagnostics } from "@/utils/diagnostics";
 import { space } from "@/theme";
 import { ReadingFontPicker } from "./reading-font-picker";
 
@@ -178,6 +179,16 @@ export function SettingsScreen() {
           API tokens, sign-in settings and backups are managed from the desktop or web app, where
           you’re signed in with your account rather than a device token.
         </AppText>
+      </Card>
+
+      <Card>
+        <NavRow
+          label="Share diagnostics"
+          description="Versions and recent errors, with no note text or passwords"
+          ios="ladybug"
+          android="bug_report"
+          onPress={() => void shareDiagnostics()}
+        />
       </Card>
 
       {connection.method === "local" ? null : (

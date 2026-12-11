@@ -1,3 +1,4 @@
+import { recordRequestFailure } from "@/diagnostics/log";
 import { getAuthToken } from "@/lib/firebase";
 
 export const UNAUTHORIZED_EVENT = "notes-again:unauthorized";
@@ -27,6 +28,9 @@ async function request(url: string, init: RequestInit, timeoutMs = REQUEST_TIMEO
     const signal = init.signal ? AbortSignal.any([init.signal, timeout]) : timeout;
     return await fetch(url, { ...init, signal });
   } catch (error) {
+    if (!init.signal?.aborted) {
+      recordRequestFailure(init.method ?? "GET", url.replace(getURL(), ""), "network");
+    }
     if (error instanceof DOMException && error.name === "TimeoutError") {
       throw new Error(
         `The server at ${getURL()} did not respond within ${Math.round(timeoutMs / 1000)}s. Is the backend running?`,
@@ -68,6 +72,9 @@ const handleResponse = async (response: Response, url: string) => {
     window.dispatchEvent(new Event(UNAUTHORIZED_EVENT));
   }
   if (!response.ok) {
+    if (response.status !== 401) {
+      recordRequestFailure("API", url, response.status);
+    }
     const detail = await response
       .clone()
       .json()

@@ -66,7 +66,7 @@ struct SystemInfo {
     backups: BackupsInfo,
 }
 
-fn database_size(path: &Path) -> u64 {
+pub(crate) fn database_size(path: &Path) -> u64 {
     [
         path.to_path_buf(),
         Path::new(&format!("{}-wal", path.display())).to_path_buf(),

@@ -3,6 +3,7 @@ import { GeistMono_400Regular } from "@expo-google-fonts/geist-mono";
 import { Literata_400Regular, Literata_600SemiBold } from "@expo-google-fonts/literata";
 import { focusManager, QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useFonts } from "expo-font";
+import { installErrorCapture } from "@/utils/diagnostics";
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
@@ -16,6 +17,7 @@ import { ReadingFontProvider, useReadingFont } from "@/hooks/use-reading-font";
 import { useTheme } from "@/hooks/use-theme";
 
 void SplashScreen.preventAutoHideAsync();
+installErrorCapture();
 
 function createQueryClient() {
   return new QueryClient({

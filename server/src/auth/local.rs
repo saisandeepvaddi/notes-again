@@ -47,6 +47,7 @@ pub async fn get_local_auth(conn: &mut Conn) -> Result<Option<LocalAuthRow>, sql
 fn print_first_launch_banner(record: &LocalAuthRow) {
     let line = "=".repeat(64);
     tracing::warn!(
+        target: crate::diagnostics::BANNER_TARGET,
         "\n{line}\nNotes Again: first launch. Sign in with\n  username: {}\n  password: {}\n\
          You'll be asked to change these, or turn login off, after signing in.\n{line}",
         record.username,

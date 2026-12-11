@@ -1,9 +1,12 @@
 import { QueryClient } from "@tanstack/react-query";
 import { createRouter as createTanStackRouter } from "@tanstack/react-router";
 import { setupRouterSsrQueryIntegration } from "@tanstack/react-router-ssr-query";
+import { installErrorCapture } from "./diagnostics/capture";
+import { recordError } from "./diagnostics/log";
 import { routeTree } from "./routeTree.gen";
 
 export function getRouter() {
+  installErrorCapture();
   const queryClient = new QueryClient();
   const router = createTanStackRouter({
     routeTree,
@@ -11,6 +14,7 @@ export function getRouter() {
     scrollRestoration: true,
     defaultPreload: "intent",
     defaultPreloadStaleTime: 0,
+    defaultOnCatch: (error) => recordError("page", error),
   });
 
   setupRouterSsrQueryIntegration({

@@ -13,6 +13,7 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
+import { copyDiagnostics } from "@/diagnostics/copyDiagnostics";
 import { Input } from "@/components/ui/input";
 import { toast } from "@/components/ui/toast";
 import {
@@ -203,6 +204,15 @@ export function SystemSettings() {
   const [downloading, setDownloading] = useState(false);
   const { backups } = info;
 
+  const diagnostics = async () => {
+    try {
+      await copyDiagnostics();
+      toast.add({ type: "success", description: "Diagnostics copied" });
+    } catch (error) {
+      showError(error, "Couldn't copy the diagnostics");
+    }
+  };
+
   const download = async () => {
     setDownloading(true);
     try {
@@ -302,6 +312,17 @@ export function SystemSettings() {
         </Button>
         <Button variant="outline" size="sm" disabled={snapshotting} onClick={() => void snapshot()}>
           {snapshotting ? "Saving…" : "Snapshot now"}
+        </Button>
+      </div>
+
+      <div className="flex flex-col items-start gap-2">
+        <h3 className="text-xs font-medium">Reporting a problem</h3>
+        <p className="text-xs text-muted-foreground">
+          Copies versions, library size and recent errors. Note text, passwords, keys, addresses and
+          file paths are left out. Nothing is sent anywhere.
+        </p>
+        <Button variant="outline" size="sm" onClick={() => void diagnostics()}>
+          <CopyIcon /> Copy diagnostics
         </Button>
       </div>
     </section>

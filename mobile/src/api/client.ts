@@ -1,3 +1,4 @@
+import { recordRequestFailure } from "@web/diagnostics/log";
 import { fetch } from "expo/fetch";
 import type { z } from "zod";
 import { currentConnection, saveConnection } from "./connection-store";
@@ -62,6 +63,7 @@ async function send(
     })) as unknown as Response;
   } catch (error) {
     if (error instanceof Error && error.name === "AbortError") throw error;
+    recordRequestFailure(options.method ?? "GET", path, "network");
     throw new ApiError("Couldn't reach the server. Check your connection.", 0);
   }
 }
@@ -90,6 +92,9 @@ export async function request(path: string, options: RequestOptions = {}): Promi
 
   if (response.status === 401 && options.serverUrl === undefined) onUnauthorized?.();
   if (!response.ok) {
+    if (response.status !== 401) {
+      recordRequestFailure(options.method ?? "GET", path, response.status);
+    }
     throw new ApiError(
       (await errorDetail(response)) ?? `Request failed (${response.status})`,
       response.status,

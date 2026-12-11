@@ -9,8 +9,9 @@ command -v cargo-ndk >/dev/null 2>&1 || {
 for target in aarch64-linux-android armv7-linux-androideabi x86_64-linux-android; do
   rustup target list --installed | grep -qx "$target" || rustup target add "$target"
 done
-cargo ndk --manifest-path rust/Cargo.toml \
+cd rust
+cargo ndk \
   -t arm64-v8a -t armeabi-v7a -t x86_64 \
-  -o android/src/main/jniLibs \
+  -o ../android/src/main/jniLibs \
   build --release --lib
 echo "Built android/src/main/jniLibs"

@@ -9,6 +9,7 @@ RUN corepack enable && corepack prepare pnpm@10.6.4 --activate
 # Deps first (cached unless the lockfile changes); the pnpm store is a cache
 # mount so even a lockfile change only fetches the packages that are new.
 COPY frontend/package.json frontend/pnpm-lock.yaml frontend/pnpm-workspace.yaml ./
+COPY frontend/patches/ ./patches/
 RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store \
     pnpm install --frozen-lockfile --store-dir /pnpm/store
 

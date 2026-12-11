@@ -27,6 +27,7 @@ import { newNoteFormOptions, useAppForm } from "./new-note-form-utils";
 import { useCreateNewNote } from "./useCreateNewNote";
 import { hasNewNoteDraft } from "./newNoteDraft";
 import { useNewNoteDraft } from "./useNewNoteDraft";
+import { TemplateMenu } from "./TemplateMenu";
 
 const NEW_NOTE_STATUS_HINTS: Record<ReviewStatus, string> = {
   active: "Due for its first review right away.",
@@ -152,6 +153,7 @@ function NewNoteForm() {
               </Button>
             </>
           ) : null}
+          <TemplateMenu projectId={project?.id ?? null} />
           <form.AppForm>
             <span>
               <form.SubmitButton disabled={isPending} label={isPending ? "Creating" : "Create"} />

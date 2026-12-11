@@ -91,7 +91,7 @@ export function DeleteGroupDialog({ kind, id, name, noteCount, trigger }: Delete
       : deleteNotes
         ? `The ${kind} is removed and its ${plural(noteCount)} move to Trash.`
         : kind === "project"
-          ? `The project is removed. Its ${plural(noteCount)} stay in All Notes, with no project.`
+          ? `The project is removed. Its ${plural(noteCount)} ${noteCount === 1 ? "stays" : "stay"} in All Notes, with no project.`
           : `The tag is removed from its ${plural(noteCount)}. The notes themselves stay.`;
 
   return (

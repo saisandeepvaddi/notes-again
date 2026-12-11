@@ -4,7 +4,7 @@ import { useNavigation, usePreventRemove } from "expo-router/react-navigation";
 import { useEffect, useState } from "react";
 import { Alert, TextInput, View } from "react-native";
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
-import { useCreateNote, useProjects, useTags } from "@/api/notes";
+import { useCreateNote, useDuplicateNote, useProjects, useTags } from "@/api/notes";
 import { AppText } from "@/components/app-text";
 import { Button } from "@/components/button";
 import { DifficultyPicker } from "@/components/difficulty-picker";
@@ -18,6 +18,7 @@ import {
 } from "@/components/rich-editor";
 import { ReviewStatusPicker } from "@/components/review-status-picker";
 import { InlineError } from "@/components/screen-state";
+import { TemplatePicker } from "@/components/template-picker";
 import { SettingRow } from "@/components/setting-row";
 import { TagPicker } from "@/components/tag-picker";
 import { useReadingFont } from "@/hooks/use-reading-font";
@@ -39,6 +40,7 @@ export function NewNoteScreen() {
   const { family } = useReadingFont();
   const router = useRouter();
   const createNote = useCreateNote();
+  const duplicate = useDuplicateNote();
   const editor = useRichEditor();
   const { attachScroll, onScroll } = editor.bridge;
   const params = useLocalSearchParams<{ projectId?: string }>();
@@ -155,6 +157,16 @@ export function NewNoteScreen() {
           }}
         >
           {error ? <InlineError message={error} /> : null}
+          {!name.trim() && !content.trim() ? (
+            <TemplatePicker
+              onPick={(noteId) =>
+                void duplicate
+                  .mutateAsync({ noteId, mode: "from-template", projectId })
+                  .then((note) => router.replace(`/note/${note.id}`))
+                  .catch((failure: unknown) => setError(errorText(failure)))
+              }
+            />
+          ) : null}
           {recovery.hasDraft ? (
             <View style={{ gap: 8 }}>
               <AppText variant="caption" tone="muted">

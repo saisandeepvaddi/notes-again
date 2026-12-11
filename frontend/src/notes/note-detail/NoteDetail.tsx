@@ -51,6 +51,8 @@ import {
   WarningCircleIcon,
   PushPinIcon,
   PushPinSlashIcon,
+  CopyIcon,
+  FilesIcon,
 } from "@phosphor-icons/react";
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { DifficultySelector } from "../DifficultySelector";
@@ -61,7 +63,9 @@ import { useDetachTag } from "../hooks/useDetachTag";
 import type { NoteItem, Tag } from "../new-note-form/types";
 import { useRestoreNote } from "../hooks/useRestoreNote";
 import { useSetNoteStatus } from "../hooks/usePausing";
+import { useDuplicateNote } from "../hooks/useDuplicateNote";
 import { useSetPinned } from "../hooks/useSetPinned";
+import { findTemplatesProject } from "../templates";
 import { useSetProject } from "../hooks/useSetProject";
 import { useUpdateNote } from "../hooks/useUpdateNote";
 import { MarkdownEditor } from "../MarkdownEditor";
@@ -225,6 +229,28 @@ export function NoteDetail({ note }: NoteDetailProps) {
   const flushSaveRef = useRef<() => Promise<unknown>>(async () => undefined);
   const flushSave = () => flushSaveRef.current();
 
+  const { mutateAsync: duplicateNote } = useDuplicateNote();
+  const isTemplate =
+    note.project !== null && findTemplatesProject([note.project ?? { name: "" }]) !== undefined;
+  const duplicate = useCallback(
+    async (mode: "copy" | "template") => {
+      try {
+        await flushSaveRef.current();
+      } catch {
+        toast.add({ type: "error", description: "Save this note successfully before copying it." });
+        return;
+      }
+      const copy = await duplicateNote({ noteId, mode }).catch(() => null);
+      if (!copy) return;
+      if (mode === "template") {
+        toast.add({ type: "success", description: "Saved to the Templates project" });
+        return;
+      }
+      await navigate({ to: "/notes/$noteId", params: { noteId: String(copy.id) } });
+    },
+    [duplicateNote, navigate, noteId],
+  );
+
   const copyMarkdown = useCallback(async () => {
     try {
       await copyNoteMarkdown(noteId, () => flushSaveRef.current());
@@ -280,6 +306,24 @@ export function NoteDetail({ note }: NoteDetailProps) {
         run: () => setZen(true),
       },
       {
+        id: "duplicate-note",
+        label: "Duplicate this note",
+        icon: CopyIcon,
+        keywords: "copy clone",
+        run: () => void duplicate("copy"),
+      },
+      ...(isTemplate
+        ? []
+        : [
+            {
+              id: "save-template",
+              label: "Save this note as a template",
+              icon: FilesIcon,
+              keywords: "template reuse",
+              run: () => void duplicate("template"),
+            },
+          ]),
+      {
         id: "pin-note",
         label: pinned ? "Unpin this note" : "Pin this note",
         icon: pinned ? PushPinSlashIcon : PushPinIcon,
@@ -295,7 +339,7 @@ export function NoteDetail({ note }: NoteDetailProps) {
         run: () => setDeleteOpen(true),
       },
     ],
-    [copyMarkdown, downloadMarkdown, pinned, setPinned],
+    [copyMarkdown, downloadMarkdown, pinned, setPinned, duplicate, isTemplate],
   );
   usePageCommands("note-detail", pageCommands);
 
@@ -670,6 +714,30 @@ export function NoteDetail({ note }: NoteDetailProps) {
                   {pinned ? <PushPinSlashIcon /> : <PushPinIcon />}
                   {pinned ? "Unpin note" : "Pin note"}
                 </Button>
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  className="w-full justify-start"
+                  onClick={() => {
+                    setActionsOpen(false);
+                    void duplicate("copy");
+                  }}
+                >
+                  <CopyIcon /> Duplicate
+                </Button>
+                {!isTemplate && (
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    className="w-full justify-start"
+                    onClick={() => {
+                      setActionsOpen(false);
+                      void duplicate("template");
+                    }}
+                  >
+                    <FilesIcon /> Save as template
+                  </Button>
+                )}
                 <Button
                   size="sm"
                   variant="ghost"

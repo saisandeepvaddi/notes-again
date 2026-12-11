@@ -27,6 +27,7 @@ import {
   isDue,
   pendingReminder,
   useDeleteNote,
+  useDuplicateNote,
   useNote,
   useNoteIntervals,
   useReschedule,
@@ -379,6 +380,7 @@ function EditableNote({
     },
   );
   const setPinned = useSetPinned(note.id);
+  const duplicate = useDuplicateNote();
   const pinned = note.pinned_at !== null;
   const share = async () => {
     if (sharing) return;
@@ -403,6 +405,23 @@ function EditableNote({
       setPinned.mutate(!pinned, {
         onError: (error) => Alert.alert("Couldn’t change the pin", error.message),
       });
+    } else if (id === "duplicate" || id === "template") {
+      void autosave
+        .flush()
+        .then(() =>
+          duplicate.mutateAsync({ noteId: note.id, mode: id === "template" ? "template" : "copy" }),
+        )
+        .then((copy) => {
+          if (id === "template")
+            Alert.alert("Saved as a template", "It’s in the Templates project.");
+          else router.push(`/note/${copy.id}`);
+        })
+        .catch((error: unknown) =>
+          Alert.alert(
+            "Couldn’t copy this note",
+            error instanceof Error ? error.message : "Something went wrong",
+          ),
+        );
     } else void attach(id);
   };
   return (
@@ -425,6 +444,8 @@ function EditableNote({
                 items={[
                   { id: "details", title: "Details and review" },
                   { id: "pin", title: pinned ? "Unpin note" : "Pin note" },
+                  { id: "duplicate", title: "Duplicate" },
+                  { id: "template", title: "Save as template" },
                   { id: "discuss", title: "Discuss this note" },
                   { id: "link", title: "Link a note" },
                   { id: "history", title: "History" },

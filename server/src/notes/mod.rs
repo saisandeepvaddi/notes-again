@@ -1,5 +1,6 @@
 pub mod bulk;
 pub mod bulk_routes;
+pub mod duplicate;
 pub mod markdown;
 pub mod pacing;
 pub mod revisions;

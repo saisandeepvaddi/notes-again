@@ -197,6 +197,20 @@ export function useCreateNote() {
   );
 }
 
+export function useDuplicateNote() {
+  return useNoteMutation(
+    (input: {
+      noteId: number;
+      mode: "copy" | "template" | "from-template";
+      projectId?: number | null;
+    }) =>
+      api(NoteItemSchema, `/notes/${input.noteId}/duplicate`, {
+        method: "POST",
+        body: { mode: input.mode, project_id: input.projectId ?? null },
+      }),
+  );
+}
+
 export function useUpdateNote(id: number) {
   return useNoteMutation((body: { name: string; content: string }) =>
     api(NoteItemSchema, `/notes/${id}`, { method: "PATCH", body }),

@@ -1,8 +1,11 @@
 import { useQueryClient } from "@tanstack/react-query";
 import * as WebBrowser from "expo-web-browser";
 import { useState } from "react";
+import { View } from "react-native";
 import {
   canSignIn,
+  formHeading,
+  SIGN_IN_HEADING,
   SIGN_IN_NOTE,
   SIGN_INS,
   SignInStartSchema,
@@ -14,8 +17,11 @@ import { api } from "@/api/client";
 import { currentConnection } from "@/api/connection-store";
 import { AppText } from "@/components/app-text";
 import { Button } from "@/components/button";
+import { Card } from "@/components/card";
+import { useTheme } from "@/hooks/use-theme";
 
-export function AccountSignIn({ disabled }: { disabled?: boolean }) {
+export function AccountSignIn({ choice, disabled }: { choice: string; disabled?: boolean }) {
+  const { colors } = useTheme();
   const client = useQueryClient();
   const [pending, setPending] = useState<SignInService | null>(null);
   const [message, setMessage] = useState<string | null>(null);
@@ -51,23 +57,34 @@ export function AccountSignIn({ disabled }: { disabled?: boolean }) {
   };
 
   if (!services.length) return null;
+  const line = <View style={{ flex: 1, height: 1, backgroundColor: colors.border }} />;
   return (
     <>
-      {services.map((item) => (
-        <Button
-          key={item.service}
-          variant="outline"
-          disabled={disabled || !!pending}
-          loading={pending === item.service}
-          onPress={() => void signIn(item.service)}
-        >
-          {item.label}
-        </Button>
-      ))}
-      <AppText variant="caption" tone="muted">
-        {SIGN_IN_NOTE}
-      </AppText>
-      {message && <AppText tone="muted">{message}</AppText>}
+      <Card>
+        <AppText variant="heading">{SIGN_IN_HEADING}</AppText>
+        {services.map((item) => (
+          <Button
+            key={item.service}
+            variant="outline"
+            disabled={disabled || !!pending}
+            loading={pending === item.service}
+            onPress={() => void signIn(item.service)}
+          >
+            {item.label}
+          </Button>
+        ))}
+        <AppText variant="caption" tone="muted">
+          {SIGN_IN_NOTE}
+        </AppText>
+        {message && <AppText tone="muted">{message}</AppText>}
+      </Card>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
+        {line}
+        <AppText variant="label" tone="muted">
+          {formHeading(choice)}
+        </AppText>
+        {line}
+      </View>
     </>
   );
 }

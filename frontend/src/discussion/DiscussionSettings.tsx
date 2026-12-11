@@ -132,7 +132,7 @@ export function DiscussionSettings() {
             }}
           >
             <FieldGroup>
-              <AccountSignIn disabled={busy} />
+              <AccountSignIn choice={config.choice} disabled={busy} />
               <Field>
                 <FieldLabel htmlFor="ai-provider">Provider</FieldLabel>
                 <SearchPicker

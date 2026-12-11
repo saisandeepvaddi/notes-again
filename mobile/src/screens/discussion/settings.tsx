@@ -101,8 +101,10 @@ function AiSettingsForm({ view }: { view: AiConfigView }) {
         </SettingRow>
       </Card>
       {view.enabled && (
+        <AccountSignIn choice={config.choice} disabled={busy} />
+      )}
+      {view.enabled && (
         <Card>
-          <AccountSignIn disabled={busy} />
           <SearchPicker
             label="Provider"
             value={config.choice}

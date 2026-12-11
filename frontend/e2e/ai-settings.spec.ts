@@ -42,6 +42,7 @@ test("signing in with an account needs no key", async ({ page, request }) => {
   );
   await page.goto("/settings?section=discuss");
   await expect(page.getByRole("button", { name: "Continue with ChatGPT" })).toBeVisible();
+  await expect(page.getByText("Or use an API key")).toBeVisible();
   await page.getByRole("button", { name: "Sign in with OpenRouter" }).click();
   await expect(page.getByText("Signed in.")).toBeVisible();
   expect(started).toEqual([{ origin: new URL(API_URL).origin }]);

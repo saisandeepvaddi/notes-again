@@ -1,10 +1,13 @@
 import { useEffect, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
+import { FieldSeparator } from "@/components/ui/field";
 import { Spinner } from "@/components/ui/spinner";
 import { getFetcher, getURL, postFetcher } from "@/utils/fetchers";
 import {
   canSignIn,
+  formHeading,
+  SIGN_IN_HEADING,
   SIGN_IN_NOTE,
   SIGN_INS,
   SignInStartSchema,
@@ -13,7 +16,7 @@ import {
   type SignInService,
 } from "./catalog";
 
-export function AccountSignIn({ disabled }: { disabled?: boolean }) {
+export function AccountSignIn({ choice, disabled }: { choice: string; disabled?: boolean }) {
   const client = useQueryClient();
   const [pending, setPending] = useState<{ url: string } | null>(null);
   const [message, setMessage] = useState<string | null>(null);
@@ -55,6 +58,7 @@ export function AccountSignIn({ disabled }: { disabled?: boolean }) {
   if (!services.length) return null;
   return (
     <div className="flex flex-col gap-2">
+      <h3 className="text-sm font-medium">{SIGN_IN_HEADING}</h3>
       <div className="flex flex-wrap gap-2">
         {services.map((item) => (
           <Button
@@ -97,6 +101,7 @@ export function AccountSignIn({ disabled }: { disabled?: boolean }) {
           {message}
         </p>
       )}
+      <FieldSeparator className="mt-3">{formHeading(choice)}</FieldSeparator>
     </div>
   );
 }

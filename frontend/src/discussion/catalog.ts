@@ -99,6 +99,11 @@ export const SIGN_INS = [
 ] as const;
 export type SignInService = (typeof SIGN_INS)[number]["service"];
 
+export const SIGN_IN_HEADING = "Sign in with an account";
+
+export const formHeading = (choice: string) =>
+  choice === CHATGPT ? "Your ChatGPT plan" : "Or use an API key";
+
 export const SIGN_IN_NOTE =
   "No key to type. ChatGPT uses your Plus or Pro plan; OpenRouter bills your OpenRouter credits and offers models from many companies, Claude included. Anthropic does not let other apps use a Claude subscription.";
 

@@ -14,6 +14,7 @@ export function htmlToMarkdown(html: string): string {
     ALLOWED_URI_REGEXP: /^(?:https?:|mailto:)/i,
     RETURN_DOM_FRAGMENT: true,
   });
+  if (!clean) return "";
   const converter = new TurndownService({
     headingStyle: "atx",
     codeBlockStyle: "fenced",

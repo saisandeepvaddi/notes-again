@@ -252,6 +252,8 @@ export function extractArticle(
       ALLOW_DATA_ATTR: false,
       RETURN_DOM_FRAGMENT: true,
     });
+    if (!clean)
+      return unavailable("The article was empty after cleanup. Use Link only or Selection.");
     const headingIds = headingAnchors(clean);
     for (const link of clean.querySelectorAll("a[href]")) {
       try {

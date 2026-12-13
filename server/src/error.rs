@@ -83,7 +83,7 @@ where
     async fn from_request(req: Request, state: &S) -> Result<Self, Self::Rejection> {
         let bytes = axum::body::Bytes::from_request(req, state)
             .await
-            .map_err(|e| ApiError::unprocessable(e.body_text()))?;
+            .map_err(|e| ApiError::new(e.status(), e.body_text()))?;
         let source: &[u8] = if bytes.iter().all(u8::is_ascii_whitespace) {
             b"{}"
         } else {

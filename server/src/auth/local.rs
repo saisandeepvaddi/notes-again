@@ -1,7 +1,7 @@
 use std::sync::LazyLock;
 use std::time::{Duration as StdDuration, Instant};
 
-use axum::extract::State;
+use axum::extract::{DefaultBodyLimit, State};
 use axum::http::header::{LOCATION, SET_COOKIE};
 use axum::http::request::Parts;
 use axum::http::{HeaderMap, StatusCode};
@@ -29,6 +29,7 @@ pub const DEFAULT_USERNAME: &str = "admin";
 pub const SESSION_COOKIE: &str = "notes_again_session";
 const COOKIE_MAX_AGE: i64 = 400 * 24 * 60 * 60;
 const MAX_FAILED_LOGINS: usize = 5;
+const MAX_SIGN_IN_BODY: usize = 64 * 1024;
 const FAILED_LOGIN_WINDOW: StdDuration = StdDuration::from_secs(15 * 60);
 
 static DUMMY_HASH: LazyLock<String> = LazyLock::new(|| hash_password(&token_urlsafe(16)));
@@ -528,4 +529,5 @@ pub fn router() -> Router<AppState> {
         )
         .route("/api/auth/logout", post(logout))
         .route("/api/auth/local", put(update_local_auth))
+        .layer(DefaultBodyLimit::max(MAX_SIGN_IN_BODY))
 }

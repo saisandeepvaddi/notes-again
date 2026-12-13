@@ -28,6 +28,7 @@ pub mod system;
 pub mod text;
 pub mod time;
 pub mod tls;
+pub mod web_guard;
 pub mod zip;
 
 use std::net::SocketAddr;

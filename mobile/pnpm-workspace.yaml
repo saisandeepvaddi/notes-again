@@ -4,3 +4,5 @@ packages:
   - "."
 patchedDependencies:
   '@mdxeditor/editor': patches/@mdxeditor__editor.patch
+overrides:
+  js-yaml@^4: ^4.3.2

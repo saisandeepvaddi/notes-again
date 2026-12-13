@@ -54,20 +54,14 @@ fn api_router(state: &AppState) -> Router<AppState> {
 }
 
 fn cors(state: &AppState) -> Option<CorsLayer> {
-    let origins = state.config.cors_origins.clone();
-    let pattern = state
-        .config
-        .cors_origin_regex
-        .as_deref()
-        .and_then(|p| regex::Regex::new(&format!("^(?:{p})$")).ok());
-    if origins.is_empty() && pattern.is_none() {
+    let config = state.config.clone();
+    if config.cors_origins.is_empty() && config.cors_origin_regex.is_none() {
         return None;
     }
     let allow = AllowOrigin::predicate(move |origin: &HeaderValue, _| {
-        let Ok(origin) = origin.to_str() else {
-            return false;
-        };
-        origins.iter().any(|o| o == origin) || pattern.as_ref().is_some_and(|p| p.is_match(origin))
+        origin
+            .to_str()
+            .is_ok_and(|origin| crate::web_guard::origin_allowed(&config, origin))
     });
     Some(
         CorsLayer::new()
@@ -168,7 +162,11 @@ pub fn router(state: AppState) -> Router {
         .nest("/api", api_router(&state))
         .route("/healthz", get(healthz))
         .fallback(spa)
-        .layer(DefaultBodyLimit::max(MAX_BODY_BYTES));
+        .layer(DefaultBodyLimit::max(MAX_BODY_BYTES))
+        .layer(axum::middleware::from_fn_with_state(
+            state.clone(),
+            crate::web_guard::guard,
+        ));
     if let Some(cors) = cors(&state) {
         app = app.layer(cors);
     }

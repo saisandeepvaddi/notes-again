@@ -16,7 +16,6 @@ use tauri_plugin_global_shortcut::{GlobalShortcutExt, Shortcut, ShortcutState};
 use tauri_plugin_opener::OpenerExt;
 use tauri_plugin_window_state::{StateFlags, WindowExt};
 
-const LOCAL_HOSTS: [&str; 3] = ["127.0.0.1", "localhost", "tauri.localhost"];
 pub const QUICK_CAPTURE: &str = "CmdOrCtrl+Alt+Shift+N";
 
 fn main_window(app: &AppHandle) -> Option<WebviewWindow> {
@@ -83,11 +82,10 @@ pub fn restart_backend(app: &AppHandle) {
     }
 }
 
-fn is_local(url: &Url) -> bool {
+fn is_app_url(url: &Url, port: Option<u16>) -> bool {
     url.scheme() == "tauri"
-        || url
-            .host_str()
-            .is_some_and(|host| LOCAL_HOSTS.contains(&host))
+        || url.host_str() == Some("tauri.localhost")
+        || (url.host_str() == Some("127.0.0.1") && port.is_some() && url.port() == port)
 }
 
 fn open_externally(app: &AppHandle, url: &Url) {
@@ -116,7 +114,8 @@ fn create_main_window(app: &AppHandle) -> tauri::Result<WebviewWindow> {
         .min_inner_size(480.0, 400.0)
         .visible(false)
         .on_navigation(move |url| {
-            if is_local(url) {
+            let port = backend::connection(&navigation_handle).map(|connection| connection.port);
+            if is_app_url(url, port) {
                 return true;
             }
             open_externally(&navigation_handle, url);
@@ -237,4 +236,24 @@ pub fn run() {
             }
             _ => {}
         });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn allowed(url: &str) -> bool {
+        is_app_url(&Url::parse(url).unwrap(), Some(47821))
+    }
+
+    #[test]
+    fn only_the_apps_own_pages_stay_in_the_window() {
+        assert!(allowed("tauri://localhost/index.html"));
+        assert!(allowed("http://tauri.localhost/index.html"));
+        assert!(allowed("http://127.0.0.1:47821/notes"));
+        assert!(!allowed("http://127.0.0.1:3000/"));
+        assert!(!allowed("http://localhost:47821/"));
+        assert!(!allowed("https://example.com/"));
+        assert!(!is_app_url(&Url::parse("http://127.0.0.1/").unwrap(), None));
+    }
 }

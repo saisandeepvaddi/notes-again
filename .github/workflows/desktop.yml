@@ -34,7 +34,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - uses: pnpm/action-setup@v4
+      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
         with:
           version: 12.4.1
 
@@ -42,11 +42,11 @@ jobs:
         with:
           node-version: 22
 
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
         with:
           targets: ${{ matrix.rust-targets }}
 
-      - uses: Swatinem/rust-cache@v2
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
         with:
           workspaces: desktop/src-tauri
 
@@ -96,7 +96,7 @@ jobs:
 
       - name: Build and publish the release
         if: env.RELEASE == 'true'
-        uses: tauri-apps/tauri-action@v0
+        uses: tauri-apps/tauri-action@84b9d35b5fc46c1e45415bdb6144030364f7ebc5 # v0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
@@ -141,11 +141,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
         with:
           targets: ${{ matrix.rust-targets }}
 
-      - uses: Swatinem/rust-cache@v2
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
         with:
           workspaces: server
 
@@ -206,7 +206,7 @@ jobs:
         working-directory: extension
     steps:
       - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
+      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
         with:
           version: 12.4.1
       - uses: actions/setup-node@v4
@@ -251,7 +251,7 @@ jobs:
             echo "::warning::AMO_JWT_ISSUER and AMO_JWT_SECRET are not set, so no signed Firefox add-on was made."
             exit 0
           fi
-          npx --yes web-ext@8 sign --channel unlisted --source-dir dist/firefox-mv3 \
+          npx --yes web-ext@8.10.0 sign --channel unlisted --source-dir dist/firefox-mv3 \
             --upload-source-code dist/*-sources.zip --artifacts-dir signed
           cp signed/*.xpi release/notes-again-extension-firefox.xpi
           gh release upload "$GITHUB_REF_NAME" release/notes-again-extension-firefox.xpi --clobber --repo "$GITHUB_REPOSITORY"

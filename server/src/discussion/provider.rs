@@ -14,13 +14,21 @@ static CLIENT: LazyLock<reqwest::Client> = LazyLock::new(|| {
         .expect("a discussion HTTP client")
 });
 
+const MAX_REASON: usize = 240;
+pub(super) const ANSWER_TOKENS: u32 = 8_000;
+const COMPATIBLE_TOKENS: u32 = 4_000;
+
 pub(super) fn payload(request: &DiscussionRequest, prompt: &Prompt) -> Value {
     let mut messages = vec![json!({"role":"user", "content": prompt.reference})];
     messages.extend(request.history.iter().map(|message| json!(message)));
     messages.push(json!({"role":"user", "content":request.question.trim()}));
     match request.provider {
         Provider::Responses => {
-            json!({"model":request.model,"instructions":prompt.system,"input":messages,"store":false,"stream":true})
+            let mut body = json!({"model":request.model,"instructions":prompt.system,"input":messages,"store":false,"stream":true});
+            if !request.plan {
+                body["max_output_tokens"] = json!(ANSWER_TOKENS);
+            }
+            body
         }
         Provider::Openai => {
             messages.insert(0, json!({"role":"system", "content":prompt.system}));
@@ -29,10 +37,10 @@ pub(super) fn payload(request: &DiscussionRequest, prompt: &Prompt) -> Value {
             } else {
                 "max_completion_tokens"
             };
-            json!({"model":request.model, "messages":messages, limit:1200, "stream":true, "stream_options":{"include_usage":true}})
+            json!({"model":request.model, "messages":messages, limit:COMPATIBLE_TOKENS, "stream":true, "stream_options":{"include_usage":true}})
         }
         Provider::Anthropic => {
-            json!({"model":request.model,"system":prompt.system,"messages":messages,"max_tokens":1200,"stream":true})
+            json!({"model":request.model,"system":prompt.system,"messages":messages,"max_tokens":ANSWER_TOKENS,"stream":true})
         }
     }
 }
@@ -75,17 +83,15 @@ fn authorize(
     })
 }
 
-pub(super) fn status_error(provider: Provider, status: u16) -> ApiError {
+fn status_error(plan: bool, status: u16, reason: Option<String>) -> ApiError {
     let message = match status {
-        401 if provider == Provider::Responses => {
+        401 if plan => {
             "OpenAI no longer accepts this sign-in. Sign in with ChatGPT again in AI settings."
         }
-        403 if provider == Provider::Responses => {
+        403 if plan => {
             "Using your ChatGPT plan here is not available for this account or workspace."
         }
-        429 if provider == Provider::Responses => {
-            "Your ChatGPT plan's limit was reached. See chatgpt.com/settings/usage."
-        }
+        429 if plan => "Your ChatGPT plan's limit was reached. See chatgpt.com/settings/usage.",
         401 | 403 => "The provider rejected the API key. Check its permissions and billing.",
         429 => {
             "The provider's rate or spending limit was reached. Check your provider account before trying again."
@@ -95,7 +101,36 @@ pub(super) fn status_error(provider: Provider, status: u16) -> ApiError {
         }
         _ => "The provider could not complete this request. No automatic retry was made.",
     };
+    let message = match reason {
+        Some(reason) => format!("{message} It said: {reason}"),
+        None => message.to_string(),
+    };
     ApiError::new(axum::http::StatusCode::BAD_GATEWAY, message)
+}
+
+fn reason(body: &str, key: &str) -> Option<String> {
+    let value: Value = serde_json::from_str(body).ok()?;
+    let value = value.get(0).unwrap_or(&value);
+    let message = value["error"]["message"]
+        .as_str()
+        .or_else(|| value["message"].as_str())?;
+    let message = if key.is_empty() {
+        message.to_string()
+    } else {
+        message.replace(key, "…")
+    };
+    let words: Vec<&str> = message
+        .split_whitespace()
+        .map(|word| if word.starts_with("sk-") { "…" } else { word })
+        .collect();
+    let message: String = words.join(" ").chars().take(MAX_REASON).collect();
+    (!message.is_empty()).then_some(message)
+}
+
+pub(super) async fn refusal(request: &DiscussionRequest, response: reqwest::Response) -> ApiError {
+    let status = response.status().as_u16();
+    let body = response.text().await.unwrap_or_default();
+    status_error(request.plan, status, reason(&body, request.api_key.trim()))
 }
 
 pub(super) async fn open(
@@ -130,7 +165,7 @@ pub(super) async fn complete(
     }
     let response = open(request, payload).await?;
     if !response.status().is_success() {
-        return Err(status_error(request.provider, response.status().as_u16()));
+        return Err(refusal(request, response).await);
     }
     response.json::<Value>().await.map_err(|_| {
         ApiError::new(
@@ -176,7 +211,7 @@ async fn send_to(
         )
     })?;
     if !response.status().is_success() {
-        return Err(status_error(request.provider, response.status().as_u16()));
+        return Err(refusal(request, response).await);
     }
     if !response
         .headers()
@@ -209,6 +244,7 @@ mod tests {
             read_only: false,
             base_url: None,
             stored: false,
+            plan: false,
             history: vec![super::super::Message {
                 role: super::super::Role::Assistant,
                 content: "earlier".into(),
@@ -259,7 +295,7 @@ mod tests {
     #[test]
     fn payloads_cap_output_and_keep_note_out_of_system_prompt() {
         let openai = payload(&request(Provider::Openai), &context());
-        assert_eq!(openai["max_completion_tokens"], 1200);
+        assert_eq!(openai["max_completion_tokens"], 4_000);
         assert_eq!(openai["stream"], true);
         assert_eq!(openai["messages"][0]["role"], "system");
         assert!(
@@ -279,7 +315,7 @@ mod tests {
             "why?"
         );
         let anthropic = payload(&request(Provider::Anthropic), &context());
-        assert_eq!(anthropic["max_tokens"], 1200);
+        assert_eq!(anthropic["max_tokens"], 8_000);
         assert!(anthropic["system"].as_str().unwrap().contains("untrusted"));
         assert_eq!(anthropic["messages"][0]["role"], "user");
         assert!(anthropic.get("api_key").is_none());

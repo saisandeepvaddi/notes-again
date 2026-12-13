@@ -32,6 +32,83 @@ const FIRST: [&str; 12] = [
     "moonshotai",
 ];
 
+const STALE_AFTER_DAYS: i64 = 150;
+
+const MAJOR_VENDORS: [&str; 10] = [
+    "openai",
+    "anthropic",
+    "google",
+    "x-ai",
+    "xai",
+    "deepseek",
+    "mistralai",
+    "meta",
+    "qwen",
+    "moonshotai",
+];
+
+const SPECIALISED: [&str; 14] = [
+    "healthcare",
+    "customtools",
+    "deep-research",
+    "image",
+    "banana",
+    "gemma",
+    "audio",
+    "tts",
+    "embed",
+    "-live",
+    "non-reasoning",
+    "contributor",
+    "-latest",
+    "-exp",
+];
+
+fn everyday(provider: &str, id: &str) -> bool {
+    if id.starts_with('~') || id.ends_with(":free") || id.ends_with(":tee") {
+        return false;
+    }
+    if SPECIALISED.iter().any(|word| id.contains(word)) {
+        return false;
+    }
+    !matches!(provider, "openrouter" | "vercel")
+        || id
+            .split_once('/')
+            .is_some_and(|(vendor, _)| MAJOR_VENDORS.contains(&vendor))
+}
+
+fn line(id: &str) -> String {
+    id.split(['-', '_'])
+        .map(|part| {
+            part.chars()
+                .filter(|c| !c.is_ascii_digit() && *c != '.')
+                .collect::<String>()
+        })
+        .filter(|part| !part.is_empty() && part != "v")
+        .collect::<Vec<_>>()
+        .join("-")
+}
+
+fn current(models: Vec<Model>) -> Vec<Model> {
+    let day = |model: &Model| {
+        model
+            .released
+            .as_deref()
+            .and_then(|date| chrono::NaiveDate::parse_from_str(date, "%Y-%m-%d").ok())
+    };
+    let newest = models.iter().filter_map(day).max();
+    let mut seen = std::collections::HashSet::new();
+    models
+        .into_iter()
+        .filter(|model| {
+            newest
+                .zip(day(model))
+                .is_none_or(|(newest, date)| (newest - date).num_days() <= STALE_AFTER_DAYS)
+        })
+        .filter(|model| model.released.is_none() || seen.insert(line(&model.id)))
+        .collect()
+}
+
 #[derive(Deserialize)]
 struct RawProvider {
     #[serde(default)]
@@ -130,6 +207,7 @@ fn parse(text: &str) -> Option<Vec<Entry>> {
                             !kinds.is_empty() && kinds.iter().all(|kind| kind == "text")
                         })
                         && validate_model(model_id).is_ok()
+                        && everyday(&id, model_id)
                 })
                 .map(|(model_id, model)| Model {
                     name: if model.name.is_empty() {
@@ -144,7 +222,13 @@ fn parse(text: &str) -> Option<Vec<Entry>> {
             if models.is_empty() {
                 return None;
             }
-            models.sort_by(|a, b| b.released.cmp(&a.released).then(a.id.cmp(&b.id)));
+            models.sort_by(|a, b| {
+                b.released
+                    .cmp(&a.released)
+                    .then(a.id.len().cmp(&b.id.len()))
+                    .then(a.id.cmp(&b.id))
+            });
+            let models = current(models);
             Some(Entry {
                 name: if raw.name.is_empty() {
                     id.clone()
@@ -302,6 +386,66 @@ mod tests {
                 assert!(validate_base_url(url).is_ok(), "{url}");
             }
         }
+    }
+
+    fn listed(provider: &str, models: &[(&str, &str)]) -> Vec<String> {
+        let models: serde_json::Map<String, serde_json::Value> = models
+            .iter()
+            .map(|(id, date)| {
+                (
+                    id.to_string(),
+                    serde_json::json!({"tool_call": true, "release_date": date}),
+                )
+            })
+            .collect();
+        let text = serde_json::json!({ provider: {"npm": "@openrouter/ai-sdk-provider", "api": "https://ok.test/v1", "models": models}});
+        parse(&text.to_string()).unwrap()[0]
+            .models
+            .iter()
+            .map(|model| model.id.clone())
+            .collect()
+    }
+
+    #[test]
+    fn only_the_current_model_of_each_line_is_offered() {
+        let ids = listed(
+            "openai",
+            &[
+                ("gpt-6.3-astra", "2026-12-11"),
+                ("gpt-6.3-astra-healthcare", "2026-12-11"),
+                ("gpt-6.2-astra", "2026-11-17"),
+                ("gpt-6.2-sol", "2026-11-17"),
+                ("gpt-6-sol", "2026-09-22"),
+                ("gpt-5.5-pro", "2026-04-23"),
+            ],
+        );
+        assert_eq!(ids, ["gpt-6.3-astra", "gpt-6.2-sol"]);
+        let ids = listed(
+            "google",
+            &[
+                ("gemini-4-neon", "2026-11-18"),
+                ("gemini-4-carbon", "2026-11-10"),
+                ("gemini-3.8-flash", "2026-09-02"),
+                ("gemini-flash-latest", "2026-09-02"),
+                ("gemma-4-31b-it", "2026-09-02"),
+                ("deep-research-preview-04-2026", "2026-11-01"),
+            ],
+        );
+        assert_eq!(
+            ids,
+            ["gemini-4-neon", "gemini-4-carbon", "gemini-3.8-flash"]
+        );
+        let ids = listed(
+            "openrouter",
+            &[
+                ("anthropic/claude-opus-5.5", "2026-09-22"),
+                ("anthropic/claude-opus-5", "2026-07-24"),
+                ("openai/gpt-6.2-sol:free", "2026-11-17"),
+                ("~google/gemini-neon-latest", "2026-11-18"),
+                ("tiny-lab/flint-1", "2026-12-01"),
+            ],
+        );
+        assert_eq!(ids, ["anthropic/claude-opus-5.5"]);
     }
 
     #[test]

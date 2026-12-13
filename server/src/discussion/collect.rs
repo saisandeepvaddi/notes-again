@@ -31,6 +31,7 @@ struct Tool {
 struct Assembled {
     text: String,
     tools: BTreeMap<u64, Tool>,
+    thoughts: BTreeMap<u64, Value>,
     input: u64,
     output: u64,
     items: Vec<Value>,
@@ -111,6 +112,14 @@ impl Assembled {
                             .as_u64()
                             .unwrap_or(0);
                     }
+                    "content_block_start"
+                        if matches!(
+                            event["content_block"]["type"].as_str(),
+                            Some("thinking" | "redacted_thinking")
+                        ) =>
+                    {
+                        self.thoughts.insert(index, event["content_block"].clone());
+                    }
                     "content_block_start" if event["content_block"]["type"] == "tool_use" => {
                         let tool = self.tools.entry(index).or_default();
                         tool.id = event["content_block"]["id"]
@@ -124,6 +133,16 @@ impl Assembled {
                     }
                     "content_block_delta" => {
                         delta = event["delta"]["text"].as_str().map(str::to_string);
+                        if let Some(block) = self.thoughts.get_mut(&index) {
+                            for (field, key) in
+                                [("thinking", "thinking"), ("signature", "signature")]
+                            {
+                                if let Some(part) = event["delta"][key].as_str() {
+                                    let so_far = block[field].as_str().unwrap_or_default();
+                                    block[field] = json!(format!("{so_far}{part}"));
+                                }
+                            }
+                        }
                         if let Some(part) = event["delta"]["partial_json"].as_str() {
                             self.tools
                                 .entry(index)
@@ -175,7 +194,7 @@ impl Assembled {
                 json!({"choices": [{"message": message}], "usage": {"prompt_tokens": self.input, "completion_tokens": self.output}})
             }
             Provider::Anthropic => {
-                let mut content = Vec::new();
+                let mut content: Vec<Value> = self.thoughts.into_values().collect();
                 if !self.text.is_empty() {
                     content.push(json!({"type": "text", "text": self.text}));
                 }
@@ -204,7 +223,7 @@ pub(super) async fn turn(
         .map_err(Failure::Failed)?;
     let status = response.status().as_u16();
     if !response.status().is_success() {
-        let error = provider::status_error(request.provider, status);
+        let error = provider::refusal(request, response).await;
         return Err(match status {
             400 | 422 => Failure::Rejected(error),
             _ => Failure::Failed(error),

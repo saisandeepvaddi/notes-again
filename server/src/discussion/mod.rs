@@ -84,6 +84,8 @@ pub(super) struct DiscussionRequest {
     base_url: Option<String>,
     #[serde(default)]
     stored: bool,
+    #[serde(skip)]
+    plan: bool,
     question: String,
     #[serde(default)]
     history: Vec<Message>,
@@ -100,6 +102,7 @@ impl DiscussionRequest {
             api_key: stored.api_key.clone(),
             base_url: stored.base_url.clone(),
             stored: true,
+            plan: false,
             question: "Reply with the single word OK.".into(),
             history: Vec::new(),
         }
@@ -183,6 +186,10 @@ pub(super) async fn resolve(
     request.base_url = stored.base_url;
     if stored.chatgpt.is_some() {
         request.api_key = signin::access_token(state).await?;
+        request.base_url = Some(state.config.ai_endpoints.openai_api.clone());
+        request.plan = true;
+    } else if request.provider == Provider::Openai && request.base_url.is_none() {
+        request.provider = Provider::Responses;
         request.base_url = Some(state.config.ai_endpoints.openai_api.clone());
     }
     Ok(())

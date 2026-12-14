@@ -9,6 +9,7 @@ import { useNavigation, usePreventRemove } from "expo-router/react-navigation";
 import { useCallback, useRef, useState } from "react";
 import { type ReactNode } from "react";
 import {
+  Keyboard,
   Alert,
   type NativeScrollEvent,
   type NativeSyntheticEvent,
@@ -51,7 +52,7 @@ import { HeaderButton } from "@/components/header-button";
 import { HeaderTextButton } from "@/components/header-text-button";
 import { Icon } from "@/components/icon";
 import { NextReviewPicker } from "@/components/next-review-picker";
-import { NoteBody } from "@/components/note-body";
+import { NoteBody, openLink } from "@/components/note-body";
 import {
   type RichEditorController,
   RichEditorBody,
@@ -73,6 +74,8 @@ import { useReadingFont } from "@/hooks/use-reading-font";
 import { useTheme } from "@/hooks/use-theme";
 import { ratingTint, space } from "@/theme";
 import { dueLabel, noteTitle } from "@/utils/note-format";
+import { NoteTitle } from "@/components/note-title";
+import { useNoteReading } from "@/hooks/use-note-reading";
 
 const STATUS_HINTS: Record<ReviewStatus, string> = {
   active: "Comes up for review on its schedule.",
@@ -106,7 +109,9 @@ function Backlinks({ noteId }: { noteId: number }) {
             opacity: pressed ? 0.6 : 1,
           })}
         >
-          <AppText numberOfLines={1}>{link.title || "Untitled"}</AppText>
+          <AppText numberOfLines={1}>
+            <NoteTitle title={link.title} />
+          </AppText>
           <AppText variant="caption" tone="muted" numberOfLines={1}>
             {link.snippet}
           </AppText>
@@ -307,11 +312,13 @@ function EditableNote({
   editor,
   showDetails,
   onDetailsLayout,
+  renderReading,
 }: {
   note: NoteItem;
   editor: RichEditorController;
   showDetails: () => void;
   onDetailsLayout: (top: number) => void;
+  renderReading: (markdown: string) => ReactNode;
 }) {
   const { colors } = useTheme();
   const { family } = useReadingFont();
@@ -321,6 +328,8 @@ function EditableNote({
   const [sharing, setSharing] = useState(false);
   const [attaching, setAttaching] = useState(false);
   const [editorKey, setEditorKey] = useState(0);
+  const [reading, setReading] = useNoteReading();
+  const [editingTitle, setEditingTitle] = useState(false);
   const contentRef = useRef(note.content);
   const [editorMarkdown, setEditorMarkdown] = useState(note.content);
   const appendMarkdown = useCallback(
@@ -396,8 +405,21 @@ function EditableNote({
       () => router.push({ pathname, params: { id: note.id } }),
       () => Alert.alert("Couldn’t save this note", "Save your changes successfully first."),
     );
+  const toggleReading = () => {
+    if (!reading) {
+      Keyboard.dismiss();
+      void editor.onFocusChange(false);
+      setEditingTitle(false);
+      setEditorMarkdown(contentRef.current);
+      void autosave.flush().catch(() => undefined);
+    }
+    setReading(!reading);
+  };
   const runAction = (id: string) => {
-    if (id === "details") showDetails();
+    if (id === "rename") {
+      setReading(false);
+      setEditingTitle(true);
+    } else if (id === "details") showDetails();
     else if (id === "discuss") open("/discuss/[id]");
     else if (id === "link") open("/link-note/[id]");
     else if (id === "history") open("/history/[id]");
@@ -434,6 +456,12 @@ function EditableNote({
                 <SaveIndicator status={autosave.status} onRetry={autosave.retry} />
               )}
               <HeaderButton
+                ios={reading ? "square.and.pencil" : "book"}
+                android={reading ? "edit" : "menu_book"}
+                label={reading ? "Edit note" : "Read note"}
+                onPress={toggleReading}
+              />
+              <HeaderButton
                 ios="square.and.arrow.up"
                 android="share"
                 label="Share as Markdown"
@@ -442,6 +470,7 @@ function EditableNote({
               />
               <ActionMenu
                 items={[
+                  { id: "rename", title: "Edit title" },
                   { id: "details", title: "Details and review" },
                   { id: "pin", title: pinned ? "Unpin note" : "Pin note" },
                   { id: "duplicate", title: "Duplicate" },
@@ -468,41 +497,56 @@ function EditableNote({
         }}
       />
       <NoteHeading note={note}>
-        <TextInput
-          value={autosave.name}
-          onChangeText={autosave.setName}
-          placeholder="Untitled"
-          placeholderTextColor={colors.mutedForeground}
-          selectionColor={colors.primary}
-          cursorColor={colors.primary}
-          multiline
-          submitBehavior="blurAndSubmit"
-          returnKeyType="done"
-          accessibilityLabel="Title"
-          testID="note-title"
-          style={{
-            color: colors.foreground,
-            fontFamily: family.semibold,
-            fontSize: 22,
-            lineHeight: 29,
-            padding: 0,
-          }}
-        />
+        {!reading && (editingTitle || !autosave.name.trim()) ? (
+          <TextInput
+            value={autosave.name}
+            onChangeText={autosave.setName}
+            placeholder="Untitled"
+            placeholderTextColor={colors.mutedForeground}
+            selectionColor={colors.primary}
+            cursorColor={colors.primary}
+            multiline
+            autoFocus={editingTitle}
+            onFocus={() => setEditingTitle(true)}
+            onBlur={() => setEditingTitle(false)}
+            submitBehavior="blurAndSubmit"
+            returnKeyType="done"
+            accessibilityLabel="Title"
+            testID="note-title"
+            style={{
+              color: colors.foreground,
+              fontFamily: family.semibold,
+              fontSize: 22,
+              lineHeight: 29,
+              padding: 0,
+            }}
+          />
+        ) : (
+          <Pressable accessible={false} disabled={reading} onPress={() => setEditingTitle(true)}>
+            <AppText variant="title" reading selectable={reading} testID="note-title-text">
+              <NoteTitle title={autosave.name} onOpenLink={openLink} />
+            </AppText>
+          </Pressable>
+        )}
       </NoteHeading>
       {autosave.status === "error" ? (
         <InlineError message="Couldn’t save your last changes. They’re still here; tap Retry save." />
       ) : null}
-      <RichEditorBody
-        key={editorKey}
-        controller={editor}
-        markdown={editorMarkdown}
-        placeholder="Tap to start writing"
-        minHeight={120}
-        onChange={(value) => {
-          contentRef.current = value;
-          autosave.setContent(value);
-        }}
-      />
+      {reading ? (
+        renderReading(editorMarkdown)
+      ) : (
+        <RichEditorBody
+          key={editorKey}
+          controller={editor}
+          markdown={editorMarkdown}
+          placeholder="Tap to start writing"
+          minHeight={120}
+          onChange={(value) => {
+            contentRef.current = value;
+            autosave.setContent(value);
+          }}
+        />
+      )}
       {attaching ? (
         <AppText variant="caption" tone="muted" accessibilityLiveRegion="polite">
           Attaching…
@@ -555,6 +599,24 @@ function NoteView({ note, live }: { note: NoteItem; live: boolean }) {
   const showDetails = () =>
     scroller.current?.scrollTo({ y: Math.max(0, detailsTop.current - 96), animated: true });
 
+  const renderReading = (markdown: string) => (
+    <View
+      onLayout={(event) => {
+        bodyTop.current = event.nativeEvent.layout.y;
+      }}
+    >
+      <NoteBody
+        markdown={markdown}
+        onJump={(offset) =>
+          scroller.current?.scrollTo({
+            y: Math.max(0, bodyTop.current + offset - 16),
+            animated: true,
+          })
+        }
+      />
+    </View>
+  );
+
   return (
     <View style={{ flex: 1 }}>
       <Stack.Screen options={{ headerShown: !chromeHidden }} />
@@ -586,29 +648,16 @@ function NoteView({ note, live }: { note: NoteItem; live: boolean }) {
             onDetailsLayout={(top) => {
               detailsTop.current = top;
             }}
+            renderReading={renderReading}
           />
         ) : (
           <>
             <NoteHeading note={note}>
               <AppText variant="title" reading selectable>
-                {noteTitle(note)}
+                <NoteTitle title={note.name} onOpenLink={openLink} />
               </AppText>
             </NoteHeading>
-            <View
-              onLayout={(event) => {
-                bodyTop.current = event.nativeEvent.layout.y;
-              }}
-            >
-              <NoteBody
-                markdown={note.content}
-                onJump={(offset) =>
-                  scroller.current?.scrollTo({
-                    y: Math.max(0, bodyTop.current + offset - 16),
-                    animated: true,
-                  })
-                }
-              />
-            </View>
+            {renderReading(note.content)}
           </>
         )}
         {!live ? <NoteSettings note={note} /> : null}

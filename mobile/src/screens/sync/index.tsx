@@ -19,6 +19,7 @@ import { Divider, SettingRow } from "@/components/setting-row";
 import { TextField } from "@/components/text-field";
 import { useTheme } from "@/hooks/use-theme";
 import { space } from "@/theme";
+import { noteTitleText } from "@web/notes/titleMarkdown";
 
 const errorText = (error: unknown) =>
   error instanceof Error ? error.message : "Something went wrong";
@@ -95,7 +96,7 @@ function ConflictRow({ conflict }: { conflict: SyncConflict }) {
       .catch((error: unknown) => Alert.alert("Couldn’t resolve it", errorText(error)));
   return (
     <View style={{ gap: 8 }}>
-      <AppText variant="label">{conflict.name || "Untitled"}</AppText>
+      <AppText variant="label">{noteTitleText(conflict.name).trim() || "Untitled"}</AppText>
       <AppText variant="caption" tone="muted">
         Edited here and somewhere else. Pick the version to keep; the other is replaced everywhere.
       </AppText>

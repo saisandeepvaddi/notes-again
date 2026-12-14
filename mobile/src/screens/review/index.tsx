@@ -9,7 +9,7 @@ import { DUE_PAGE_SIZE, useNoteIntervals } from "@/api/notes";
 import { AppText } from "@/components/app-text";
 import { Button } from "@/components/button";
 import { Icon } from "@/components/icon";
-import { NoteBody } from "@/components/note-body";
+import { NoteBody, openLink } from "@/components/note-body";
 import { NoteMeta } from "@/components/note-meta";
 import { RatingBar } from "@/components/rating-bar";
 import { ErrorState, InlineError, LoadingState } from "@/components/screen-state";
@@ -17,7 +17,7 @@ import { UndoBar } from "@/components/undo-bar";
 import { useReviewActions } from "@/hooks/use-review-actions";
 import { useTheme } from "@/hooks/use-theme";
 import { fonts, space } from "@/theme";
-import { noteTitle } from "@/utils/note-format";
+import { NoteTitle } from "@/components/note-title";
 
 function ReviewHeader({ left, reviewed }: { left: number | null; reviewed: number }) {
   const { colors } = useTheme();
@@ -174,7 +174,7 @@ function Session({ initial, total }: { initial: NoteItem[]; total: number }) {
           contentContainerStyle={{ padding: space.gutter, paddingBottom: 24, gap: 14 }}
         >
           <AppText variant="title" reading selectable>
-            {noteTitle(current)}
+            <NoteTitle title={current.name} onOpenLink={openLink} />
           </AppText>
           <NoteMeta note={current} />
           <NoteBody markdown={current.content} />

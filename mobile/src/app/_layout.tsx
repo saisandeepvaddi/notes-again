@@ -1,6 +1,15 @@
-import { Geist_400Regular, Geist_500Medium, Geist_600SemiBold } from "@expo-google-fonts/geist";
+import {
+  Geist_400Regular,
+  Geist_500Medium,
+  Geist_600SemiBold,
+  Geist_600SemiBold_Italic,
+} from "@expo-google-fonts/geist";
 import { GeistMono_400Regular } from "@expo-google-fonts/geist-mono";
-import { Literata_400Regular, Literata_600SemiBold } from "@expo-google-fonts/literata";
+import {
+  Literata_400Regular,
+  Literata_600SemiBold,
+  Literata_600SemiBold_Italic,
+} from "@expo-google-fonts/literata";
 import { focusManager, QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useFonts } from "expo-font";
 import { installErrorCapture } from "@/utils/diagnostics";
@@ -39,9 +48,11 @@ function RootNavigator() {
     Geist_400Regular,
     Geist_500Medium,
     Geist_600SemiBold,
+    Geist_600SemiBold_Italic,
     GeistMono_400Regular,
     Literata_400Regular,
     Literata_600SemiBold,
+    Literata_600SemiBold_Italic,
   });
   const loaded = ready && readingFont.ready && (fontsLoaded || !!fontError);
 
@@ -93,15 +104,15 @@ export default function RootLayout() {
   const [queryClient] = useState(createQueryClient);
   return (
     <ShareIntentProvider>
-    <KeyboardProvider>
-      <QueryClientProvider client={queryClient}>
-        <ConnectionProvider>
-          <ReadingFontProvider>
-            <RootNavigator />
-          </ReadingFontProvider>
-        </ConnectionProvider>
-      </QueryClientProvider>
-    </KeyboardProvider>
+      <KeyboardProvider>
+        <QueryClientProvider client={queryClient}>
+          <ConnectionProvider>
+            <ReadingFontProvider>
+              <RootNavigator />
+            </ReadingFontProvider>
+          </ConnectionProvider>
+        </QueryClientProvider>
+      </KeyboardProvider>
     </ShareIntentProvider>
   );
 }

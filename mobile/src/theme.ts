@@ -90,17 +90,22 @@ export const ratingTint = (rating: Rating, scheme: Scheme): Tint =>
 export const fonts = {
   serif: "Literata_400Regular",
   serifSemibold: "Literata_600SemiBold",
+  serifItalic: "Literata_600SemiBold_Italic",
   sans: "Geist_400Regular",
   sansMedium: "Geist_500Medium",
   sansSemibold: "Geist_600SemiBold",
+  sansItalic: "Geist_600SemiBold_Italic",
   mono: "GeistMono_400Regular",
 };
 
 export type ReadingFont = "sans" | "serif";
 
-export const readingFonts: Record<ReadingFont, { regular: string; semibold: string }> = {
-  sans: { regular: fonts.sans, semibold: fonts.sansSemibold },
-  serif: { regular: fonts.serif, semibold: fonts.serifSemibold },
+export const readingFonts: Record<
+  ReadingFont,
+  { regular: string; semibold: string; italic: string }
+> = {
+  sans: { regular: fonts.sans, semibold: fonts.sansSemibold, italic: fonts.sansItalic },
+  serif: { regular: fonts.serif, semibold: fonts.serifSemibold, italic: fonts.serifItalic },
 };
 
 export const radius = {

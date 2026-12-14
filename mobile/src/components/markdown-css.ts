@@ -73,6 +73,12 @@ ${scheme === "dark" ? `.markdown-content .shiki, .markdown-content .shiki span {
 .markdown-content .markdown-alert { margin: 0.75em 0; padding: 8px 14px; border-left: 4px solid ${p.primary}; border-radius: 8px; background: ${p.secondary}; font-style: normal; }
 .markdown-content .markdown-alert > p { margin: 0 0 4px; }
 .markdown-content .markdown-alert .markdown-alert-title { font-size: 12px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: ${p.primary}; }
+.markdown-content .markdown-alert-warning, .markdown-content .markdown-alert-caution, .markdown-content .markdown-alert-danger { border-left-color: ${scheme === "dark" ? "#ff6467" : "#e7000b"}; }
+.markdown-content .markdown-alert-warning .markdown-alert-title, .markdown-content .markdown-alert-caution .markdown-alert-title, .markdown-content .markdown-alert-danger .markdown-alert-title { color: ${scheme === "dark" ? "#ff6467" : "#e7000b"}; }
+.markdown-content .markdown-alert-quote, .markdown-content .markdown-alert-example, .markdown-content .markdown-alert-question { border-left-color: ${p.mutedForeground}; }
+.markdown-content .markdown-alert-quote .markdown-alert-title, .markdown-content .markdown-alert-example .markdown-alert-title, .markdown-content .markdown-alert-question .markdown-alert-title { color: ${p.mutedForeground}; }
+.markdown-content details.markdown-alert { border-width: 0 0 0 4px; border-radius: 8px; }
+.markdown-content .wikilink { padding: 0 4px; border-radius: 4px; background: ${p.secondary}; color: ${p.primary}; }
 .markdown-content .mermaid-block { display: flex; justify-content: center; margin: 0.75em 0; padding: 10px; overflow-x: auto; border: 1px solid ${p.border}; border-radius: 10px; }
 .markdown-content .mermaid-block svg { max-width: 100%; height: auto; }
 .markdown-content .mermaid-block:not([data-rendered]) pre { margin: 0; padding: 0; background: transparent; font-size: 12px; color: ${p.mutedForeground}; }

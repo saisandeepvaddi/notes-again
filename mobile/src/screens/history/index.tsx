@@ -10,13 +10,24 @@ import { Card } from "@/components/card";
 import { ErrorState, InlineError, LoadingState } from "@/components/screen-state";
 import { useTheme } from "@/hooks/use-theme";
 import { space } from "@/theme";
+import { noteTitleText } from "@web/notes/titleMarkdown";
 
 const stamp = (value: string) => {
   const date = new Date(`${value.replace(" ", "T")}Z`);
   return Number.isNaN(date.getTime()) ? value : date.toLocaleString();
 };
 
-function Compare({ id, revisionId, name, content }: { id: number; revisionId: number; name: string; content: string }) {
+function Compare({
+  id,
+  revisionId,
+  name,
+  content,
+}: {
+  id: number;
+  revisionId: number;
+  name: string;
+  content: string;
+}) {
   const { colors } = useTheme();
   const router = useRouter();
   const revision = useRevision(id, revisionId);
@@ -60,7 +71,7 @@ function Compare({ id, revisionId, name, content }: { id: number; revisionId: nu
       </AppText>
       {titleChanged && (
         <AppText variant="caption" selectable>
-          Title then: {revision.data.name || "Untitled"}
+          Title then: {noteTitleText(revision.data.name).trim() || "Untitled"}
         </AppText>
       )}
       {changed ? (
@@ -76,7 +87,8 @@ function Compare({ id, revisionId, name, content }: { id: number; revisionId: nu
                 variant="caption"
                 selectable
                 style={{
-                  backgroundColor: line.kind === "added" ? colors.primaryTint : colors.destructiveTint,
+                  backgroundColor:
+                    line.kind === "added" ? colors.primaryTint : colors.destructiveTint,
                 }}
               >
                 {line.kind === "added" ? "+ " : "− "}
@@ -128,7 +140,7 @@ export function HistoryScreen({ id }: { id: number }) {
         <Card key={item.id}>
           <AppText selectable>{stamp(item.created_at)}</AppText>
           <AppText variant="caption" tone="muted" selectable>
-            {item.name || "Untitled"} · {item.characters} characters
+            {noteTitleText(item.name).trim() || "Untitled"} · {item.characters} characters
           </AppText>
           <Button
             variant="outline"
@@ -137,7 +149,12 @@ export function HistoryScreen({ id }: { id: number }) {
             {selected === item.id ? "Hide comparison" : "Compare"}
           </Button>
           {selected === item.id && (
-            <Compare id={id} revisionId={item.id} name={note.data.name} content={note.data.content} />
+            <Compare
+              id={id}
+              revisionId={item.id}
+              name={note.data.name}
+              content={note.data.content}
+            />
           )}
         </Card>
       ))}

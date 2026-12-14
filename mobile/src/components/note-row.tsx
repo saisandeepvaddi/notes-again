@@ -8,7 +8,8 @@ import { Badge } from "@/components/badge";
 import { Icon } from "@/components/icon";
 import { useTheme } from "@/hooks/use-theme";
 import { difficultyTint, radius } from "@/theme";
-import { dueLabel, noteExcerpt, noteTitle } from "@/utils/note-format";
+import { dueLabel, noteExcerpt } from "@/utils/note-format";
+import { NoteTitle } from "@/components/note-title";
 
 interface NoteRowProps {
   note: NoteItem;
@@ -53,7 +54,7 @@ export const NoteRow = memo(function NoteRow({
           </View>
         ) : null}
         <AppText variant="heading" reading numberOfLines={2} style={{ flex: 1 }}>
-          {noteTitle(note)}
+          <NoteTitle title={note.name} />
         </AppText>
         {onToggle ? (
           <Icon

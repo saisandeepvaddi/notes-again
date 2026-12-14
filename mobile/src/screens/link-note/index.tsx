@@ -9,12 +9,19 @@ import { setPendingLink } from "@/links/pending";
 import { useTheme } from "@/hooks/use-theme";
 import { space } from "@/theme";
 import { noteExcerpt, noteTitle } from "@/utils/note-format";
+import { NoteTitle } from "@/components/note-title";
 
 export function LinkNoteScreen({ sourceId }: { sourceId: number }) {
   const { colors } = useTheme();
   const router = useRouter();
   const [query, setQuery] = useState("");
-  const notes = useNotes({ search: query, projectId: null, tagId: null, status: null, sort: "created" });
+  const notes = useNotes({
+    search: query,
+    projectId: null,
+    tagId: null,
+    status: null,
+    sort: "created",
+  });
   const items = (notes.data?.pages.flatMap((page) => page.items) ?? []).filter(
     (note) => note.id !== sourceId && note.uid,
   );
@@ -60,7 +67,9 @@ export function LinkNoteScreen({ sourceId }: { sourceId: number }) {
             opacity: pressed ? 0.6 : 1,
           })}
         >
-          <AppText numberOfLines={1}>{noteTitle(item)}</AppText>
+          <AppText numberOfLines={1}>
+            <NoteTitle title={item.name} />
+          </AppText>
           <AppText variant="caption" tone="muted" numberOfLines={1}>
             {noteExcerpt(item)}
           </AppText>

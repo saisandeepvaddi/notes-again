@@ -11,6 +11,7 @@ import { usePullRefresh } from "@/hooks/use-pull-refresh";
 import { useTheme } from "@/hooks/use-theme";
 import { radius, space } from "@/theme";
 import { noteExcerpt, noteTitle } from "@/utils/note-format";
+import { NoteTitle } from "@/components/note-title";
 
 const errorText = (error: unknown) =>
   error instanceof Error ? error.message : "Something went wrong";
@@ -63,7 +64,7 @@ function TrashedRow({ note }: { note: NoteItem }) {
         }}
       >
         <AppText variant="heading" reading numberOfLines={2}>
-          {noteTitle(note)}
+          <NoteTitle title={note.name} />
         </AppText>
         {excerpt ? (
           <AppText variant="caption" tone="muted" numberOfLines={2}>

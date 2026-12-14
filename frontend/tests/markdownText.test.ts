@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { markdownExcerpt } from "../src/notes/markdownExcerpt";
 import { noteTitleText } from "../src/notes/NoteTitle";
+import { titleParts } from "../src/notes/titleMarkdown";
 
 describe("markdownExcerpt", () => {
   it.each([
@@ -11,6 +12,9 @@ describe("markdownExcerpt", () => {
     ["Use `set()` here", "Use set() here"],
     ["See [the docs](https://x.dev) and ![alt](a.png)", "See the docs and alt"],
     ["**bold** and _em_ and ~~gone~~", "bold and em and gone"],
+    ["snake_case_name and 2 * 3 * 4", "snake_case_name and 2 * 3 * 4"],
+    ["\\*literal\\* and __init__.py", "*literal* and init.py"],
+    ["See <https://x.dev> or [a (b)](https://x.dev/a_(b))", "See https://x.dev or a (b)"],
   ])("strips markdown from %j", (markdown, expected) => {
     expect(markdownExcerpt(markdown)).toBe(expected);
   });
@@ -38,5 +42,21 @@ describe("noteTitleText", () => {
     ["Plain title", "Plain title"],
   ])("renders %j as plain text", (title, expected) => {
     expect(noteTitleText(title)).toBe(expected);
+  });
+});
+
+describe("titleParts", () => {
+  it("keeps the formatting and links of a title", () => {
+    expect(titleParts("## **Two** [*Sum*](https://x.dev) `O(n)`")).toEqual([
+      { type: "strong", parts: [{ type: "text", text: "Two" }] },
+      { type: "text", text: " " },
+      {
+        type: "link",
+        href: "https://x.dev",
+        parts: [{ type: "em", parts: [{ type: "text", text: "Sum" }] }],
+      },
+      { type: "text", text: " " },
+      { type: "code", text: "O(n)" },
+    ]);
   });
 });

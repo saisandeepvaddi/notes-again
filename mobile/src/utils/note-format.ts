@@ -1,10 +1,11 @@
 import { markdownExcerpt } from "@web/notes/markdownExcerpt";
 import type { NoteItem } from "@web/notes/new-note-form/types";
+import { noteTitleText } from "@web/notes/titleMarkdown";
 import { formatDistanceToNowStrict, isToday, isTomorrow, format } from "date-fns";
 import { pendingReminder } from "@/api/notes";
 
 export const noteTitle = (note: Pick<NoteItem, "name">) =>
-  markdownExcerpt(note.name, 200) || "Untitled";
+  noteTitleText(note.name).trim() || "Untitled";
 
 export const noteExcerpt = (note: Pick<NoteItem, "content">) => markdownExcerpt(note.content, 160);
 

@@ -1,5 +1,5 @@
 import { cn } from "@/lib/utils";
-import { ShortcutHint } from "@/shortcuts/Keys";
+import { ShortcutTooltip } from "@/shortcuts/Keys";
 import type { ShortcutId } from "@/shortcuts/registry";
 
 export type NoteViewMode = "edit" | "source" | "read";
@@ -42,21 +42,25 @@ export function ViewModeSwitch({ value, onChange }: ViewModeSwitchProps) {
       className="inline-flex rounded-md border border-border p-0.5 text-xs"
     >
       {MODES.map((mode) => (
-        <button
+        <ShortcutTooltip
           key={mode.value}
-          type="button"
-          role="radio"
-          aria-checked={value === mode.value}
-          onClick={() => onChange(mode.value)}
-          title="If the cursor is in the note, press Esc before using the key"
-          className={cn(
-            "flex items-center gap-1.5 rounded px-2 py-0.5 text-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring/30",
-            value === mode.value && "bg-muted font-medium text-foreground",
-          )}
+          id={mode.shortcut}
+          label={mode.label}
+          note="Press Esc first while typing in the note"
         >
-          {mode.label}
-          <ShortcutHint id={mode.shortcut} className="@max-[56rem]:hidden" />
-        </button>
+          <button
+            type="button"
+            role="radio"
+            aria-checked={value === mode.value}
+            onClick={() => onChange(mode.value)}
+            className={cn(
+              "rounded px-2 py-0.5 text-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring/30",
+              value === mode.value && "bg-muted font-medium text-foreground",
+            )}
+          >
+            {mode.label}
+          </button>
+        </ShortcutTooltip>
       ))}
     </div>
   );

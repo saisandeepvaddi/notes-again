@@ -1,5 +1,5 @@
 import { useNavigate } from "@tanstack/react-router";
-import { ShortcutHint } from "@/shortcuts/Keys";
+import { ShortcutTooltip } from "@/shortcuts/Keys";
 import { useShortcuts } from "@/shortcuts/useShortcuts";
 import { undoLastRating } from "../hooks/useRateReminder";
 import { ReviewSkeleton } from "@/components/PageSkeletons";
@@ -191,15 +191,16 @@ export function ReviewSession() {
             <NoteTitle title={current.name} />
           </h2>
           {queue.length > 1 && (
-            <Button
-              size="sm"
-              variant="ghost"
-              onClick={skip}
-              className="shrink-0 text-muted-foreground"
-            >
-              <SkipForwardIcon /> Skip
-              <ShortcutHint id="review.skip" />
-            </Button>
+            <ShortcutTooltip id="review.skip" label="Skip">
+              <Button
+                size="sm"
+                variant="ghost"
+                onClick={skip}
+                className="shrink-0 text-muted-foreground"
+              >
+                <SkipForwardIcon /> Skip
+              </Button>
+            </ShortcutTooltip>
           )}
         </div>
         <NoteContent markdown={current.content} />

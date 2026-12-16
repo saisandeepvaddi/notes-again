@@ -1,7 +1,6 @@
 import { use } from "react";
 import { useShortcuts } from "@/shortcuts/useShortcuts";
-import { ShortcutHint } from "@/shortcuts/Keys";
-import { useShortcutLabel } from "@/shortcuts/useBindings";
+import { ShortcutHint, ShortcutTooltip } from "@/shortcuts/Keys";
 import { PaneFocusContext } from "@/workspace/paneFocus";
 import {
   AlertDialog,
@@ -345,7 +344,6 @@ export function NoteDetail({ note }: NoteDetailProps) {
   usePageCommands("note-detail", pageCommands);
 
   const paneFocused = use(PaneFocusContext);
-  const titleKey = useShortcutLabel("note.title");
   const switchMode = (mode: NoteViewMode) => {
     if (mode !== viewMode) changeViewMode(mode);
   };
@@ -582,15 +580,16 @@ export function NoteDetail({ note }: NoteDetailProps) {
       >
         <div className="flex min-w-0 flex-1 basis-7 items-center gap-1 @min-[36rem]:basis-40">
           <SidebarTrigger className="-ml-1 hidden md:inline-flex" />
-          <Link
-            to="/notes"
-            search={lastNotesSearch()}
-            className="flex h-7 min-w-7 shrink-0 items-center justify-center gap-1 rounded-md px-1.5 text-xs text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-          >
-            <ArrowLeftIcon className="size-3.5" />
-            <span className="sr-only lg:not-sr-only">All Notes</span>
-            <ShortcutHint id="note.back" className="hidden lg:inline" />
-          </Link>
+          <ShortcutTooltip id="note.back" label="All Notes">
+            <Link
+              to="/notes"
+              search={lastNotesSearch()}
+              className="flex h-7 min-w-7 shrink-0 items-center justify-center gap-1 rounded-md px-1.5 text-xs text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            >
+              <ArrowLeftIcon className="size-3.5" />
+              <span className="sr-only lg:not-sr-only">All Notes</span>
+            </Link>
+          </ShortcutTooltip>
           <button
             type="button"
             aria-hidden={!condensed}
@@ -820,13 +819,14 @@ export function NoteDetail({ note }: NoteDetailProps) {
               />
             ) : (
               <div className="relative rounded-md px-2 py-0.5 transition-colors has-[button:hover]:bg-muted/40">
-                <button
-                  type="button"
-                  aria-label="Edit title"
-                  title={titleKey ? `Edit title (${titleKey})` : undefined}
-                  onClick={() => setEditingTitle(true)}
-                  className="absolute inset-0 cursor-text rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring/30"
-                />
+                <ShortcutTooltip id="note.title" label="Edit title" delay={700}>
+                  <button
+                    type="button"
+                    aria-label="Edit title"
+                    onClick={() => setEditingTitle(true)}
+                    className="absolute inset-0 cursor-text rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring/30"
+                  />
+                </ShortcutTooltip>
                 <h1 className="font-reading text-[1.75rem] leading-tight font-semibold tracking-tight text-balance wrap-break-word md:text-[2.125rem]">
                   {name.trim() ? (
                     <NoteTitle title={name} />

@@ -2,6 +2,7 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { formatDistanceToNowStrict } from "date-fns";
 import { useRef } from "react";
+import { Kbd } from "@/shortcuts/Keys";
 import { bindingsFor, formatBinding } from "@/shortcuts/registry";
 import { overridesStore } from "@/shortcuts/store";
 import { IS_MAC, useShortcuts } from "@/shortcuts/useShortcuts";
@@ -78,9 +79,9 @@ export function RatingButtons({
             )}
           >
             {binding && (
-              <kbd className="absolute top-1 right-1.5 font-sans text-[10px] font-medium tabular-nums opacity-60 [@media(pointer:coarse)]:hidden">
+              <Kbd className="absolute top-1 right-1 h-4 min-w-4 border-current/30 bg-transparent text-current opacity-60 [@media(pointer:coarse)]:hidden">
                 {formatBinding(binding, IS_MAC)}
-              </kbd>
+              </Kbd>
             )}
             <span className="font-medium">{option.label}</span>
             <span className="text-[10px] font-normal">

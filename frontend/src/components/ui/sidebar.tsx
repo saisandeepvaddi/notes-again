@@ -1,6 +1,6 @@
 "use client";
 
-import { useShortcutLabel } from "@/shortcuts/useBindings";
+import { ShortcutTooltip } from "@/shortcuts/Keys";
 import { mergeProps } from "@base-ui/react/merge-props";
 import { useRender } from "@base-ui/react/use-render";
 import { cva, type VariantProps } from "class-variance-authority";
@@ -225,25 +225,25 @@ function Sidebar({
 
 function SidebarTrigger({ className, onClick, ...props }: React.ComponentProps<typeof Button>) {
   const { toggleSidebar } = useSidebar();
-  const key = useShortcutLabel("app.sidebar");
 
   return (
-    <Button
-      data-sidebar="trigger"
-      title={key ? `Show or hide the sidebar (${key})` : undefined}
-      data-slot="sidebar-trigger"
-      variant="ghost"
-      size="icon-sm"
-      className={cn(className)}
-      onClick={(event) => {
-        onClick?.(event);
-        toggleSidebar();
-      }}
-      {...props}
-    >
-      <SidebarSimpleIcon />
-      <span className="sr-only">Toggle Sidebar</span>
-    </Button>
+    <ShortcutTooltip id="app.sidebar" label="Show or hide the sidebar">
+      <Button
+        data-sidebar="trigger"
+        data-slot="sidebar-trigger"
+        variant="ghost"
+        size="icon-sm"
+        className={cn(className)}
+        onClick={(event) => {
+          onClick?.(event);
+          toggleSidebar();
+        }}
+        {...props}
+      >
+        <SidebarSimpleIcon />
+        <span className="sr-only">Toggle Sidebar</span>
+      </Button>
+    </ShortcutTooltip>
   );
 }
 

@@ -1,4 +1,5 @@
 import { helpStore } from "@/shortcuts/store";
+import { Kbd } from "@/shortcuts/Keys";
 import { useShortcutLabel } from "@/shortcuts/useBindings";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { useSidebar } from "@/components/ui/sidebar";
@@ -300,14 +301,6 @@ function NamedRow({ hit, icon }: { hit: NamedHit; icon: PaletteCommand["icon"] }
         {hit.note_count.toLocaleString()} {hit.note_count === 1 ? "note" : "notes"}
       </span>
     </>
-  );
-}
-
-function Kbd({ children }: { children: ReactNode }) {
-  return (
-    <kbd className="inline-flex h-4 min-w-4 items-center justify-center rounded-sm border bg-muted px-1 font-sans text-[0.625rem] leading-none text-muted-foreground">
-      {children}
-    </kbd>
   );
 }
 

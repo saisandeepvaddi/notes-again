@@ -611,7 +611,8 @@
   max-width: var(--note-measure);
 }
 
-:root[data-note-border="on"] .note-sheet {
+:root[data-note-border="on"] .note-page:not([data-note-border]) .note-sheet,
+.note-page[data-note-border="on"] .note-sheet {
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
   background-color: var(--card);
@@ -947,7 +948,6 @@ html:has(.note-page) {
     @apply text-xs text-destructive;
   }
 }
-
 
 [data-line-numbers="on"] {
   --code-numbers: inline-block;

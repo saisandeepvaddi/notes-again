@@ -9,7 +9,13 @@ import {
 import type { NoteAlign } from "./noteLayout";
 import type { ReadingFont } from "./readingFont";
 
-export type NoteDisplay = Partial<ReadingPrefs> & { font?: ReadingFont; align?: NoteAlign };
+export type NoteBorder = "on" | "off";
+
+export type NoteDisplay = Partial<ReadingPrefs> & {
+  font?: ReadingFont;
+  align?: NoteAlign;
+  border?: NoteBorder;
+};
 
 const KEY = "note-display.v1";
 const LIMIT = 300;
@@ -27,6 +33,7 @@ export function sanitizeNoteDisplay(value: unknown): NoteDisplay {
     numbers: pick(raw.numbers, LINE_NUMBERS),
     font: pick(raw.font, ["sans", "serif"] as const),
     align: pick(raw.align, ["center", "left", "full"] as const),
+    border: pick(raw.border, ["on", "off"] as const),
   };
   return Object.fromEntries(Object.entries(out).filter(([, v]) => v !== undefined));
 }
@@ -65,5 +72,6 @@ export function displayAttributes(display: NoteDisplay) {
     "data-line-numbers": display.numbers,
     "data-reading-font": display.font,
     "data-note-align": display.align,
+    "data-note-border": display.border,
   };
 }

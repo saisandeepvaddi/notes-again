@@ -4,8 +4,8 @@ import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Separator } from "@/components/ui/separator";
 import { cn } from "@/lib/utils";
-import { getStoredNoteAlign, type NoteAlign } from "@/lib/noteLayout";
-import type { NoteDisplay } from "@/lib/noteDisplay";
+import { getStoredNoteAlign, getStoredNoteBorder, type NoteAlign } from "@/lib/noteLayout";
+import type { NoteBorder, NoteDisplay } from "@/lib/noteDisplay";
 import { getStoredReadingFont, type ReadingFont } from "@/lib/readingFont";
 import {
   getStoredReadingPrefs,
@@ -87,6 +87,7 @@ export function DisplayMenu({ display, onChange, onReset }: Props) {
   const effective: ReadingPrefs = { ...defaults, ...stripUndefined(display) };
   const font: ReadingFont = display.font ?? getStoredReadingFont();
   const align: NoteAlign = display.align ?? getStoredNoteAlign();
+  const border: NoteBorder = display.border ?? (getStoredNoteBorder() ? "on" : "off");
   const customised = Object.keys(display).length > 0;
   const activePreset = READING_PRESETS.find((preset) =>
     (Object.keys(preset.prefs) as (keyof typeof preset.prefs)[]).every(
@@ -155,6 +156,13 @@ export function DisplayMenu({ display, onChange, onReset }: Props) {
           options={["center", "left", "full"] as const}
           names={{ center: "Centered", left: "Left", full: "Full width" }}
           onChange={(value) => onChange({ align: value })}
+        />
+        <Segmented
+          label="Editor border"
+          value={border}
+          options={["off", "on"] as const}
+          names={{ off: "Off", on: "On" }}
+          onChange={(value) => onChange({ border: value })}
         />
         <Separator />
         <div className="flex items-center justify-between gap-2">

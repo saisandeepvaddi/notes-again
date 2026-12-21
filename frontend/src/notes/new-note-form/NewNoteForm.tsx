@@ -12,9 +12,10 @@ import {
 import { Input } from "@/components/ui/input";
 import { Separator } from "@/components/ui/separator";
 import { cn } from "@/lib/utils";
-import { Link, useBlocker, useNavigate } from "@tanstack/react-router";
+import { Link, useBlocker, useNavigate, useSearch } from "@tanstack/react-router";
 import { ArrowLeftIcon } from "@phosphor-icons/react";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { useProjects } from "../hooks/useProjects";
 import { DIFFICULTY_BADGE_CLASSES, DIFFICULTY_OPTIONS } from "../difficulty";
 import { ProjectPicker } from "../ProjectPicker";
 import { lastNotesSearch } from "../notes-list/notesSearch";
@@ -43,7 +44,21 @@ function NewNoteForm() {
     name: recovery.draft.name,
     content: recovery.draft.content,
   }));
+  const { projectId: requestedProjectId } = useSearch({ from: "/notes/new" });
+  const { data: knownProjects } = useProjects();
   const { difficulty, project, statusChoice, tags: selectedTags } = recovery.draft;
+  const appliedProject = useRef<number | null>(null);
+  useEffect(() => {
+    if (requestedProjectId === undefined || appliedProject.current === requestedProjectId) return;
+    const requested = knownProjects?.find((candidate) => candidate.id === requestedProjectId);
+    if (!requested) return;
+    appliedProject.current = requestedProjectId;
+    if (recovery.draft.project?.id !== requested.id) {
+      recovery.update({
+        project: { id: requested.id, name: requested.name, paused: requested.paused },
+      });
+    }
+  }, [requestedProjectId, knownProjects, recovery]);
   const [error, setError] = useState<string | null>(null);
   const [discardOpen, setDiscardOpen] = useState(false);
   const [editorKey, setEditorKey] = useState(0);

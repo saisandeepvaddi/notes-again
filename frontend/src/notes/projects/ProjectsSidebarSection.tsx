@@ -9,8 +9,14 @@ import {
   SidebarMenuButton,
   SidebarMenuItem,
 } from "@/components/ui/sidebar";
+import {
+  ContextMenu,
+  ContextMenuContent,
+  ContextMenuItem,
+  ContextMenuTrigger,
+} from "@/components/ui/context-menu";
 import { toast } from "@/components/ui/toast";
-import { Link, useRouterState } from "@tanstack/react-router";
+import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import { FolderIcon, PlusIcon, TrashIcon } from "@phosphor-icons/react";
 import { useState } from "react";
 import { useCreateProject } from "../hooks/useCreateProject";
@@ -20,6 +26,7 @@ import { DeleteGroupDialog } from "../organize/DeleteGroupDialog";
 export function ProjectsSidebarSection() {
   const { data: projects = [] } = useProjects();
   const { mutateAsync: createProject, isPending } = useCreateProject();
+  const navigate = useNavigate();
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   const activeProjectId = useRouterState({
     select: (state) => (state.location.search as { projectId?: number }).projectId,
@@ -55,13 +62,26 @@ export function ProjectsSidebarSection() {
         <SidebarMenu>
           {projects.map((project) => (
             <SidebarMenuItem key={project.id}>
-              <SidebarMenuButton
-                isActive={pathname === "/notes" && activeProjectId === project.id}
-                render={<Link to="/notes" search={{ projectId: project.id }} />}
-              >
-                <FolderIcon />
-                <span>{project.name}</span>
-              </SidebarMenuButton>
+              <ContextMenu>
+                <ContextMenuTrigger className="contents">
+                  <SidebarMenuButton
+                    isActive={pathname === "/notes" && activeProjectId === project.id}
+                    render={<Link to="/notes" search={{ projectId: project.id }} />}
+                  >
+                    <FolderIcon />
+                    <span>{project.name}</span>
+                  </SidebarMenuButton>
+                </ContextMenuTrigger>
+                <ContextMenuContent>
+                  <ContextMenuItem
+                    onClick={() =>
+                      void navigate({ to: "/notes/new", search: { projectId: project.id } })
+                    }
+                  >
+                    <PlusIcon /> New note in {project.name}
+                  </ContextMenuItem>
+                </ContextMenuContent>
+              </ContextMenu>
               <DeleteGroupDialog
                 kind="project"
                 id={project.id}

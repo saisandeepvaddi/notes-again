@@ -17,6 +17,10 @@
     "allow-install-command",
     "core:window:allow-start-dragging",
     "core:window:allow-toggle-maximize",
-    "opener:allow-reveal-item-in-dir"
+    "opener:allow-reveal-item-in-dir",
+    {
+      "identifier": "opener:allow-open-url",
+      "allow": [{ "url": "https://*" }, { "url": "http://*" }, { "url": "mailto:*" }]
+    }
   ]
 }

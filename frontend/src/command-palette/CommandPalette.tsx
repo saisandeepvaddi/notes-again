@@ -1,3 +1,4 @@
+import { useNewNoteSearch } from "@/notes/useNewNoteSearch";
 import { helpStore } from "@/shortcuts/store";
 import { Kbd } from "@/shortcuts/Keys";
 import { useShortcutLabel } from "@/shortcuts/useBindings";
@@ -71,6 +72,7 @@ function matchesTerms(command: PaletteCommand, terms: string[]) {
 
 function useAppCommands(): AppCommand[] {
   const navigate = useNavigate();
+  const newNoteSearch = useNewNoteSearch();
   const { setTheme } = useTheme();
   const { toggleSidebar } = useSidebar();
   const sidebarKey = useShortcutLabel("app.sidebar");
@@ -92,7 +94,7 @@ function useAppCommands(): AppCommand[] {
       label: "New note",
       icon: PlusIcon,
       keywords: "create add write",
-      run: () => navigate({ to: "/notes/new" }),
+      run: () => navigate({ to: "/notes/new", search: newNoteSearch }),
     },
     {
       id: "go-notes",

@@ -1,3 +1,4 @@
+import { useNewNoteSearch } from "@/notes/useNewNoteSearch";
 import { useCommandPalette } from "@/command-palette/PaletteContext";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { useSidebar } from "@/components/ui/sidebar";
@@ -58,6 +59,7 @@ function ShortcutList({ query }: { query: string }) {
 
 export function GlobalShortcuts() {
   const navigate = useNavigate();
+  const newNoteSearch = useNewNoteSearch();
   const aiEnabled = useAiEnabled();
   const { toggleSidebar } = useSidebar();
   const { open: paletteOpen, setOpen } = useCommandPalette();
@@ -71,7 +73,7 @@ export function GlobalShortcuts() {
   useShortcuts({
     "app.palette": () => setOpen(!paletteOpen),
     "app.help": () => helpStore.set(true),
-    "app.new-note": () => void navigate({ to: "/notes/new" }),
+    "app.new-note": () => void navigate({ to: "/notes/new", search: newNoteSearch }),
     "app.sidebar": toggleSidebar,
     "go.notes": () => void navigate({ to: "/notes" }),
     "go.review": () => void navigate({ to: "/review" }),

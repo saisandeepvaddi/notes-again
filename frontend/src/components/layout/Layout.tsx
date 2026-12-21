@@ -11,6 +11,7 @@ import { Outlet, useNavigate } from "@tanstack/react-router";
 import { useEffect } from "react";
 import { DesktopOpenHandler } from "@/files/DesktopOpenHandler";
 import { DesktopTitlebar } from "./DesktopTitlebar";
+import { installExternalLinks } from "@/lib/externalLinks";
 import { installNoteLinkModifiers } from "@/workspace/openNote";
 import { SyncWatcher } from "@/sync/SyncIndicator";
 import AppSidebar from "../AppSidebar";
@@ -23,6 +24,7 @@ function Layout() {
       ),
     [navigate],
   );
+  useEffect(() => installExternalLinks(), []);
   return (
     <ThemeProvider>
       <TooltipProvider>

@@ -11,7 +11,10 @@ import {
   getStoredReadingPrefs,
   LINE_HEIGHTS,
   LINE_NUMBERS,
+  MAX_WIDTH_REM,
+  MEASURE_REM,
   MEASURES,
+  MIN_WIDTH_REM,
   PARAGRAPH_GAPS,
   READING_PRESETS,
   TEXT_SIZES,
@@ -127,7 +130,7 @@ export function DisplayMenu({ display, onChange, onReset }: Props) {
               aria-checked={activePreset?.id === preset.id}
               title={preset.description}
               className={cn(activePreset?.id === preset.id && "border-primary bg-primary/5")}
-              onClick={() => onChange(preset.prefs)}
+              onClick={() => onChange({ ...preset.prefs, width: undefined })}
             >
               {preset.label}
             </Button>
@@ -137,12 +140,45 @@ export function DisplayMenu({ display, onChange, onReset }: Props) {
           <Segmented
             key={group.key}
             label={group.title}
-            value={effective[group.key]}
+            value={
+              group.key === "measure" && display.width !== undefined ? "" : effective[group.key]
+            }
             options={group.options as readonly string[]}
             names={LABELS[group.key]}
-            onChange={(value) => onChange({ [group.key]: value } as NoteDisplay)}
+            onChange={(value) =>
+              onChange(
+                (group.key === "measure"
+                  ? { measure: value, width: undefined }
+                  : { [group.key]: value }) as NoteDisplay,
+              )
+            }
           />
         ))}
+        <div className="flex flex-col gap-1">
+          <div className="flex items-center justify-between">
+            <label htmlFor="note-width" className="text-xs text-muted-foreground">
+              Custom width
+            </label>
+            <span className="text-xs text-muted-foreground tabular-nums">
+              {display.width === undefined ? "Preset" : `${display.width} rem`}
+            </span>
+          </div>
+          <input
+            id="note-width"
+            type="range"
+            min={MIN_WIDTH_REM}
+            max={MAX_WIDTH_REM}
+            step={1}
+            value={display.width ?? MEASURE_REM[effective.measure]}
+            className="w-full accent-primary"
+            onChange={(event) =>
+              onChange({
+                width: Number(event.target.value),
+                ...(align === "full" ? { align: "center" as const } : {}),
+              })
+            }
+          />
+        </div>
         <Segmented
           label="Font"
           value={font}

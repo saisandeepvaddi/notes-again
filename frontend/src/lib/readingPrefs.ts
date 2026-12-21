@@ -5,6 +5,18 @@ export const PARAGRAPH_GAPS = ["tight", "normal", "airy"] as const;
 
 export const LINE_NUMBERS = ["off", "on"] as const;
 
+export const MEASURE_REM: Record<(typeof MEASURES)[number], number> = {
+  narrow: 36,
+  comfortable: 44,
+  wide: 62,
+};
+export const MIN_WIDTH_REM = 28;
+export const MAX_WIDTH_REM = 90;
+
+export function clampWidth(value: number): number {
+  return Math.min(MAX_WIDTH_REM, Math.max(MIN_WIDTH_REM, Math.round(value)));
+}
+
 export interface ReadingPrefs {
   measure: (typeof MEASURES)[number];
   size: (typeof TEXT_SIZES)[number];

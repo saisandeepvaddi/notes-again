@@ -1,4 +1,5 @@
 import {
+  clampWidth,
   LINE_HEIGHTS,
   LINE_NUMBERS,
   MEASURES,
@@ -6,6 +7,7 @@ import {
   TEXT_SIZES,
   type ReadingPrefs,
 } from "./readingPrefs";
+import type { CSSProperties } from "react";
 import type { NoteAlign } from "./noteLayout";
 import type { ReadingFont } from "./readingFont";
 
@@ -15,6 +17,7 @@ export type NoteDisplay = Partial<ReadingPrefs> & {
   font?: ReadingFont;
   align?: NoteAlign;
   border?: NoteBorder;
+  width?: number;
 };
 
 const KEY = "note-display.v1";
@@ -34,6 +37,10 @@ export function sanitizeNoteDisplay(value: unknown): NoteDisplay {
     font: pick(raw.font, ["sans", "serif"] as const),
     align: pick(raw.align, ["center", "left", "full"] as const),
     border: pick(raw.border, ["on", "off"] as const),
+    width:
+      typeof raw.width === "number" && Number.isFinite(raw.width)
+        ? clampWidth(raw.width)
+        : undefined,
   };
   return Object.fromEntries(Object.entries(out).filter(([, v]) => v !== undefined));
 }
@@ -73,5 +80,9 @@ export function displayAttributes(display: NoteDisplay) {
     "data-reading-font": display.font,
     "data-note-align": display.align,
     "data-note-border": display.border,
+    style:
+      display.width === undefined
+        ? undefined
+        : ({ "--note-measure": `${clampWidth(display.width)}rem` } as CSSProperties),
   };
 }

@@ -4,11 +4,11 @@ import { useShortcuts } from "@/shortcuts/useShortcuts";
 import { undoLastRating } from "../hooks/useRateReminder";
 import { ReviewSkeleton } from "@/components/PageSkeletons";
 import { Button } from "@/components/ui/button";
-import { toast } from "@/components/ui/toast";
 import { useQueryClient } from "@tanstack/react-query";
 import { cn } from "@/lib/utils";
 import { CheckCircleIcon, SkipForwardIcon } from "@phosphor-icons/react";
-import { useState } from "react";
+import { createStore } from "@/lib/createStore";
+import { useEffect, useRef, useState } from "react";
 import { useNoteIntervals } from "../hooks/useNoteIntervals";
 import { NoteContent } from "../NoteContent";
 import { NoteTitle } from "../NoteTitle";
@@ -17,7 +17,16 @@ import { RATING_DOT_CLASSES, RATING_OPTIONS } from "../rating";
 import type { NoteItem, Rating } from "../new-note-form/types";
 import { fetchDueNotes, useDueNotes } from "../notes-list/useDueNotes";
 import { ReturnList } from "./ReturnList";
-import { withoutReturn, type NoteReturn } from "./returns";
+import {
+  NEW_SESSION,
+  rateNote,
+  resumeSession,
+  revealNote,
+  undoRating,
+  type SessionState,
+} from "./session";
+
+const sessionStore = createStore<SessionState>(NEW_SESSION);
 
 function SessionProgress({
   reviewed,
@@ -64,33 +73,31 @@ export function ReviewSession() {
   const { data: firstPage } = useDueNotes();
   const [queue, setQueue] = useState(firstPage.items);
   const [remaining, setRemaining] = useState(firstPage.total);
-  const [reviewedCount, setReviewedCount] = useState(0);
-  const [tallies, setTallies] = useState<Record<Rating, number>>({
-    again: 0,
-    hard: 0,
-    good: 0,
-    easy: 0,
-  });
-  const [returns, setReturns] = useState<NoteReturn<Rating>[]>([]);
+  const { reviewed: reviewedCount, tallies, returns, revealed } = sessionStore.useValue();
+  const [loadFailed, setLoadFailed] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
   const [endedEarly, setEndedEarly] = useState(false);
   const current = queue[0];
   const pendingReminder = current?.reminders.find((reminder) => reminder.reviewed_at === null);
   const { data: intervals } = useNoteIntervals(current?.id ?? 0, Boolean(pendingReminder));
 
-  const advance = async (rating: Rating, nextAt: Date | undefined) => {
-    const { id, name } = queue[0];
-    if (nextAt) {
-      setReturns((items) => [...withoutReturn(items, id), { id, name, rating, at: nextAt }]);
-    }
-    setReviewedCount((count) => count + 1);
-    setTallies((counts) => ({ ...counts, [rating]: counts[rating] + 1 }));
-    const rest = queue.slice(1);
-    const left = remaining - 1;
-    setQueue(rest);
-    setRemaining(left);
-    if (rest.length > 0 || left <= 0) return;
+  const hidden = Boolean(current?.content.trim()) && revealed !== current?.id;
+  const heading = useRef<HTMLHeadingElement>(null);
+  const shownId = useRef(current?.id);
 
+  useEffect(() => {
+    sessionStore.set(resumeSession(sessionStore.get(), Date.now()));
+  }, []);
+
+  useEffect(() => {
+    if (shownId.current === current?.id) return;
+    shownId.current = current?.id;
+    window.scrollTo({ top: 0 });
+    heading.current?.focus({ preventScroll: true });
+  }, [current?.id]);
+
+  const loadMore = async () => {
+    setLoadFailed(false);
     setLoadingMore(true);
     try {
       const page = await queryClient.fetchQuery({
@@ -102,10 +109,24 @@ export function ReviewSession() {
       setRemaining(page.total);
     } catch (error) {
       console.error("error:", error);
-      toast.add({ type: "error", priority: "high", description: "Failed to load more notes" });
+      setLoadFailed(true);
     } finally {
       setLoadingMore(false);
     }
+  };
+
+  const advance = async (rating: Rating, nextAt: Date | undefined) => {
+    const { id, name } = queue[0];
+    sessionStore.set(rateNote(sessionStore.get(), { id, name }, rating, nextAt, Date.now()));
+    const rest = queue.slice(1);
+    const left = remaining - 1;
+    setQueue(rest);
+    setRemaining(left);
+    if (rest.length === 0 && left > 0) await loadMore();
+  };
+
+  const reveal = () => {
+    if (current) sessionStore.set(revealNote(sessionStore.get(), current.id, Date.now()));
   };
 
   const skip = () => {
@@ -114,21 +135,20 @@ export function ReviewSession() {
   };
 
   const endSession = () => {
+    setLoadFailed(false);
     setEndedEarly(true);
     setQueue([]);
   };
 
   const restore = (note: NoteItem, rating?: Rating) => {
-    setReturns((items) => withoutReturn(items, note.id));
+    sessionStore.set(undoRating(sessionStore.get(), note.id, rating, Date.now()));
+    setEndedEarly(false);
     setQueue((notes) => [note, ...notes.filter((n) => n.id !== note.id)]);
     setRemaining((count) => count + 1);
-    setReviewedCount((count) => Math.max(0, count - 1));
-    if (rating) {
-      setTallies((counts) => ({ ...counts, [rating]: Math.max(0, counts[rating] - 1) }));
-    }
   };
 
   useShortcuts({
+    "review.reveal": hidden ? reveal : undefined,
     "review.skip": skip,
     "review.undo": undoLastRating,
     "review.edit": current
@@ -138,6 +158,31 @@ export function ReviewSession() {
 
   if (loadingMore) {
     return <ReviewSkeleton />;
+  }
+
+  if (loadFailed) {
+    return (
+      <div
+        role="alert"
+        className="mx-auto flex min-h-[60dvh] w-full max-w-xl flex-col items-center justify-center gap-4 py-6 text-center sm:px-6"
+      >
+        <div className="flex flex-col gap-1">
+          <p className="font-reading text-lg font-semibold tracking-tight">
+            Couldn't load the next notes
+          </p>
+          <p className="text-sm text-muted-foreground">
+            {remaining.toLocaleString()} still due. The {reviewedCount.toLocaleString()} you rated{" "}
+            {reviewedCount === 1 ? "is" : "are"} saved.
+          </p>
+        </div>
+        <div className="flex gap-2">
+          <Button onClick={() => void loadMore()}>Try again</Button>
+          <Button variant="outline" onClick={endSession}>
+            End session
+          </Button>
+        </div>
+      </div>
+    );
   }
 
   if (!current) {
@@ -185,9 +230,16 @@ export function ReviewSession() {
   return (
     <div className="mx-auto flex min-h-[calc(100dvh-9rem)] w-full max-w-3xl flex-col gap-4 pb-2 md:justify-center">
       <SessionProgress reviewed={reviewedCount} remaining={remaining} onEnd={endSession} />
-      <article className="flex flex-col gap-4 rounded-lg bg-card p-5 ring-1 ring-foreground/10 sm:p-7">
+      <article
+        key={current.id}
+        className="flex flex-col gap-4 rounded-lg bg-card p-5 ring-1 ring-foreground/10 sm:p-7"
+      >
         <div className="flex items-start justify-between gap-3">
-          <h2 className="font-reading text-xl font-semibold tracking-tight">
+          <h2
+            ref={heading}
+            tabIndex={-1}
+            className="font-reading text-xl font-semibold tracking-tight outline-hidden"
+          >
             <NoteTitle title={current.name} />
           </h2>
           {queue.length > 1 && (
@@ -203,9 +255,24 @@ export function ReviewSession() {
             </ShortcutTooltip>
           )}
         </div>
-        <NoteContent markdown={current.content} />
+        {hidden ? (
+          <p className="text-sm text-muted-foreground">
+            Recall what you can, then show the note to check.
+          </p>
+        ) : (
+          <NoteContent markdown={current.content} />
+        )}
       </article>
-      {pendingReminder && (
+      {hidden && (
+        <div className="sticky bottom-0 z-10 -mx-4 mt-auto border-t bg-background/95 px-4 pt-4 pb-3 backdrop-blur-sm md:mt-0">
+          <ShortcutTooltip id="review.reveal" label="Show note">
+            <Button className="h-11 w-full" onClick={reveal}>
+              Show note
+            </Button>
+          </ShortcutTooltip>
+        </div>
+      )}
+      {!hidden && pendingReminder && (
         <div className="sticky bottom-0 z-10 -mx-4 mt-auto flex flex-col gap-2 border-t bg-background/95 px-4 pt-4 pb-3 backdrop-blur-sm md:mt-0">
           <p className="text-sm font-medium">How well did you remember this?</p>
           <RatingButtons

@@ -49,6 +49,7 @@ export const SHORTCUTS = define({
   "tabs.previous": { group: "Tabs", label: "Previous tab", keys: ["alt+["] },
   "tabs.next": { group: "Tabs", label: "Next tab", keys: ["alt+]"] },
   "tabs.side": { group: "Tabs", label: "Move the tab to the other side", keys: ["alt+\\"] },
+  "review.reveal": { group: "Review", label: "Show the note", keys: ["space"] },
   "review.again": { group: "Review", label: "Rate: Again", keys: ["1"], inPopover: true },
   "review.hard": { group: "Review", label: "Rate: Hard", keys: ["2"], inPopover: true },
   "review.good": { group: "Review", label: "Rate: Good", keys: ["3"], inPopover: true },

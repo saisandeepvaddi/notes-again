@@ -11,6 +11,7 @@ use crate::{backend, tray};
 const FIRST_CHECK_AFTER: Duration = Duration::from_secs(20);
 const CHECK_EVERY: Duration = Duration::from_secs(24 * 60 * 60);
 pub const CHECK_LABEL: &str = "Check for updates…";
+const RELEASED: bool = option_env!("NOTESAGAIN_VERSION").is_some();
 
 #[derive(Default)]
 pub struct Updates {
@@ -32,6 +33,13 @@ fn current_version(app: &AppHandle) -> String {
 }
 
 async fn check(app: &AppHandle, manual: bool) {
+    if !RELEASED {
+        notify(
+            app,
+            "This copy was built locally, so it doesn't update itself.",
+        );
+        return;
+    }
     let state = app.state::<Updates>();
     if state.busy.swap(true, Ordering::SeqCst) {
         return;
@@ -111,6 +119,9 @@ pub fn menu_clicked(app: &AppHandle) {
 }
 
 pub fn watch(app: AppHandle) {
+    if !RELEASED {
+        return;
+    }
     tauri::async_runtime::spawn(async move {
         tokio::time::sleep(FIRST_CHECK_AFTER).await;
         loop {

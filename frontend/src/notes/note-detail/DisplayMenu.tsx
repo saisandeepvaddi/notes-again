@@ -112,7 +112,7 @@ export function DisplayMenu({ display, onChange, onReset }: Props) {
           </Button>
         }
       />
-      <PopoverContent align="end" className="w-80 gap-3 p-3">
+      <PopoverContent align="end" className="max-h-(--available-height) w-80 gap-3 overflow-y-auto p-3">
         <div className="flex flex-col gap-0.5">
           <p className="text-sm font-medium">Display</p>
           <p className="text-xs text-muted-foreground">

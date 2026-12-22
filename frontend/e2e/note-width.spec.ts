@@ -25,3 +25,12 @@ test("a note can use a custom width that survives a reload and resets", async ({
     .click();
   await expect.poll(width).toBe(44 * 16);
 });
+
+test("every display option can be reached in a short window", async ({ page, request }) => {
+  const note = await createNote(request, { name: uniqueName("short"), content: "Body\n" });
+  await page.setViewportSize({ width: 900, height: 420 });
+  await page.goto(`/notes/${note.id}`);
+  await page.getByRole("button", { name: "Display options" }).click();
+  await page.getByRole("button", { name: "Zen mode" }).scrollIntoViewIfNeeded();
+  await expect(page.getByRole("button", { name: "Zen mode" })).toBeInViewport();
+});

@@ -77,9 +77,9 @@ Tauri doesn't cross-compile: build on each OS you target. `.github/workflows/des
 
 ## Releases and updates
 
-Push a tag such as `desktop-v0.2.0`. The workflow sets that version in `tauri.conf.json` and `Cargo.toml`, builds every platform, and publishes a GitHub Release with the installers and `latest.json`.
+Push a tag such as `desktop-v0.2.0`. The workflow sets that version in `tauri.conf.json` and `Cargo.toml`, builds every platform, and publishes a GitHub Release with the installers and `latest.json`. A tag such as `desktop-v0.2.0-alpha.8` makes a pre-release that keeps its full version, so each alpha is newer than the last (the `.msi` gets `0.2.0.8`, because Windows only takes numbers).
 
-The app checks `releases/latest/download/latest.json` 20 seconds after launch and then daily (`src-tauri/src/updates.rs`). A newer version shows up as "Restart to update to …" in the tray menu, with a notification; choosing it downloads, installs and relaunches. "Check for updates…" checks on demand. macOS, Windows and the AppImage update themselves; `.deb` and `.rpm` installs update through the new package.
+The app checks `releases/latest/download/latest.json` 20 seconds after launch and then daily (`src-tauri/src/updates.rs`). A newer version shows up as "Restart to update to …" in the tray menu, with a notification; choosing it downloads, installs and relaunches. "Check for updates…" checks on demand. GitHub's `latest` skips pre-releases, so alphas read the copy on the `desktop-alpha-updates` release instead; every release refreshes it, which also moves alphas on to the final version. Keep that release. Alphas up to `0.2.0-alpha.7` can't see newer ones and need one manual install. Copies built locally never offer updates. macOS, Windows and the AppImage update themselves; `.deb` and `.rpm` installs update through the new package.
 
 Updates are signed with the Tauri updater key, which is separate from OS code signing and free. The public key is in `tauri.conf.json`; the private key is the `TAURI_SIGNING_PRIVATE_KEY` repository secret (and `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`, empty here). Losing the private key means installed apps can't update anymore, so keep a copy. `tauri.release.conf.json` turns on the updater artifacts only for releases, so pull-request builds don't need the key.
 

@@ -24,3 +24,12 @@ export function rememberNotesSearch(search: NotesSearch) {
 export function lastNotesSearch(): NotesSearch {
   return lastSearch;
 }
+
+export function listAfterCreate(
+  last: NotesSearch,
+  startedIn: number | undefined,
+  createdIn: number | undefined,
+): NotesSearch {
+  if (startedIn === undefined || startedIn !== createdIn) return {};
+  return last.projectId === startedIn ? { ...last, page: undefined } : { projectId: startedIn };
+}

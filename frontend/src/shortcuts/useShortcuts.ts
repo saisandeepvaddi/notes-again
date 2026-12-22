@@ -52,7 +52,7 @@ function allowed(id: ShortcutId, chord: string, target: EventTarget | null) {
   if (modified) return definition.whileTyping !== false || !isTyping(target);
   if (isTyping(target) || matches(target, "[role='menu'], [role='listbox'], [role='combobox']"))
     return false;
-  if (chord === "enter" && matches(target, "a, button, [role='button']")) return false;
+  if ((chord === "enter" || chord === "space") && matches(target, "a, button, [role='button']")) return false;
   if (overlayOpen(MODALS)) return false;
   return definition.inPopover === true || !overlayOpen("[data-slot='popover-content']");
 }

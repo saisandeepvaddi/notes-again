@@ -101,7 +101,9 @@ function Session({ initial, total }: { initial: NoteItem[]; total: number }) {
   const [loadingMore, setLoadingMore] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
   const actions = useReviewActions();
+  const [revealed, setRevealed] = useState<number | null>(null);
   const current = queue[0];
+  const hidden = Boolean(current?.content.trim()) && revealed !== current?.id;
   const intervals = useNoteIntervals(current);
 
   const loadMore = async () => {
@@ -124,6 +126,7 @@ function Session({ initial, total }: { initial: NoteItem[]; total: number }) {
     const rest = queue.slice(1);
     const left = remaining - 1;
     setReviewed((count) => count + 1);
+    setRevealed(null);
     setQueue(rest);
     setRemaining(left);
     if (rest.length === 0 && left > 0) {
@@ -136,6 +139,7 @@ function Session({ initial, total }: { initial: NoteItem[]; total: number }) {
   const undo = async () => {
     const restored = await actions.undo();
     if (!restored) return;
+    setRevealed(restored.id);
     setQueue((notes) => [restored, ...notes.filter((note) => note.id !== restored.id)]);
     setRemaining((count) => count + 1);
     setReviewed((count) => Math.max(0, count - 1));
@@ -177,7 +181,11 @@ function Session({ initial, total }: { initial: NoteItem[]; total: number }) {
             <NoteTitle title={current.name} onOpenLink={openLink} />
           </AppText>
           <NoteMeta note={current} />
-          <NoteBody markdown={current.content} />
+          {hidden ? (
+            <AppText tone="muted">Recall what you can, then show the note to check.</AppText>
+          ) : (
+            <NoteBody markdown={current.content} />
+          )}
         </ScrollView>
       )}
       <View
@@ -192,7 +200,10 @@ function Session({ initial, total }: { initial: NoteItem[]; total: number }) {
         }}
       >
         {footer}
-        {current && !body ? (
+        {current && !body && hidden ? (
+          <Button onPress={() => setRevealed(current.id)}>Show note</Button>
+        ) : null}
+        {current && !body && !hidden ? (
           <>
             <AppText variant="caption" tone="muted" style={{ textAlign: "center" }}>
               How well did you remember this?

@@ -106,7 +106,7 @@ jobs:
           tauriScript: pnpm tauri
           args: --config src-tauri/tauri.bundle.conf.json --config src-tauri/tauri.release.conf.json ${{ matrix.args }}
           tagName: ${{ github.ref_name }}
-          releaseName: Notes Again __VERSION__${{ contains(github.ref_name, '-') && ' (alpha)' || '' }}
+          releaseName: Notes Again __VERSION__
           releaseBody: |
             Download the installer for your system below. The app checks for updates on its own after that.
 
@@ -118,6 +118,23 @@ jobs:
           releaseDraft: false
           prerelease: ${{ contains(github.ref_name, '-') }}
           includeUpdaterJson: true
+
+  alpha-updates:
+    name: Alpha update list
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/desktop-v')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Point installed alphas at this release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          gh release download "$GITHUB_REF_NAME" --pattern latest.json
+          gh release view desktop-alpha-updates >/dev/null 2>&1 ||
+            gh release create desktop-alpha-updates --prerelease --latest=false --target "$GITHUB_SHA" \
+              --title "Desktop alpha update list" --notes "Read by installed alphas of the desktop app. Do not delete."
+          gh release upload desktop-alpha-updates latest.json --clobber
 
   cli:
     name: Command line (${{ matrix.name }})

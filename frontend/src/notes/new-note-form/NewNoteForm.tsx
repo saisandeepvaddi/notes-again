@@ -14,19 +14,19 @@ import { Separator } from "@/components/ui/separator";
 import { cn } from "@/lib/utils";
 import { Link, useBlocker, useNavigate, useSearch } from "@tanstack/react-router";
 import { ArrowLeftIcon } from "@phosphor-icons/react";
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { useProjects } from "../hooks/useProjects";
 import { DIFFICULTY_BADGE_CLASSES, DIFFICULTY_OPTIONS } from "../difficulty";
 import { ProjectPicker } from "../ProjectPicker";
-import { lastNotesSearch } from "../notes-list/notesSearch";
+import { lastNotesSearch, listAfterCreate } from "../notes-list/notesSearch";
 import { ReviewStatusPicker } from "../ReviewStatusPicker";
 import { newNoteReviewFields, type ReviewStatus } from "../reviewStatus";
 import { TagPicker } from "../TagPicker";
-import type { Tag } from "./types";
+import type { Project, Tag } from "./types";
 import NewNoteContent from "./NewNoteContent";
 import { newNoteFormOptions, useAppForm } from "./new-note-form-utils";
 import { useCreateNewNote } from "./useCreateNewNote";
-import { hasNewNoteDraft } from "./newNoteDraft";
+import { hasNewNoteDraft, hasWriting, type NewNoteDraft } from "./newNoteDraft";
 import { useNewNoteDraft } from "./useNewNoteDraft";
 import { TemplateMenu } from "./TemplateMenu";
 
@@ -46,19 +46,15 @@ function NewNoteForm() {
   }));
   const { projectId: requestedProjectId } = useSearch({ from: "/notes/new" });
   const { data: knownProjects } = useProjects();
-  const { difficulty, project, statusChoice, tags: selectedTags } = recovery.draft;
-  const appliedProject = useRef<number | null>(null);
-  useEffect(() => {
-    if (requestedProjectId === undefined || appliedProject.current === requestedProjectId) return;
-    const requested = knownProjects?.find((candidate) => candidate.id === requestedProjectId);
-    if (!requested) return;
-    appliedProject.current = requestedProjectId;
-    if (recovery.draft.project?.id !== requested.id) {
-      recovery.update({
-        project: { id: requested.id, name: requested.name, paused: requested.paused },
-      });
-    }
-  }, [requestedProjectId, knownProjects, recovery]);
+  const { difficulty, statusChoice, tags: selectedTags } = recovery.draft;
+  const [keepsDraftProject, setKeepsDraftProject] = useState(() => hasWriting(recovery.draft));
+  const requested = keepsDraftProject
+    ? undefined
+    : knownProjects?.find((candidate) => candidate.id === requestedProjectId);
+  const project: Project | null = requested
+    ? { id: requested.id, name: requested.name, paused: requested.paused }
+    : recovery.draft.project;
+  const update = (patch: Partial<NewNoteDraft>) => recovery.update({ project, ...patch });
   const [error, setError] = useState<string | null>(null);
   const [discardOpen, setDiscardOpen] = useState(false);
   const [editorKey, setEditorKey] = useState(0);
@@ -70,7 +66,7 @@ function NewNoteForm() {
     status === "note-only" && recovery.defaults.skipDifficultyForNoteOnly;
   const withoutDifficulty = noteOnlyWithoutDifficulty || !recovery.defaults.askDifficulty;
   const toggleTag = (tag: Tag) => {
-    recovery.update({
+    update({
       tags: selectedTags.some((selected) => selected.id === tag.id)
         ? selectedTags.filter((selected) => selected.id !== tag.id)
         : [...selectedTags, tag],
@@ -80,7 +76,7 @@ function NewNoteForm() {
     ...newNoteFormOptions,
     defaultValues: initialValues,
     listeners: {
-      onChange: ({ formApi }) => recovery.update(formApi.state.values),
+      onChange: ({ formApi }) => update(formApi.state.values),
     },
     onSubmit: async ({ value }) => {
       setError(null);
@@ -106,6 +102,7 @@ function NewNoteForm() {
       recovery.discard();
       await navigate({
         to: "/notes",
+        search: listAfterCreate(lastNotesSearch(), requestedProjectId, project?.id),
         replace: true,
       });
     },
@@ -121,6 +118,7 @@ function NewNoteForm() {
 
   const discard = () => {
     if (!recovery.discard()) return;
+    setKeepsDraftProject(false);
     form.reset({ name: "", content: "" });
     setEditorKey((key) => key + 1);
     setError(null);
@@ -215,7 +213,7 @@ function NewNoteForm() {
                         size="sm"
                         variant="outline"
                         aria-pressed={difficulty === option.value}
-                        onClick={() => recovery.update({ difficulty: option.value })}
+                        onClick={() => update({ difficulty: option.value })}
                         className={cn(
                           difficulty === option.value && DIFFICULTY_BADGE_CLASSES[option.value],
                         )}
@@ -228,7 +226,7 @@ function NewNoteForm() {
                       size="sm"
                       variant="outline"
                       aria-pressed={difficulty === null}
-                      onClick={() => recovery.update({ difficulty: null })}
+                      onClick={() => update({ difficulty: null })}
                       className={cn(difficulty === null && "bg-muted text-foreground")}
                     >
                       None
@@ -243,7 +241,8 @@ function NewNoteForm() {
               <ProjectPicker
                 value={project}
                 onChange={(next) => {
-                  recovery.update({ project: next, statusChoice: null });
+                  setKeepsDraftProject(true);
+                  update({ project: next, statusChoice: null });
                 }}
               />
               <Separator
@@ -255,7 +254,7 @@ function NewNoteForm() {
             <div className="flex flex-col gap-1.5">
               <ReviewStatusPicker
                 value={status}
-                onChange={(next) => recovery.update({ statusChoice: next })}
+                onChange={(next) => update({ statusChoice: next })}
               />
               <p className="text-xs text-muted-foreground">
                 {project?.paused && statusChoice === null

@@ -47,6 +47,10 @@ export function hasNewNoteDraft(draft: NewNoteDraft, defaults?: NewNoteDefaults)
   );
 }
 
+export function hasWriting(draft: NewNoteDraft) {
+  return draft.name.trim() !== "" || draft.content.trim() !== "";
+}
+
 export function readNewNoteDraft(storage: DraftStorage): NewNoteDraft | null {
   const raw = storage.getItem(NEW_NOTE_DRAFT_KEY);
   if (!raw) return null;

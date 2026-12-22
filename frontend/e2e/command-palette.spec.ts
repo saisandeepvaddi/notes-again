@@ -81,6 +81,8 @@ test.describe("command palette", () => {
       const cardTitle = page.getByRole("heading", { level: 2 }).first();
       await expect(cardTitle).toBeVisible();
       const before = await cardTitle.textContent();
+      await page.keyboard.press("Space");
+      await expect(page.getByRole("button", { name: /Good/ })).toBeVisible();
 
       await page.keyboard.press("ControlOrMeta+/");
       await page.getByRole("combobox").pressSequentially("1234");

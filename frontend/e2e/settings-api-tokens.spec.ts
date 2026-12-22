@@ -4,7 +4,7 @@ import { uniqueName } from "./support/api";
 test.describe("settings", () => {
   test("changing the default algorithm persists across reload", async ({ page }) => {
     await page.goto("/settings?section=review");
-    const trigger = page.getByRole("combobox");
+    const trigger = page.getByRole("combobox", { name: "Default algorithm" });
     const value = trigger.locator('[data-slot="select-value"]');
     const current = (await value.textContent())?.trim();
     const other = current === "FSRS" ? "SM-2" : "FSRS";
@@ -14,7 +14,7 @@ test.describe("settings", () => {
     await expect(value).toHaveText(other);
 
     await page.reload();
-    await expect(page.locator('[data-slot="select-value"]')).toHaveText(other);
+    await expect(value).toHaveText(other);
   });
 
   test("creating and revoking an API token", async ({ page }) => {

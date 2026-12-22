@@ -80,7 +80,7 @@ export function SettingsForm() {
           onValueChange={onChange}
           disabled={isPending}
         >
-          <SelectTrigger>
+          <SelectTrigger aria-label="Default algorithm">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>

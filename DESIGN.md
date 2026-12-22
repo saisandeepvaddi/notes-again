@@ -2,49 +2,49 @@
 name: Notes Again
 description: A personal, self-hosted spaced-repetition tool for retaining freeform markdown notes
 colors:
-  background: "oklch(0.985 0.004 85)"
-  foreground: "oklch(0.21 0.012 60)"
-  card: "oklch(0.995 0.002 85)"
-  card-foreground: "oklch(0.21 0.012 60)"
-  popover: "oklch(0.995 0.002 85)"
-  popover-foreground: "oklch(0.21 0.012 60)"
-  primary: "oklch(0.52 0.12 152)"
+  background: "oklch(0.995 0.001 85)"
+  foreground: "oklch(0.235 0.008 60)"
+  card: "oklch(1 0 0)"
+  card-foreground: "oklch(0.235 0.008 60)"
+  popover: "oklch(1 0 0)"
+  popover-foreground: "oklch(0.235 0.008 60)"
+  primary: "oklch(0.5 0.115 152)"
   primary-foreground: "oklch(0.99 0.005 85)"
-  secondary: "oklch(0.955 0.006 85)"
+  secondary: "oklch(0.962 0.003 85)"
   secondary-foreground: "oklch(0.3 0.012 60)"
-  muted: "oklch(0.955 0.006 85)"
-  muted-foreground: "oklch(0.52 0.012 70)"
-  accent: "oklch(0.945 0.008 85)"
-  accent-foreground: "oklch(0.21 0.012 60)"
+  muted: "oklch(0.962 0.003 85)"
+  muted-foreground: "oklch(0.52 0.008 70)"
+  accent: "oklch(0.95 0.004 85)"
+  accent-foreground: "oklch(0.235 0.008 60)"
   destructive: "oklch(0.577 0.245 27.325)"
-  border: "oklch(0.905 0.007 85)"
-  input: "oklch(0.905 0.007 85)"
+  border: "oklch(0.918 0.004 85)"
+  input: "oklch(0.905 0.005 85)"
   ring: "oklch(0.62 0.11 152)"
-  sidebar: "oklch(0.97 0.006 85)"
-  sidebar-foreground: "oklch(0.21 0.012 60)"
+  sidebar: "oklch(0.972 0.003 85)"
+  sidebar-foreground: "oklch(0.235 0.008 60)"
   sidebar-primary: "oklch(0.52 0.12 152)"
-  sidebar-accent: "oklch(0.935 0.008 85)"
-  sidebar-border: "oklch(0.905 0.007 85)"
+  sidebar-accent: "oklch(0.938 0.004 85)"
+  sidebar-border: "oklch(0.928 0.004 85)"
   chart-1: "oklch(0.85 0.07 152)"
   chart-2: "oklch(0.72 0.11 152)"
   chart-3: "oklch(0.6 0.12 152)"
   chart-4: "oklch(0.48 0.1 152)"
   chart-5: "oklch(0.36 0.07 152)"
-  dark-background: "oklch(0.17 0.006 70)"
-  dark-foreground: "oklch(0.95 0.006 85)"
-  dark-card: "oklch(0.205 0.007 70)"
-  dark-popover: "oklch(0.225 0.007 70)"
+  dark-background: "oklch(0.18 0.003 70)"
+  dark-foreground: "oklch(0.93 0.004 85)"
+  dark-card: "oklch(0.205 0.003 70)"
+  dark-popover: "oklch(0.235 0.004 70)"
   dark-primary: "oklch(0.72 0.13 152)"
   dark-primary-foreground: "oklch(0.17 0.02 152)"
-  dark-secondary: "oklch(0.25 0.007 70)"
+  dark-secondary: "oklch(0.25 0.004 70)"
   dark-secondary-foreground: "oklch(0.93 0.006 85)"
-  dark-muted-foreground: "oklch(0.68 0.01 75)"
-  dark-accent: "oklch(0.27 0.008 70)"
+  dark-muted-foreground: "oklch(0.68 0.006 75)"
+  dark-accent: "oklch(0.28 0.004 70)"
   dark-destructive: "oklch(0.704 0.191 22.216)"
-  dark-border: "oklch(1 0 0 / 10%)"
-  dark-input: "oklch(1 0 0 / 15%)"
+  dark-border: "oklch(1 0 0 / 8%)"
+  dark-input: "oklch(1 0 0 / 13%)"
   dark-ring: "oklch(0.6 0.12 152)"
-  dark-sidebar: "oklch(0.19 0.006 70)"
+  dark-sidebar: "oklch(0.155 0.003 70)"
   status-teal: "oklch(0.704 0.14 182.503)"
   status-amber: "oklch(0.769 0.188 70.08)"
   status-red: "oklch(0.637 0.237 25.331)"
@@ -68,7 +68,7 @@ typography:
   page-title:
     fontFamily: "Geist Variable, sans-serif"
     fontSize: "1.125rem"
-    fontWeight: 600
+    fontWeight: 580
     letterSpacing: "-0.025em"
   chrome-title:
     fontFamily: "Geist Variable, sans-serif"
@@ -77,7 +77,7 @@ typography:
   note-title:
     fontFamily: "Geist Variable, sans-serif"
     fontSize: "1.5rem"
-    fontWeight: 600
+    fontWeight: 580
     lineHeight: 1.25
     letterSpacing: "-0.025em"
   note-body:
@@ -96,13 +96,13 @@ typography:
     fontWeight: 400
 rounded:
   xs: "4px"
-  sm: "0.45rem"
-  md: "0.6rem"
-  lg: "0.75rem"
-  xl: "1.05rem"
-  2xl: "1.35rem"
-  3xl: "1.65rem"
-  4xl: "1.95rem"
+  sm: "0.3rem"
+  md: "0.4rem"
+  lg: "0.5rem"
+  xl: "0.7rem"
+  2xl: "0.9rem"
+  3xl: "1.1rem"
+  4xl: "1.3rem"
   full: "9999px"
 spacing:
   hairline-gap: "2px"
@@ -248,20 +248,20 @@ Two families with separate jobs: warm paper neutrals (hue 60–85°, chroma ≤ 
 
 ### Primary
 
-- **Green Ink** (`oklch(0.52 0.12 152)`; dark `oklch(0.72 0.13 152)` with near-black `oklch(0.17 0.02 152)` text on it): the sole accent. Primary buttons, links (`underline-offset-2`), checked switches and checkboxes, the sidebar's active item (as a `primary/10` tint with `primary` text, `primary/15` on hover), the sidebar's due-count badge, the review progress fill, the review-complete check mark, and selected note cards (`bg-primary/5` plus a 2px `ring-primary`).
+- **Green Ink** (`oklch(0.5 0.115 152)`; dark `oklch(0.72 0.13 152)` with near-black `oklch(0.17 0.02 152)` text on it): the sole accent. Primary buttons, links (`underline-offset-2`), checked switches and checkboxes, the sidebar's active item (as a `primary/10` tint with `primary` text, `primary/15` on hover), the sidebar's due-count badge, the review progress fill, the review-complete check mark, and selected note cards (`bg-primary/5` plus a 2px `ring-primary`).
 - **Focus Ring** (`oklch(0.62 0.11 152)`; dark `oklch(0.6 0.12 152)`): a slightly lighter green used only for focus. Controls shift their border to `ring` and add a 2px `ring/30` halo; badges, tabs and toggles use a 3px `ring/50` halo.
 - **Selection and caret**: text selection is `color-mix(in oklch, var(--primary) 22%, transparent)`, and inputs, textareas and contenteditable regions take `caret-color: var(--primary)`. Inside CodeMirror code blocks the caret is `foreground` and selection is `accent`, so code reads as its own surface.
 
 ### Neutral
 
-- **Warm Paper** (`oklch(0.985 0.004 85)`; dark warm charcoal `oklch(0.17 0.006 70)`): the page canvas behind everything.
-- **Sheet** (`oklch(0.995 0.002 85)`, card and popover, tinted just off pure white; dark `oklch(0.205 0.007 70)` card and a step lighter `oklch(0.225 0.007 70)` popover): content surfaces sit one step lighter than the canvas, so cards lift off the page with no shadow. Dialogs, sheets, toasts and the editor surface use it too.
-- **Shelf** (`oklch(0.97 0.006 85)`, sidebar; dark `oklch(0.19 0.006 70)`): one step deeper than the canvas, so navigation recedes behind content. Its hover step is `sidebar-accent` (`oklch(0.935 0.008 85)`; dark `oklch(0.25 0.007 70)`).
-- **Ink** (`oklch(0.21 0.012 60)`; dark `oklch(0.95 0.006 85)`): primary text, and the background of tooltips, which invert to ink with paper text.
-- **Pencil** (`oklch(0.52 0.012 70)`; dark `oklch(0.68 0.01 75)`), `muted-foreground`: secondary text, descriptions, timestamps, placeholders, inactive icons, CodeMirror line numbers.
-- **Quiet Fill** (`oklch(0.955 0.006 85)`, both `secondary` and `muted`; dark `oklch(0.25 0.007 70)`): secondary buttons and badges, ghost-button hover, selected segments in segmented controls, inline code chips, code blocks, table headers, skeletons. Secondary text on it is `oklch(0.3 0.012 60)`.
-- **Hover Step** (`oklch(0.945 0.008 85)`, `accent`; dark `oklch(0.27 0.008 70)`): highlighted rows in selects, menus and comboboxes; a separate, slightly deeper step than Quiet Fill so a highlighted item still reads on a muted surface.
-- **Hairline** (`oklch(0.905 0.007 85)`, `border` and `input`; dark translucent white at 10% for borders and 15% for inputs): dividers, table rules, form-control borders, segmented-control frames, dashed empty-state outlines. Input fills are the same color at 20% (`bg-input/20`, 30% in dark).
+- **Warm Paper** (`oklch(0.995 0.001 85)`; dark warm charcoal `oklch(0.18 0.003 70)`): the page canvas behind everything.
+- **Sheet** (`oklch(1 0 0)`, card and popover, tinted just off pure white; dark `oklch(0.205 0.003 70)` card and a step lighter `oklch(0.235 0.004 70)` popover): content surfaces sit one step lighter than the canvas, so cards lift off the page with no shadow. Dialogs, sheets, toasts and the editor surface use it too.
+- **Shelf** (`oklch(0.972 0.003 85)`, sidebar; dark `oklch(0.155 0.003 70)`): one step deeper than the canvas, so navigation recedes behind content. Its hover step is `sidebar-accent` (`oklch(0.938 0.004 85)`; dark `oklch(0.25 0.007 70)`).
+- **Ink** (`oklch(0.235 0.008 60)`; dark `oklch(0.93 0.004 85)`): primary text, and the background of tooltips, which invert to ink with paper text.
+- **Pencil** (`oklch(0.52 0.008 70)`; dark `oklch(0.68 0.006 75)`), `muted-foreground`: secondary text, descriptions, timestamps, placeholders, inactive icons, CodeMirror line numbers.
+- **Quiet Fill** (`oklch(0.962 0.003 85)`, both `secondary` and `muted`; dark `oklch(0.25 0.004 70)`): secondary buttons and badges, ghost-button hover, selected segments in segmented controls, inline code chips, code blocks, table headers, skeletons. Secondary text on it is `oklch(0.3 0.012 60)`.
+- **Hover Step** (`oklch(0.95 0.004 85)`, `accent`; dark `oklch(0.28 0.004 70)`): highlighted rows in selects, menus and comboboxes; a separate, slightly deeper step than Quiet Fill so a highlighted item still reads on a muted surface.
+- **Hairline** (`oklch(0.918 0.004 85)`, `border` and `input`; dark translucent white at 10% for borders and 15% for inputs): dividers, table rules, form-control borders, segmented-control frames, dashed empty-state outlines. Input fills are the same color at 20% (`bg-input/20`, 30% in dark).
 
 ### Semantic
 
@@ -290,10 +290,10 @@ Two families with separate jobs: warm paper neutrals (hue 60–85°, chroma ≤ 
 
 ### Hierarchy
 
-- **Note title** (reading font, 600, `text-xl` / 1.25rem on phones and `text-2xl` / 1.5rem from `md` on the detail page, `text-xl` on the review card, `text-sm` / 0.875rem on cards; tight tracking, line height 1.25; table rows keep the table's text size at weight 500): a note's own name wherever it appears.
+- **Note title** (reading font, 580, `text-xl` / 1.25rem on phones and `text-2xl` / 1.5rem from `md` on the detail page, `text-xl` on the review card, `text-sm` / 0.875rem on cards; tight tracking, line height 1.25; table rows keep the table's text size at weight 500): a note's own name wherever it appears.
 - **Note body** (reading font, 400, 0.875rem / 1.625 via `.markdown-content`): rendered and edited markdown. Inside it, h1 is 1.5rem, h2 1.25rem, h3 1.125rem, h4–h6 1rem, all 600 with tight tracking and more space above than below.
-- **Page title** (Geist, 600, 1.125rem, `tracking-tight`, truncates): `PageHeader`; 404 and route-error titles use the same face at 1.25rem.
-- **Chrome title** (Geist via `font-heading`, 500, 0.875rem): dialog, alert-dialog, sheet and Card titles; section headings such as the note details sheet's Review history. Empty-state headings step up to 1rem at 600.
+- **Page title** (Geist, 580, 1rem, `tracking-tight`, truncates): `PageHeader`; 404 and route-error titles use the same face at 1.25rem.
+- **Chrome title** (Geist via `font-heading`, 480, 0.875rem): dialog, alert-dialog, sheet and Card titles; section headings such as the note details sheet's Review history. Empty-state headings step up to 1rem at 600.
 - **Body** (Geist, 400–500, 0.75rem / 1.625, `text-xs/relaxed`): the default UI size for controls, labels, menus and descriptions. Text inputs render at 0.875rem below `md` (so iOS doesn't zoom on focus) and 0.75rem from `md`. Empty-state descriptions use 0.875rem and cap at 60–65ch.
 - **Label** (Geist, 500, 0.625rem): badges, `xs` buttons, rating-button captions and keyboard hints — the smallest text in the system.
 - **Mono** (Geist Mono, 0.75rem, inline code at 0.85em): code blocks, inline code, CodeMirror content, API tokens, JSON import preview.
@@ -309,7 +309,7 @@ A collapsible sidebar plus a single content column per route. The sidebar is 16r
 
 Content columns cap their width per task rather than filling the screen: the note page at `max-w-4xl` (56rem), the review session at `max-w-3xl` (48rem, vertically centered on desktop), the new-note form at `max-w-2xl`, completion and empty screens at `max-w-xl`. Settings uses vertical tabs (11rem wide from `md`) beside the panel and horizontal scrolling tabs on phones.
 
-Notes render in a virtualized card grid: as many columns as fit at a 260px minimum, each card 260–320px wide and a fixed 288px tall, with a 16px gap, so rows stay aligned regardless of content. A table view (choice stored per device in localStorage) shows the same notes as rows. Spacing follows Tailwind's 4px scale and stays tight: 2px inside segmented controls, 6px between chips, 8px between controls, 16px between groups, 24px under a page header.
+Notes render in a virtualized card grid: as many columns as fit at a 260px minimum, each card 260–320px wide and a fixed 224px tall, with a 16px gap, so rows stay aligned regardless of content. A table view (choice stored per device in localStorage) shows the same notes as rows. Spacing follows Tailwind's 4px scale and stays tight: 2px inside segmented controls, 6px between chips, 8px between controls, 16px between groups, 24px under a page header.
 
 The 768px breakpoint (`md`) is the only structural one; `sm` (640px) handles small refinements such as showing the save-state label. Touch targets grow to 44px only under `@media (pointer: coarse)`, applied to buttons, sidebar items and alert-dialog actions, leaving the compact mouse sizing alone. Under `prefers-reduced-motion`, all animation and transition durations collapse to 0.01ms except spinners and skeleton pulses.
 
@@ -326,11 +326,13 @@ Hybrid, and the split is deliberate. Docked surfaces are flat and separated from
 
 ### Named Rules
 
+**The One Loud Thing Rule.** Each screen gets one element at full volume (usually the primary button or the note title). Icons, metadata and frames stay a step quieter: facts such as a due date, project or tag are plain muted text, not pills, and editing handles (table row and column tools, a callout's source) appear on hover or focus and stay visible on touch screens.
+
 **The Flat-By-Default Rule.** A surface docked in the normal document flow (card, dialog, sidebar) gets a ring, never a shadow. Shadow is earned only by floating above unrelated content.
 
 ## Shapes
 
-A single radius scale derived from one `--radius: 0.75rem`: `sm` 0.45rem (×0.6), `md` 0.6rem (×0.8), `lg` 0.75rem, `xl` 1.05rem (×1.4), `2xl` 1.35rem, `3xl` 1.65rem, `4xl` 1.95rem. Every corner is a fixed ratio of that one number. Controls (buttons, inputs, selects, toggles, menu items, tooltips, code blocks) use `md`; `xs` buttons and editor toolbar buttons use `sm`; containers (cards, popovers, dropdowns, tab lists, empty states) use `lg`; dialogs use `xl`, and on phones the alert dialog becomes a bottom sheet with only its top corners rounded at `xl`. Checkboxes are 4px. Badges, switches, progress bars and rating dots are fully round, and the pill badge is the system's signature small shape.
+A single radius scale derived from one `--radius: 0.5rem`: `sm` 0.3rem (×0.6), `md` 0.4rem (×0.8), `lg` 0.5rem, `xl` 0.7rem (×1.4), `2xl` 0.9rem, `3xl` 1.1rem, `4xl` 1.3rem. Every corner is a fixed ratio of that one number. Controls (buttons, inputs, selects, toggles, menu items, tooltips, code blocks) use `md`; `xs` buttons and editor toolbar buttons use `sm`; containers (cards, popovers, dropdowns, tab lists, empty states) use `lg`; dialogs use `xl`, and on phones the alert dialog becomes a bottom sheet with only its top corners rounded at `xl`. Checkboxes are 4px. Badges, switches, progress bars and rating dots are fully round, and the pill badge is the system's signature small shape.
 
 Borders are hairline and low-contrast throughout (`ring-foreground/10`, `border-input`). Dashed hairlines mark absence: empty states and the inline status notice on a paused or note-only note. The one heavier line is the 4px neutral left rule on markdown blockquotes, which is part of reading typography, not a card or alert style.
 
@@ -353,13 +355,13 @@ The feel throughout is refined and restrained: controls are small, quiet at rest
 ### Badges and Chips
 
 - **Shape:** fully round, 20px tall, 2px × 8px padding, 0.625rem medium text, icons at 10px.
-- **Variants:** `secondary` (quiet fill) for projects and tags in pickers and the card's project chip; `outline` (hairline border, `input/20` fill) for tags on cards; `default` (green ink) sparingly; `destructive` as a red tint.
+- **Variants:** `secondary` (quiet fill) for projects and tags in pickers; `ghost` muted text for the project and `#tag` on cards; `default` (green ink) sparingly; `destructive` as a red tint.
 - **Status chips:** difficulty and rating badges apply the Fifteen Percent tints over the base badge. The difficulty badge on the note page is itself a button that opens a three-option menu.
 - **Interactive chips:** project and tag chips filter the notes list on click, cap their width (5rem for projects, 7rem for tags on cards) with truncation, and show the full name in a tooltip. Removable chips carry a 10px × at 60% opacity, full on hover.
 
 ### Cards and Containers
 
-- **Corner Style:** `lg` (0.75rem).
+- **Corner Style:** `lg` (0.5rem).
 - **Background:** sheet, with the hairline ring for an edge; no shadow (see Elevation & Depth).
 - **Internal Padding:** 16px (`--card-spacing`), 12px for the `sm` size; header, content and footer share it.
 - **Text:** 0.75rem / 1.625 body; Card titles in the chrome-title style.
@@ -373,8 +375,8 @@ The feel throughout is refined and restrained: controls are small, quiet at rest
 
 ### Navigation
 
-- **Sidebar items:** icon (18px) plus label at 0.75rem, 8px padding, radius `sm + 2px`. Hover uses the neutral `sidebar-accent`; the current route takes a `primary/10` tint with green text and medium weight, so only "you are here" is green. A due-review count sits at the right in green tabular numerals. The list is flat: All Notes, Review, Import, Organize, Trash, Settings, then a Projects group and a theme switch (light / dark / system) in the footer.
-- **Segmented controls:** a hairline-framed `md` group with 2px padding and gaps, containing ghost buttons; the selected segment fills `muted`. Used for review status (In review / Paused / Note only) and the grid/table view switch.
+- **Sidebar items:** 28px rows, a 16px pencil-colored icon and a 0.8125rem label at 80% ink. Hover and the current route both use the neutral `sidebar-accent`; the current route adds full ink, medium weight and a green icon, so green marks one small thing. Places you work in (Search, All Notes, Review, Statistics, Chat, pinned notes, projects) sit at the top; housekeeping (Import, Organize, Trash, Settings) sits at the bottom.
+- **Segmented controls:** a borderless `muted` track (`md` radius, 2px padding) holding ghost buttons; the selected segment is a raised thumb: `card` fill with a hairline border (`accent` fill in dark). The same recipe is used for review status, Edit/Source/Read, grid/table, theme and every reading option.
 - **Tabs:** a `muted` track (3px padding, `lg` radius) whose active tab lifts to the canvas color; the Settings sections use them vertically from `md`.
 
 ### Overlays
@@ -393,7 +395,7 @@ The feel throughout is refined and restrained: controls are small, quiet at rest
 
 ### Signature Components
 
-- **Note card:** fixed 288px height whatever the content length; a stretched link makes the whole title row clickable; hover (always, on touch devices) reveals row actions over a fade from the card color; content overflow is clipped under a 32px fade to the card color rather than scrolled; the footer holds the next-reminder control and project/tag chips. Selected cards in bulk mode take a `primary/5` fill and a 2px green ring.
+- **Note card:** fixed 224px height whatever the content length; a stretched link makes the whole title row clickable; hover (always, on touch devices) reveals row actions over a fade from the card color; content overflow is clipped under a 32px fade to the card color rather than scrolled; the footer holds the next-reminder control and project/tag chips. Selected cards in bulk mode take a `primary/5` fill and a 2px green ring.
 - **Rating buttons:** four equal outline buttons in a grid, each tinted with its rating's Fifteen Percent colors, showing the label, the interval it would schedule (or a caption such as "Remembered") in 0.625rem, and a 1–4 shortcut hint in the corner that hides on touch. They sit in a sticky, translucent bar under the review card.
 - **Review card:** a docked sheet-colored article (20px padding, 28px from `sm`, `lg` radius, hairline ring) with the note title in the reading font and the body as `.markdown-content`; above it a 4px progress track fills with green ink. The body stays hidden behind one full-width "Show note" button in the sticky bar, which the rating buttons then replace.
 - **Return list:** the end of a review session lists "When they come back": each rated note, soonest first, with its wait in words and a rating-colored dot on a hairline track (log scale, farthest at the right end). Dots travel out from the left once (700ms exponential ease-out, 60ms apart; still under reduced motion). Every rated note is listed; past about seven rows the box scrolls.

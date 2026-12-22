@@ -23,20 +23,16 @@ function NoteCardSkeleton({ index }: { index: number }) {
   const shift = index % BODY_LINES.length;
   const widths = [...BODY_LINES.slice(shift), ...BODY_LINES.slice(0, shift)];
   return (
-    <Card className="h-72">
+    <Card className="h-56 gap-2.5">
       <CardHeader className="flex items-center justify-between gap-2">
         <Skeleton className={cn("h-4", index % 2 ? "w-1/2" : "w-2/3")} />
       </CardHeader>
       <CardContent className="min-h-0 flex-1">
         <Lines widths={widths} />
       </CardContent>
-      <CardFooter className="flex flex-col items-start gap-1.5">
-        <Pill className="w-24" />
-        <div className="flex gap-1.5">
-          <Pill className="w-14" />
-          <Pill className="w-24" />
-          <Pill className="w-20" />
-        </div>
+      <CardFooter className="flex justify-between">
+        <Skeleton className="h-3 w-20" />
+        <Skeleton className="h-3 w-24" />
       </CardFooter>
     </Card>
   );

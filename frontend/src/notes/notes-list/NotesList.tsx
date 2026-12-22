@@ -66,14 +66,17 @@ interface ViewModeToggleProps {
 
 function ViewModeToggle({ mode, onChange }: ViewModeToggleProps) {
   return (
-    <div className="flex items-center gap-0.5 rounded-md border p-0.5">
+    <div className="flex items-center gap-0.5 rounded-md bg-muted p-0.5">
       <Button
         type="button"
         size="icon-sm"
         variant="ghost"
         aria-label="Grid view"
         aria-pressed={mode === "grid"}
-        className={cn(mode === "grid" && "bg-muted text-foreground")}
+        className={cn(
+          mode === "grid" &&
+            "border-border bg-card text-foreground hover:bg-card dark:bg-accent dark:hover:bg-accent",
+        )}
         onClick={() => onChange("grid")}
       >
         <SquaresFourIcon />
@@ -84,7 +87,10 @@ function ViewModeToggle({ mode, onChange }: ViewModeToggleProps) {
         variant="ghost"
         aria-label="Table view"
         aria-pressed={mode === "table"}
-        className={cn(mode === "table" && "bg-muted text-foreground")}
+        className={cn(
+          mode === "table" &&
+            "border-border bg-card text-foreground hover:bg-card dark:bg-accent dark:hover:bg-accent",
+        )}
         onClick={() => onChange("table")}
       >
         <TableIcon />
@@ -316,7 +322,7 @@ function NotesList({
             value={searchInput}
             onChange={(e) => onSearchInput(e.target.value)}
             placeholder="Search notes..."
-            className="h-8 w-full pr-7 pl-7 sm:w-64"
+            className="h-7 w-full pr-7 pl-7 text-xs sm:w-64"
             aria-label="Search notes"
           />
           {searchInput && (

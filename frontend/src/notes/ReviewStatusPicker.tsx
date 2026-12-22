@@ -22,7 +22,7 @@ export function ReviewStatusPicker({
 }) {
   return (
     <div
-      className="flex w-fit items-center gap-0.5 rounded-md border p-0.5"
+      className="flex w-fit items-center gap-0.5 rounded-md bg-muted p-0.5"
       role="radiogroup"
       aria-label={label}
     >
@@ -38,7 +38,10 @@ export function ReviewStatusPicker({
             role="radio"
             aria-checked={selected}
             disabled={disabled}
-            className={cn(selected && "bg-muted text-foreground")}
+            className={cn(
+              selected &&
+                "border-border bg-card text-foreground hover:bg-card dark:bg-accent dark:hover:bg-accent",
+            )}
             onClick={() => {
               if (!selected) onChange(status);
             }}

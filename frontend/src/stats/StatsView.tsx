@@ -61,13 +61,19 @@ export function StatsView() {
         </Link>
       ) : null}
 
-      <DayChart
-        title="Reviews in the last 30 days"
-        summary={reviewCount(dayTotal(data.history))}
-        days={data.history}
-        startLabel={dayLabel(data.history[0].date)}
-        endLabel="Today"
-      />
+      {data.total_reviews === 0 ? (
+        <p className="text-sm text-muted-foreground">
+          Rate your first note and your daily reviews show up here.
+        </p>
+      ) : (
+        <DayChart
+          title="Reviews in the last 30 days"
+          summary={reviewCount(dayTotal(data.history))}
+          days={data.history}
+          startLabel={dayLabel(data.history[0].date)}
+          endLabel="Today"
+        />
+      )}
       <DayChart
         title="Due in the next 14 days"
         summary={`${dayTotal(data.forecast).toLocaleString()} scheduled`}

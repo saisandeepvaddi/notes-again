@@ -47,7 +47,7 @@ export function NoteCard({ note, select, cursor }: NoteCardProps) {
   return (
     <Card
       className={cn(
-        "group/card h-72",
+        "group/card h-56 gap-2.5 transition-shadow hover:ring-foreground/20",
         select?.selected && "bg-primary/5 ring-2 ring-primary",
         select?.selecting && "cursor-pointer",
         cursor && "ring-2 ring-ring",
@@ -114,26 +114,26 @@ export function NoteCard({ note, select, cursor }: NoteCardProps) {
         >
           <NoteContent
             markdown={note.content}
-            className="markdown-preview text-xs [&_pre]:overflow-x-hidden [&_pre]:whitespace-pre-wrap [&_pre]:break-words"
+            className="markdown-preview text-[0.8125rem] text-foreground/75 [&_pre]:overflow-x-hidden [&_pre]:whitespace-pre-wrap [&_pre]:break-words"
           />
           <div className="pointer-events-none absolute inset-x-0 bottom-0 h-8 bg-linear-to-t from-card to-transparent" />
         </Link>
       </CardContent>
-      <CardFooter className="flex shrink-0 flex-col items-start gap-1.5 overflow-hidden">
+      <CardFooter className="flex shrink-0 items-center gap-1 overflow-hidden">
         <NoteReminderList
           noteId={note.id}
           reminders={note.reminders}
           status={reviewStatusOf(note)}
           compact
         />
-        <div className="flex w-full flex-nowrap items-center gap-1.5 overflow-hidden">
+        <div className="flex min-w-0 flex-1 flex-nowrap items-center justify-end overflow-hidden">
           {project && (
             <Tooltip>
               <TooltipTrigger
                 render={
                   <Badge
-                    variant="secondary"
-                    className="min-w-0 shrink cursor-pointer gap-1"
+                    variant="ghost"
+                    className="min-w-0 shrink cursor-pointer gap-1 px-1.5 text-xs font-normal text-muted-foreground"
                     onClick={() => goToProject(project)}
                   >
                     <FolderIcon className="size-2.5 shrink-0" />
@@ -149,8 +149,8 @@ export function NoteCard({ note, select, cursor }: NoteCardProps) {
               <TooltipTrigger
                 render={
                   <Badge
-                    variant="outline"
-                    className="min-w-0 shrink cursor-pointer"
+                    variant="ghost"
+                    className="min-w-0 shrink cursor-pointer px-1.5 text-xs font-normal text-muted-foreground before:-mr-1 before:opacity-60 before:content-['#']"
                     onClick={() => goToTag(tag)}
                   >
                     <span className="min-w-0 max-w-28 truncate">{tag.name}</span>
@@ -164,7 +164,10 @@ export function NoteCard({ note, select, cursor }: NoteCardProps) {
             <Tooltip>
               <TooltipTrigger
                 render={
-                  <Badge variant="outline" className="shrink-0 cursor-default">
+                  <Badge
+                    variant="ghost"
+                    className="shrink-0 cursor-default px-1 text-xs font-normal text-muted-foreground"
+                  >
                     +{hiddenTags.length}
                   </Badge>
                 }

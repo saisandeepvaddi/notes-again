@@ -57,7 +57,7 @@ function Segmented<T extends string>({
       <div
         role="radiogroup"
         aria-label={label}
-        className="grid w-full auto-cols-fr grid-flow-col gap-0.5 rounded-md border p-0.5"
+        className="grid w-full auto-cols-fr grid-flow-col gap-0.5 rounded-md bg-muted p-0.5"
       >
         {options.map((option) => (
           <Button
@@ -67,7 +67,10 @@ function Segmented<T extends string>({
             variant="ghost"
             role="radio"
             aria-checked={value === option}
-            className={cn(value === option && "bg-muted text-foreground")}
+            className={cn(
+              value === option &&
+                "border-border bg-card text-foreground hover:bg-card dark:bg-accent dark:hover:bg-accent",
+            )}
             onClick={() => onChange(option)}
           >
             {names[option]}
@@ -112,7 +115,10 @@ export function DisplayMenu({ display, onChange, onReset }: Props) {
           </Button>
         }
       />
-      <PopoverContent align="end" className="max-h-(--available-height) w-80 gap-3 overflow-y-auto p-3">
+      <PopoverContent
+        align="end"
+        className="max-h-(--available-height) w-80 gap-3 overflow-y-auto p-3"
+      >
         <div className="flex flex-col gap-0.5">
           <p className="text-sm font-medium">Display</p>
           <p className="text-xs text-muted-foreground">

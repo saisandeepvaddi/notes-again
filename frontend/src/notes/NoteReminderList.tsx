@@ -54,7 +54,7 @@ export function NoteReminderList({
       <PauseIcon className="size-2.5" /> {REVIEW_STATUS_LABELS.paused}
     </Badge>
   ) : (
-    pending && <MarkableReminder reminder={pending} />
+    pending && <MarkableReminder reminder={pending} quiet={compact} />
   );
 
   if (compact) {

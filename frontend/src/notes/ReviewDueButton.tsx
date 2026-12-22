@@ -1,4 +1,3 @@
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Link } from "@tanstack/react-router";
 import { RepeatIcon } from "@phosphor-icons/react";
@@ -11,12 +10,12 @@ export function ReviewDueButton({ projectId }: { projectId?: number }) {
   }
   return (
     <Button
-      variant="secondary"
+      variant="outline"
       nativeButton={false}
       render={
         <Link to="/review" search={{ projectId }}>
           <RepeatIcon /> Review
-          <Badge className="tabular-nums">{due.toLocaleString()} due</Badge>
+          <span className="font-medium text-primary tabular-nums">{due.toLocaleString()} due</span>
         </Link>
       }
     />

@@ -156,7 +156,7 @@ export function AppearanceSettings() {
             <div
               role="radiogroup"
               aria-labelledby={`reading-${control.key}-label`}
-              className="flex w-fit flex-wrap items-center gap-0.5 rounded-md border p-0.5"
+              className="flex w-fit flex-wrap items-center gap-0.5 rounded-md bg-muted p-0.5"
             >
               {control.options.map((option) => (
                 <Button
@@ -167,7 +167,8 @@ export function AppearanceSettings() {
                   role="radio"
                   aria-checked={reading.prefs[control.key] === option}
                   className={cn(
-                    reading.prefs[control.key] === option && "bg-muted text-foreground",
+                    reading.prefs[control.key] === option &&
+                      "border-border bg-card text-foreground hover:bg-card dark:bg-accent dark:hover:bg-accent",
                   )}
                   onClick={() => reading.update({ [control.key]: option })}
                 >
@@ -241,7 +242,7 @@ export function AppearanceSettings() {
         <div
           role="radiogroup"
           aria-labelledby="note-align-label"
-          className="flex w-fit items-center gap-0.5 rounded-md border p-0.5"
+          className="flex w-fit items-center gap-0.5 rounded-md bg-muted p-0.5"
         >
           {NOTE_ALIGN_OPTIONS.map((option) => (
             <Button
@@ -251,7 +252,10 @@ export function AppearanceSettings() {
               variant="ghost"
               role="radio"
               aria-checked={noteLayout.align === option.value}
-              className={cn(noteLayout.align === option.value && "bg-muted text-foreground")}
+              className={cn(
+                noteLayout.align === option.value &&
+                  "border-border bg-card text-foreground hover:bg-card dark:bg-accent dark:hover:bg-accent",
+              )}
               onClick={() => noteLayout.chooseAlign(option.value)}
             >
               <option.icon />

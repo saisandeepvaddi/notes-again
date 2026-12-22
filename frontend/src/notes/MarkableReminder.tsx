@@ -12,9 +12,10 @@ import { RatingButtons } from "./RatingButtons";
 
 interface MarkableReminderProps {
   reminder: NoteReminder;
+  quiet?: boolean;
 }
 
-export function MarkableReminder({ reminder }: MarkableReminderProps) {
+export function MarkableReminder({ reminder, quiet = false }: MarkableReminderProps) {
   const [open, setOpen] = useState(false);
   const daysOverdue = Math.max(0, differenceInCalendarDays(new Date(), reminder.remind_at));
   const isOverdue = daysOverdue > 0;
@@ -29,7 +30,11 @@ export function MarkableReminder({ reminder }: MarkableReminderProps) {
         delay={300}
         closeDelay={150}
         render={
-          <Button size="sm" variant={isOverdue || isUpcoming ? "secondary" : "ghost"}>
+          <Button
+            size="sm"
+            variant={!quiet && (isOverdue || isUpcoming) ? "secondary" : "ghost"}
+            className={cn(quiet && "-ml-2 font-normal text-muted-foreground")}
+          >
             {isOverdue ? (
               <>
                 <ClockCountdownIcon className={WARNING_TEXT_CLASSES} />

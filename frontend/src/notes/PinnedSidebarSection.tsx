@@ -6,7 +6,6 @@ import {
   SidebarMenuAction,
   SidebarMenuButton,
   SidebarMenuItem,
-  SidebarSeparator,
 } from "@/components/ui/sidebar";
 import { getFetcher } from "@/utils/fetchers";
 import { PushPinIcon, PushPinSlashIcon } from "@phosphor-icons/react";
@@ -48,18 +47,15 @@ export function PinnedSidebarSection() {
   const notes = data?.items ?? [];
   if (notes.length === 0) return null;
   return (
-    <>
-      <SidebarGroup>
-        <SidebarGroupLabel>Pinned</SidebarGroupLabel>
-        <SidebarGroupContent>
-          <SidebarMenu>
-            {notes.map((note) => (
-              <PinnedNote key={note.id} note={note} active={pathname === `/notes/${note.id}`} />
-            ))}
-          </SidebarMenu>
-        </SidebarGroupContent>
-      </SidebarGroup>
-      <SidebarSeparator />
-    </>
+    <SidebarGroup>
+      <SidebarGroupLabel>Pinned</SidebarGroupLabel>
+      <SidebarGroupContent>
+        <SidebarMenu>
+          {notes.map((note) => (
+            <PinnedNote key={note.id} note={note} active={pathname === `/notes/${note.id}`} />
+          ))}
+        </SidebarMenu>
+      </SidebarGroupContent>
+    </SidebarGroup>
   );
 }

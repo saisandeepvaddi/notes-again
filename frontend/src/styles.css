@@ -7,6 +7,13 @@
 
 @custom-variant dark (&:is(.dark *));
 
+@theme {
+  --font-weight-medium: 480;
+  --font-weight-semibold: 580;
+  --shadow-md: 0 1px 2px oklch(0 0 0 / 5%), 0 6px 20px -4px oklch(0 0 0 / 12%);
+  --shadow-lg: 0 2px 4px oklch(0 0 0 / 5%), 0 16px 40px -8px oklch(0 0 0 / 20%);
+}
+
 @theme inline {
   --font-heading: var(--font-sans);
   --font-sans: "Geist Variable", sans-serif;
@@ -55,37 +62,37 @@
 
 :root {
   --reading-font: "Geist Variable", sans-serif;
-  --background: oklch(0.985 0.004 85);
-  --foreground: oklch(0.21 0.012 60);
-  --card: oklch(0.995 0.002 85);
-  --card-foreground: oklch(0.21 0.012 60);
-  --popover: oklch(0.995 0.002 85);
-  --popover-foreground: oklch(0.21 0.012 60);
-  --primary: oklch(0.52 0.12 152);
+  --background: oklch(0.995 0.001 85);
+  --foreground: oklch(0.235 0.008 60);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.235 0.008 60);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.235 0.008 60);
+  --primary: oklch(0.5 0.115 152);
   --primary-foreground: oklch(0.99 0.005 85);
-  --secondary: oklch(0.955 0.006 85);
+  --secondary: oklch(0.962 0.003 85);
   --secondary-foreground: oklch(0.3 0.012 60);
-  --muted: oklch(0.955 0.006 85);
-  --muted-foreground: oklch(0.52 0.012 70);
-  --accent: oklch(0.945 0.008 85);
-  --accent-foreground: oklch(0.21 0.012 60);
+  --muted: oklch(0.962 0.003 85);
+  --muted-foreground: oklch(0.52 0.008 70);
+  --accent: oklch(0.95 0.004 85);
+  --accent-foreground: oklch(0.235 0.008 60);
   --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.905 0.007 85);
-  --input: oklch(0.905 0.007 85);
+  --border: oklch(0.918 0.004 85);
+  --input: oklch(0.905 0.005 85);
   --ring: oklch(0.62 0.11 152);
   --chart-1: oklch(0.85 0.07 152);
   --chart-2: oklch(0.72 0.11 152);
   --chart-3: oklch(0.6 0.12 152);
   --chart-4: oklch(0.48 0.1 152);
   --chart-5: oklch(0.36 0.07 152);
-  --radius: 0.75rem;
-  --sidebar: oklch(0.97 0.006 85);
-  --sidebar-foreground: oklch(0.21 0.012 60);
+  --radius: 0.5rem;
+  --sidebar: oklch(0.972 0.003 85);
+  --sidebar-foreground: oklch(0.235 0.008 60);
   --sidebar-primary: oklch(0.52 0.12 152);
   --sidebar-primary-foreground: oklch(0.99 0.005 85);
-  --sidebar-accent: oklch(0.935 0.008 85);
-  --sidebar-accent-foreground: oklch(0.21 0.012 60);
-  --sidebar-border: oklch(0.905 0.007 85);
+  --sidebar-accent: oklch(0.938 0.004 85);
+  --sidebar-accent-foreground: oklch(0.235 0.008 60);
+  --sidebar-border: oklch(0.928 0.004 85);
   --sidebar-ring: oklch(0.62 0.11 152);
 }
 
@@ -100,36 +107,36 @@
 }
 
 .dark {
-  --background: oklch(0.17 0.006 70);
-  --foreground: oklch(0.95 0.006 85);
-  --card: oklch(0.205 0.007 70);
-  --card-foreground: oklch(0.95 0.006 85);
-  --popover: oklch(0.225 0.007 70);
-  --popover-foreground: oklch(0.95 0.006 85);
+  --background: oklch(0.18 0.003 70);
+  --foreground: oklch(0.93 0.004 85);
+  --card: oklch(0.205 0.003 70);
+  --card-foreground: oklch(0.93 0.004 85);
+  --popover: oklch(0.235 0.004 70);
+  --popover-foreground: oklch(0.93 0.004 85);
   --primary: oklch(0.72 0.13 152);
   --primary-foreground: oklch(0.17 0.02 152);
-  --secondary: oklch(0.25 0.007 70);
+  --secondary: oklch(0.25 0.004 70);
   --secondary-foreground: oklch(0.93 0.006 85);
-  --muted: oklch(0.25 0.007 70);
-  --muted-foreground: oklch(0.68 0.01 75);
-  --accent: oklch(0.27 0.008 70);
+  --muted: oklch(0.245 0.004 70);
+  --muted-foreground: oklch(0.68 0.006 75);
+  --accent: oklch(0.28 0.004 70);
   --accent-foreground: oklch(0.95 0.006 85);
   --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
+  --border: oklch(1 0 0 / 8%);
+  --input: oklch(1 0 0 / 13%);
   --ring: oklch(0.6 0.12 152);
   --chart-1: oklch(0.36 0.07 152);
   --chart-2: oklch(0.48 0.1 152);
   --chart-3: oklch(0.6 0.12 152);
   --chart-4: oklch(0.72 0.12 152);
   --chart-5: oklch(0.84 0.08 152);
-  --sidebar: oklch(0.19 0.006 70);
-  --sidebar-foreground: oklch(0.95 0.006 85);
+  --sidebar: oklch(0.155 0.003 70);
+  --sidebar-foreground: oklch(0.93 0.004 85);
   --sidebar-primary: oklch(0.72 0.13 152);
   --sidebar-primary-foreground: oklch(0.17 0.02 152);
-  --sidebar-accent: oklch(0.25 0.007 70);
+  --sidebar-accent: oklch(0.235 0.004 70);
   --sidebar-accent-foreground: oklch(0.95 0.006 85);
-  --sidebar-border: oklch(1 0 0 / 10%);
+  --sidebar-border: oklch(1 0 0 / 7%);
   --sidebar-ring: oklch(0.6 0.12 152);
 }
 
@@ -631,10 +638,13 @@ html:has(.note-page) {
   }
 }
 
+.markdown-content pre.shiki {
+  background-color: var(--muted) !important;
+}
+
 .dark .markdown-content .shiki,
 .dark .markdown-content .shiki span {
   color: var(--shiki-dark) !important;
-  background-color: var(--shiki-dark-bg) !important;
 }
 
 .mdxeditor-contenteditable-wrapper {
@@ -680,6 +690,28 @@ html:has(.note-page) {
       & > tfoot,
       & > tbody > tr {
         border: 0;
+      }
+
+      & > thead,
+      & > thead > tr > th,
+      & > tfoot > tr > th {
+        border: 0;
+        background: transparent;
+      }
+
+      & [data-tool-cell] > * {
+        opacity: 0;
+        transition: opacity 150ms;
+      }
+
+      &:is(:hover, :focus-within) [data-tool-cell] > * {
+        opacity: 1;
+      }
+
+      @media (hover: none) {
+        & [data-tool-cell] > * {
+          opacity: 1;
+        }
       }
 
       & [data-tool-cell] {
@@ -1007,7 +1039,42 @@ html:has(.note-page) {
 }
 
 .raw-block-editor {
-  @apply my-3 flex flex-col gap-2 rounded-md border border-dashed border-border p-2;
+  @apply relative my-3 flex flex-col gap-2;
+
+  & > .markdown-content > :first-child {
+    margin-top: 0;
+  }
+
+  & > .markdown-content > :last-child {
+    margin-bottom: 0;
+  }
+
+  & > .markdown-content > blockquote > :last-child,
+  & > .markdown-content > .markdown-alert > :last-child {
+    margin-bottom: 0;
+  }
+
+  & > .markdown-content ~ .raw-block-source:not(:focus) {
+    @apply sr-only;
+  }
+
+  & .raw-block-edit {
+    @apply absolute top-1.5 right-1.5 z-10 rounded-sm border border-border bg-card px-1.5 py-0.5 text-xs text-muted-foreground opacity-0 transition-opacity hover:text-foreground focus-visible:opacity-100;
+  }
+
+  &:hover .raw-block-edit {
+    @apply opacity-100;
+  }
+
+  &:focus-within .raw-block-edit {
+    @apply hidden;
+  }
+
+  @media (hover: none) {
+    & .raw-block-edit {
+      @apply opacity-100;
+    }
+  }
 
   & .raw-block-source {
     @apply w-full resize-y rounded-sm border border-input bg-background p-2 font-mono text-xs leading-relaxed;

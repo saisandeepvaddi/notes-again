@@ -39,7 +39,7 @@ export function ViewModeSwitch({ value, onChange }: ViewModeSwitchProps) {
     <div
       role="radiogroup"
       aria-label="Note view"
-      className="inline-flex rounded-md border border-border p-0.5 text-xs"
+      className="inline-flex rounded-md bg-muted p-0.5 text-xs"
     >
       {MODES.map((mode) => (
         <ShortcutTooltip
@@ -54,8 +54,9 @@ export function ViewModeSwitch({ value, onChange }: ViewModeSwitchProps) {
             aria-checked={value === mode.value}
             onClick={() => onChange(mode.value)}
             className={cn(
-              "rounded px-2 py-0.5 text-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring/30",
-              value === mode.value && "bg-muted font-medium text-foreground",
+              "rounded-sm border border-transparent bg-clip-padding px-2 py-0.5 text-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring/30",
+              value === mode.value &&
+                "border-border bg-card font-medium text-foreground dark:bg-accent",
             )}
           >
             {mode.label}

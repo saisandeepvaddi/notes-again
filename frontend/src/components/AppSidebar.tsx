@@ -1,6 +1,7 @@
 import { KeyboardIcon } from "@phosphor-icons/react";
 import { helpStore } from "@/shortcuts/store";
-import { ShortcutHint } from "@/shortcuts/Keys";
+import { Button } from "@/components/ui/button";
+import { ShortcutHint, ShortcutTooltip } from "@/shortcuts/Keys";
 import { useAuth } from "@/auth/AuthProvider";
 import { SearchButton } from "@/command-palette/SearchButton";
 import { useDueCount } from "@/notes/notes-list/useDueNotes";
@@ -31,7 +32,6 @@ import {
   SidebarMenuBadge,
   SidebarMenuButton,
   SidebarMenuItem,
-  SidebarSeparator,
 } from "./ui/sidebar";
 import { SyncIndicator } from "@/sync/SyncIndicator";
 import { useAiEnabled } from "@/discussion/aiConfig";
@@ -43,11 +43,17 @@ const NAV_ITEMS = [
   { to: "/review", label: "Review", icon: RepeatIcon, shortcut: "go.review" },
   { to: "/stats", label: "Statistics", icon: ChartBarIcon, shortcut: null },
   { to: "/chat", label: "AI chat", icon: SparkleIcon, shortcut: "go.chat" },
+] as const;
+
+const LIBRARY_ITEMS = [
   { to: "/import", label: "Import", icon: UploadSimpleIcon, shortcut: null },
   { to: "/organize", label: "Organize", icon: TreeStructureIcon, shortcut: "go.organize" },
   { to: "/trash", label: "Trash", icon: TrashIcon, shortcut: "go.trash" },
   { to: "/settings", label: "Settings", icon: GearIcon, shortcut: "go.settings" },
 ] as const;
+
+const HINT_CLASS =
+  "ml-auto opacity-0 group-focus-within/menu-item:opacity-100 group-hover/menu-item:opacity-100";
 
 function SignOutButton() {
   const { status, firebaseUser, signOutUser } = useAuth();
@@ -105,7 +111,10 @@ function AppSidebar() {
   const { data: dueCount = 0 } = useDueCount();
   return (
     <Sidebar>
-      <SidebarHeader data-window-drag className="flex-row items-center gap-2 px-2 font-semibold">
+      <SidebarHeader
+        data-window-drag
+        className="flex-row items-center gap-2 px-4 pt-4 pb-2 text-sm font-semibold"
+      >
         <div className="titlebar-hide flex items-center gap-2">
           <img src="/favicon.svg" alt="" className="size-5" />
           Notes Again
@@ -119,16 +128,6 @@ function AppSidebar() {
               <SidebarMenuItem className="titlebar-hide">
                 <SearchButton variant="sidebar" />
               </SidebarMenuItem>
-              <SidebarMenuItem className="[@media(pointer:coarse)]:hidden">
-                <SidebarMenuButton onClick={() => helpStore.set(true)}>
-                  <KeyboardIcon />
-                  <span>Shortcuts</span>
-                  <ShortcutHint
-                    id="app.help"
-                    className="ml-auto opacity-0 group-focus-within/menu-item:opacity-100 group-hover/menu-item:opacity-100"
-                  />
-                </SidebarMenuButton>
-              </SidebarMenuItem>
               {NAV_ITEMS.filter((item) => item.to !== "/chat" || aiEnabled).map((item) => {
                 const isActive = pathname.startsWith(item.to);
                 return (
@@ -137,10 +136,7 @@ function AppSidebar() {
                       <item.icon />
                       <span>{item.label}</span>
                       {item.shortcut && !(item.to === "/review" && dueCount > 0) && (
-                        <ShortcutHint
-                          id={item.shortcut}
-                          className="ml-auto opacity-0 group-focus-within/menu-item:opacity-100 group-hover/menu-item:opacity-100"
-                        />
+                        <ShortcutHint id={item.shortcut} className={HINT_CLASS} />
                       )}
                     </SidebarMenuButton>
                     {item.to === "/review" && dueCount > 0 && (
@@ -154,16 +150,39 @@ function AppSidebar() {
             </SidebarMenu>
           </SidebarGroupContent>
         </SidebarGroup>
-        <SidebarSeparator />
         <PinnedSidebarSection />
         <ProjectsSidebarSection />
       </SidebarContent>
-      <SidebarFooter className="gap-2">
+      <SidebarFooter className="gap-1.5">
         <SyncIndicator />
+        <SidebarMenu>
+          {LIBRARY_ITEMS.map((item) => (
+            <SidebarMenuItem key={item.to}>
+              <SidebarMenuButton
+                isActive={pathname.startsWith(item.to)}
+                render={<Link to={item.to} />}
+              >
+                <item.icon />
+                <span>{item.label}</span>
+                {item.shortcut && <ShortcutHint id={item.shortcut} className={HINT_CLASS} />}
+              </SidebarMenuButton>
+            </SidebarMenuItem>
+          ))}
+        </SidebarMenu>
         <DesktopAppLink />
-        <div className="flex items-center justify-between px-1">
-          <span className="text-xs text-muted-foreground">Theme</span>
+        <div className="flex items-center justify-between">
           <ThemeToggle />
+          <ShortcutTooltip id="app.help" label="Shortcuts" side="top">
+            <Button
+              size="icon-sm"
+              variant="ghost"
+              aria-label="Shortcuts"
+              className="text-muted-foreground [@media(pointer:coarse)]:hidden"
+              onClick={() => helpStore.set(true)}
+            >
+              <KeyboardIcon />
+            </Button>
+          </ShortcutTooltip>
         </div>
         <SignOutButton />
       </SidebarFooter>

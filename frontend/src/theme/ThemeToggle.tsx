@@ -15,7 +15,7 @@ export default function ThemeToggle() {
 
   return (
     <div
-      className="flex items-center gap-0.5 rounded-md border p-0.5"
+      className="flex items-center gap-0.5 rounded-md bg-muted p-0.5"
       role="radiogroup"
       aria-label="Theme"
     >
@@ -28,7 +28,10 @@ export default function ThemeToggle() {
           role="radio"
           aria-checked={theme === option.value}
           aria-label={option.label}
-          className={cn(theme === option.value && "bg-muted text-foreground")}
+          className={cn(
+            theme === option.value &&
+              "border-border bg-card text-foreground hover:bg-card dark:bg-accent dark:hover:bg-accent",
+          )}
           onClick={() => setTheme(option.value)}
         >
           <option.icon />

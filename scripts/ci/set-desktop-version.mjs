@@ -12,6 +12,7 @@ const confPath = "desktop/src-tauri/tauri.conf.json";
 const conf = JSON.parse(readFileSync(confPath, "utf8"));
 conf.version = version;
 if (prerelease) {
+  conf.bundle.targets = ["app", "dmg", "nsis", "msi", "deb", "appimage"];
   const windows = conf.bundle.windows ?? {};
   conf.bundle.windows = { ...windows, wix: { ...windows.wix, version: `${base}.${prerelease}` } };
   conf.plugins.updater.endpoints = conf.plugins.updater.endpoints.map((endpoint) =>

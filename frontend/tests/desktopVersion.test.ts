@@ -18,6 +18,7 @@ function release(version: string) {
   const conf = JSON.parse(readFileSync(path.join(dir, files[0]), "utf8"));
   return {
     version: conf.version,
+    targets: conf.bundle.targets,
     msi: conf.bundle.windows?.wix?.version,
     endpoint: conf.plugins.updater.endpoints[0],
     cargo: /^version = "(.*)"$/m.exec(readFileSync(path.join(dir, files[1]), "utf8"))?.[1],
@@ -32,12 +33,19 @@ describe("desktop release version", () => {
       cargo: "0.2.0-alpha.8",
       msi: "0.2.0.8",
     });
+    expect(alpha.targets).toEqual(expect.arrayContaining(["deb", "appimage", "msi", "dmg"]));
+    expect(alpha.targets).not.toContain("rpm");
     expect(alpha.endpoint).toMatch(/releases\/download\/desktop-alpha-updates\/latest\.json$/);
   });
 
   it("keeps a final release on the latest list", () => {
     const final = release("0.2.0");
-    expect(final).toMatchObject({ version: "0.2.0", cargo: "0.2.0", msi: undefined });
+    expect(final).toMatchObject({
+      version: "0.2.0",
+      cargo: "0.2.0",
+      msi: undefined,
+      targets: "all",
+    });
     expect(final.endpoint).toMatch(/releases\/latest\/download\/latest\.json$/);
   });
 

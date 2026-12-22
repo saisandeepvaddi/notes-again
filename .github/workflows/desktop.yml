@@ -112,7 +112,7 @@ jobs:
 
             - **macOS** (Apple silicon and Intel): `Notes.Again_<version>_universal.dmg`. The app isn't notarized, so the first time, right-click it in Applications and choose Open (on macOS 15 and later: System Settings > Privacy & Security > Open Anyway).
             - **Windows**: the `.exe` installer (or the `.msi`). SmartScreen may warn about an unrecognized app: choose More info > Run anyway.
-            - **Linux**: the `.AppImage` (updates itself), or the `.deb` / `.rpm` for your package manager.
+            - **Linux**: the `.AppImage` (updates itself), or the `.deb` / `.rpm` for your package manager (alphas have no `.rpm`).
             - **Command line** (`notesagain`): already inside the macOS and Linux desktop apps. Standalone: `notesagain-macos-universal.tar.gz`, `notesagain-linux-x64.tar.gz`, `notesagain-windows-x64.zip` ([setup](https://github.com/saisandeepvaddi/notes-again#command-line)).
             - **Browser extension**: `notes-again-extension-chrome.zip` (Chrome, Edge, Brave) or `notes-again-extension-firefox.zip`, loaded in developer mode ([steps](https://github.com/saisandeepvaddi/notes-again/blob/main/extension/README.md#install-from-a-release)).
           releaseDraft: false

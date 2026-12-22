@@ -1,12 +1,12 @@
 # Improvements found in the December 2026 audit
 
-Audited on 2026-12-21 at `desktop-v0.2.0-alpha.7`. Items 1 to 9 were done the same day for `desktop-v0.2.0-alpha.8`; the rest is open.
+Audited on 2026-12-21 at `desktop-v0.2.0-alpha.7`. Items 1 to 9 were done the same day for `desktop-v0.2.0-alpha.9`; the rest is open.
 
 How it was checked: the built web app on a throwaway database with 3,001 notes, driven in Chromium (light, dark, phone width) with axe, plus reading the code, release files and dependency audits. **Seen** means reproduced; **Code** means read, not run. Not covered: the desktop window itself, Ubuntu, a physical phone, live AI providers, sync under load.
 
 Effort: S is one sitting, M is a phase, L is several phases.
 
-## 1. Broken now (fixed in alpha 8)
+## 1. Broken now (fixed in alpha 9)
 
 | # | Problem | Evidence | Fix | Effort |
 |---|---|---|---|---|

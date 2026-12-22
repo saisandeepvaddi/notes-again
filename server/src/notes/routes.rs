@@ -261,7 +261,9 @@ async fn get_note_ids(
 }
 
 #[derive(Deserialize)]
-struct PageQuery {
+struct DueQuery {
+    #[serde(default)]
+    project_id: Option<i64>,
     #[serde(default)]
     limit: Option<i64>,
     #[serde(default)]
@@ -270,7 +272,7 @@ struct PageQuery {
 
 async fn get_due_notes(
     State(state): State<AppState>,
-    Q(query): Q<PageQuery>,
+    Q(query): Q<DueQuery>,
 ) -> ApiResult<Json<NotePage>> {
     let (limit, offset) = page_bounds(query.limit, query.offset)?;
     let mut conn = state.db.acquire().await?;
@@ -281,6 +283,9 @@ async fn get_due_notes(
          AND reminders.reviewed_at IS NULL AND reminders.remind_at <= ?)",
         [Value::Time(Ts::now())],
     );
+    if let Some(project_id) = query.project_id {
+        w.push(format!("notes.project_id = {project_id}"));
+    }
     Ok(Json(
         page(
             &mut conn,

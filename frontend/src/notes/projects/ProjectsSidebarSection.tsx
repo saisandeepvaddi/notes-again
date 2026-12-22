@@ -17,7 +17,7 @@ import {
 } from "@/components/ui/context-menu";
 import { toast } from "@/components/ui/toast";
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
-import { FolderIcon, PlusIcon, TrashIcon } from "@phosphor-icons/react";
+import { FolderIcon, PlusIcon, RepeatIcon, TrashIcon } from "@phosphor-icons/react";
 import { useState } from "react";
 import { useCreateProject } from "../hooks/useCreateProject";
 import { useProjects } from "../hooks/useProjects";
@@ -79,6 +79,13 @@ export function ProjectsSidebarSection() {
                     }
                   >
                     <PlusIcon /> New note in {project.name}
+                  </ContextMenuItem>
+                  <ContextMenuItem
+                    onClick={() =>
+                      void navigate({ to: "/review", search: { projectId: project.id } })
+                    }
+                  >
+                    <RepeatIcon /> Review {project.name}
                   </ContextMenuItem>
                 </ContextMenuContent>
               </ContextMenu>

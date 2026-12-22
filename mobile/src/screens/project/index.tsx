@@ -2,7 +2,7 @@ import type { NoteItem } from "@web/notes/new-note-form/types";
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
 import { useState } from "react";
 import { FlatList, RefreshControl, View } from "react-native";
-import { NOTES_SORTS, type NotesSort, useNotes, useProjects } from "@/api/notes";
+import { NOTES_SORTS, type NotesSort, useDueCount, useNotes, useProjects } from "@/api/notes";
 import { ActionMenu, type MenuItem } from "@/components/action-menu";
 import { AppText } from "@/components/app-text";
 import { Button } from "@/components/button";
@@ -32,6 +32,7 @@ function ProjectNotes({ project }: { project: Group }) {
   });
   const pull = usePullRefresh(query.refetch);
   const notes = query.data?.pages.flatMap((page) => page.items) ?? [];
+  const due = useDueCount(project.id).data ?? 0;
   const menu = useGroupMenu("projects", project, () => router.back());
   const newNote = () =>
     router.push({ pathname: "/new-note", params: { projectId: String(project.id) } });
@@ -113,10 +114,22 @@ function ProjectNotes({ project }: { project: Group }) {
         }
         onEndReachedThreshold={0.5}
         ListHeaderComponent={
-          <AppText variant="caption" tone="muted">
-            {groupCounts(project)}
-            {project.paused ? " · project paused" : ""}
-          </AppText>
+          <View style={{ gap: 12 }}>
+            <AppText variant="caption" tone="muted">
+              {groupCounts(project)}
+              {project.paused ? " · project paused" : ""}
+            </AppText>
+            {due > 0 ? (
+              <Button
+                haptic
+                onPress={() =>
+                  router.push({ pathname: "/review", params: { projectId: String(project.id) } })
+                }
+              >
+                {`Review ${due.toLocaleString()} due`}
+              </Button>
+            ) : null}
+          </View>
         }
         ListEmptyComponent={
           query.data ? (

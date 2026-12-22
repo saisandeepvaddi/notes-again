@@ -160,3 +160,29 @@ async fn interval_preview_rejects_notes_not_in_review_and_missing_notes() {
     assert_eq!(response.code(), 400);
     assert_eq!(app.get("/api/notes/999/intervals").send().await.code(), 404);
 }
+
+#[tokio::test]
+async fn due_notes_can_be_limited_to_one_project() {
+    let app = TestApp::new().await;
+    let project = app
+        .post("/api/projects/create")
+        .json(json!({ "name": "Rust" }))
+        .send()
+        .await
+        .ok();
+    let inside = app.named("inside").await;
+    app.named("outside").await;
+    app.patch(&format!("/api/notes/{}/project", id(&inside)))
+        .json(json!({ "project_id": id(&project) }))
+        .send()
+        .await
+        .ok();
+    let page = app
+        .get(&format!("/api/notes/due?project_id={}", id(&project)))
+        .send()
+        .await
+        .ok();
+    assert_eq!(page["total"], 1);
+    assert_eq!(page["items"][0]["name"], "inside");
+    assert_eq!(app.get("/api/notes/due").send().await.ok()["total"], 2);
+}

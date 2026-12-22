@@ -4,7 +4,8 @@ import { useShortcuts } from "@/shortcuts/useShortcuts";
 import { undoLastRating } from "../hooks/useRateReminder";
 import { ReviewSkeleton } from "@/components/PageSkeletons";
 import { Button } from "@/components/ui/button";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { getFetcher } from "@/utils/fetchers";
 import { cn } from "@/lib/utils";
 import { CheckCircleIcon, SkipForwardIcon } from "@phosphor-icons/react";
 import { createStore } from "@/lib/createStore";
@@ -14,11 +15,16 @@ import { NoteContent } from "../NoteContent";
 import { NoteTitle } from "../NoteTitle";
 import { RatingButtons } from "../RatingButtons";
 import { RATING_DOT_CLASSES, RATING_OPTIONS } from "../rating";
-import type { NoteItem, Rating } from "../new-note-form/types";
-import { fetchDueNotes, useDueNotes } from "../notes-list/useDueNotes";
+import { NoteItemSchema, type NoteItem, type Rating } from "../new-note-form/types";
+import { dueNotesQuery, useDueNotes } from "../notes-list/useDueNotes";
+import { reviewsLeftToday } from "./dailyLimit";
+import { PracticeButtons } from "./PracticeButtons";
 import { ReturnList } from "./ReturnList";
+import { useDailyLimit, useReviewedToday } from "./useDailyLimit";
 import {
-  NEW_SESSION,
+  newSession,
+  nextCard,
+  practiseNote,
   rateNote,
   resumeSession,
   revealNote,
@@ -26,7 +32,7 @@ import {
   type SessionState,
 } from "./session";
 
-const sessionStore = createStore<SessionState>(NEW_SESSION);
+const sessionStore = createStore<SessionState<NoteItem>>(newSession());
 
 function SessionProgress({
   reviewed,
@@ -67,42 +73,75 @@ function SessionProgress({
   );
 }
 
-export function ReviewSession() {
+export function ReviewSession({ projectId }: { projectId: number | null }) {
+  const { limit } = useDailyLimit();
+  const reviewedToday = useReviewedToday(limit !== null);
+  if (limit !== null && reviewedToday.isPending) return <ReviewSkeleton />;
+  return (
+    <SessionCards projectId={projectId} limit={limit} reviewedToday={reviewedToday.data ?? 0} />
+  );
+}
+
+interface SessionCardsProps {
+  projectId: number | null;
+  limit: number | null;
+  reviewedToday: number;
+}
+
+function SessionCards({ projectId, limit, reviewedToday }: SessionCardsProps) {
   const queryClient = useQueryClient();
   const navigate = useNavigate();
-  const { data: firstPage } = useDueNotes();
+  const { data: firstPage } = useDueNotes(projectId);
+  useState(() => sessionStore.set(resumeSession(sessionStore.get(), projectId, Date.now())));
+  const [allowance, setAllowance] = useState(() => reviewsLeftToday(limit, reviewedToday));
   const [queue, setQueue] = useState(firstPage.items);
   const [remaining, setRemaining] = useState(firstPage.total);
-  const { reviewed: reviewedCount, tallies, returns, revealed } = sessionStore.useValue();
+  const session = sessionStore.useValue();
+  const { reviewed: reviewedCount, tallies, returns, revealed, repeats, pastLimit } = session;
   const [loadFailed, setLoadFailed] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
   const [endedEarly, setEndedEarly] = useState(false);
-  const current = queue[0];
+  const dueLeft = pastLimit ? remaining : Math.min(remaining, allowance);
+  const card = nextCard(dueLeft > 0 ? queue : [], endedEarly ? [] : repeats, session.turn);
+  const repeating = card?.repeat ?? false;
+  const latest = useQuery({
+    queryKey: ["notes", "repeat", card?.note.id],
+    queryFn: () =>
+      getFetcher(`/notes/${card?.note.id}`)().then((note) => NoteItemSchema.parse(note)),
+    enabled: repeating,
+  });
+  const current = (repeating && latest.data) || card?.note;
   const pendingReminder = current?.reminders.find((reminder) => reminder.reviewed_at === null);
-  const { data: intervals } = useNoteIntervals(current?.id ?? 0, Boolean(pendingReminder));
+  const { data: intervals } = useNoteIntervals(
+    current?.id ?? 0,
+    Boolean(pendingReminder) && !repeating,
+  );
 
   const hidden = Boolean(current?.content.trim()) && revealed !== current?.id;
   const heading = useRef<HTMLHeadingElement>(null);
-  const shownId = useRef(current?.id);
+  const cardKey = current ? `${current.id}:${session.turn}` : null;
+  const shownCard = useRef(cardKey);
 
   useEffect(() => {
-    sessionStore.set(resumeSession(sessionStore.get(), Date.now()));
-  }, []);
-
-  useEffect(() => {
-    if (shownId.current === current?.id) return;
-    shownId.current = current?.id;
+    if (shownCard.current === cardKey) return;
+    shownCard.current = cardKey;
     window.scrollTo({ top: 0 });
     heading.current?.focus({ preventScroll: true });
-  }, [current?.id]);
+  }, [cardKey]);
+
+  const finished = !current && !loadingMore && !loadFailed;
+  useEffect(() => {
+    if (sessionStore.get().finished !== finished) {
+      sessionStore.set({ ...sessionStore.get(), finished });
+    }
+  }, [finished]);
 
   const loadMore = async () => {
     setLoadFailed(false);
     setLoadingMore(true);
     try {
       const page = await queryClient.fetchQuery({
-        queryKey: ["due-notes"],
-        queryFn: fetchDueNotes,
+        ...dueNotesQuery(projectId),
         staleTime: 0,
       });
       setQueue(page.items);
@@ -116,8 +155,8 @@ export function ReviewSession() {
   };
 
   const advance = async (rating: Rating, nextAt: Date | undefined) => {
-    const { id, name } = queue[0];
-    sessionStore.set(rateNote(sessionStore.get(), { id, name }, rating, nextAt, Date.now()));
+    sessionStore.set(rateNote(sessionStore.get(), queue[0], rating, nextAt, Date.now()));
+    setAllowance((count) => count - 1);
     const rest = queue.slice(1);
     const left = remaining - 1;
     setQueue(rest);
@@ -125,12 +164,22 @@ export function ReviewSession() {
     if (rest.length === 0 && left > 0) await loadMore();
   };
 
+  const practise = (remembered: boolean) => {
+    if (current) {
+      sessionStore.set(practiseNote(sessionStore.get(), current, remembered, Date.now()));
+    }
+  };
+
+  const keepGoing = () => {
+    sessionStore.set({ ...sessionStore.get(), pastLimit: true, touchedAt: Date.now() });
+  };
+
   const reveal = () => {
     if (current) sessionStore.set(revealNote(sessionStore.get(), current.id, Date.now()));
   };
 
   const skip = () => {
-    if (queue.length < 2) return;
+    if (repeating || queue.length < 2) return;
     setQueue((notes) => [...notes.slice(1), notes[0]]);
   };
 
@@ -145,6 +194,7 @@ export function ReviewSession() {
     setEndedEarly(false);
     setQueue((notes) => [note, ...notes.filter((n) => n.id !== note.id)]);
     setRemaining((count) => count + 1);
+    setAllowance((count) => count + 1);
   };
 
   useShortcuts({
@@ -186,26 +236,38 @@ export function ReviewSession() {
   }
 
   if (!current) {
+    const limitReached = !endedEarly && limit !== null && remaining > 0;
     const rated = RATING_OPTIONS.filter((option) => tallies[option.value] > 0);
     return (
       <div className="mx-auto flex min-h-[60dvh] w-full max-w-xl flex-col items-center justify-center gap-4 py-6 text-center sm:px-6 animate-in fade-in-0 zoom-in-95 duration-200 motion-reduce:animate-none">
         <CheckCircleIcon className="size-8 text-primary" aria-hidden="true" />
         <div className="flex flex-col gap-1">
           <p className="font-reading text-lg font-semibold tracking-tight">
-            {endedEarly
-              ? "Session paused"
-              : reviewedCount > 0
-                ? "Session complete"
-                : "All caught up"}
+            {limitReached
+              ? "That's today's limit"
+              : endedEarly
+                ? "Session paused"
+                : reviewedCount > 0
+                  ? "Session complete"
+                  : "All caught up"}
           </p>
           <p className="text-sm text-muted-foreground">
-            {endedEarly
-              ? `Reviewed ${reviewedCount.toLocaleString()} note${reviewedCount === 1 ? "" : "s"}. ${remaining.toLocaleString()} remain due for whenever you're ready.`
-              : reviewedCount > 0
-                ? `Reviewed ${reviewedCount.toLocaleString()} note${reviewedCount === 1 ? "" : "s"} in this session.`
-                : "Nothing's due right now. Check back later."}
+            {limitReached
+              ? `You've reviewed ${limit.toLocaleString()} or more today. ${remaining.toLocaleString()} can wait until tomorrow.`
+              : endedEarly
+                ? `Reviewed ${reviewedCount.toLocaleString()} note${reviewedCount === 1 ? "" : "s"}. ${remaining.toLocaleString()} remain due for whenever you're ready.`
+                : reviewedCount > 0
+                  ? `Reviewed ${reviewedCount.toLocaleString()} note${reviewedCount === 1 ? "" : "s"} in this session.`
+                  : projectId
+                    ? "Nothing's due in this project right now."
+                    : "Nothing's due right now. Check back later."}
           </p>
         </div>
+        {limitReached && (
+          <Button variant="outline" onClick={keepGoing}>
+            Keep going
+          </Button>
+        )}
         {rated.length > 0 && (
           <dl className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-xs">
             {rated.map((option) => (
@@ -229,9 +291,13 @@ export function ReviewSession() {
 
   return (
     <div className="mx-auto flex min-h-[calc(100dvh-9rem)] w-full max-w-3xl flex-col gap-4 pb-2 md:justify-center">
-      <SessionProgress reviewed={reviewedCount} remaining={remaining} onEnd={endSession} />
+      <SessionProgress
+        reviewed={reviewedCount}
+        remaining={dueLeft + repeats.length}
+        onEnd={endSession}
+      />
       <article
-        key={current.id}
+        key={cardKey}
         className="flex flex-col gap-4 rounded-lg bg-card p-5 ring-1 ring-foreground/10 sm:p-7"
       >
         <div className="flex items-start justify-between gap-3">
@@ -242,7 +308,7 @@ export function ReviewSession() {
           >
             <NoteTitle title={current.name} />
           </h2>
-          {queue.length > 1 && (
+          {!repeating && queue.length > 1 && dueLeft > 1 && (
             <ShortcutTooltip id="review.skip" label="Skip">
               <Button
                 size="sm"
@@ -257,7 +323,9 @@ export function ReviewSession() {
         </div>
         {hidden ? (
           <p className="text-sm text-muted-foreground">
-            Recall what you can, then show the note to check.
+            {repeating
+              ? "You missed this one earlier. Try again, then show the note to check."
+              : "Recall what you can, then show the note to check."}
           </p>
         ) : (
           <NoteContent markdown={current.content} />
@@ -272,7 +340,16 @@ export function ReviewSession() {
           </ShortcutTooltip>
         </div>
       )}
-      {!hidden && pendingReminder && (
+      {!hidden && repeating && (
+        <div className="sticky bottom-0 z-10 -mx-4 mt-auto flex flex-col gap-2 border-t bg-background/95 px-4 pt-4 pb-3 backdrop-blur-sm md:mt-0">
+          <p className="text-sm font-medium">Did you remember it this time?</p>
+          <PracticeButtons key={cardKey} onAnswer={practise} />
+          <p className="text-xs text-muted-foreground">
+            Extra practice. Its next review stays as you rated it.
+          </p>
+        </div>
+      )}
+      {!hidden && !repeating && pendingReminder && (
         <div className="sticky bottom-0 z-10 -mx-4 mt-auto flex flex-col gap-2 border-t bg-background/95 px-4 pt-4 pb-3 backdrop-blur-sm md:mt-0">
           <p className="text-sm font-medium">How well did you remember this?</p>
           <RatingButtons
@@ -284,7 +361,8 @@ export function ReviewSession() {
             shortcuts
           />
           <p className="text-xs text-muted-foreground">
-            Rates your recall this time, not the note's Easy/Medium/Hard label.
+            Rates your recall, not the note's Easy/Medium/Hard label. Again also brings it back
+            later in this session.
             <span className="[@media(pointer:coarse)]:hidden"> Press ? for shortcuts.</span>
           </p>
         </div>

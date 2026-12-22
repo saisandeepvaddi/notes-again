@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { API_URL, createNote, uniqueName } from "./support/api";
+import { API_URL, createNote, createProject, uniqueName } from "./support/api";
 
 test.describe("review session", () => {
   test("rating a due note's reminder marks it reviewed and reschedules it", async ({
@@ -138,6 +138,89 @@ test.describe("review session", () => {
     broken = false;
     await page.getByRole("button", { name: "Try again" }).click();
     await expect(page.getByRole("button", { name: "Show note" })).toBeVisible();
+  });
+
+  test("a project can be reviewed on its own, from the sidebar or the picker", async ({
+    page,
+    request,
+  }) => {
+    const project = await createProject(request, uniqueName("Review only"));
+    const inside = uniqueName("Inside project");
+    await createNote(request, {
+      name: inside,
+      project_id: project.id,
+      first_reminder_at: "1970-01-02T00:00:00Z",
+    });
+    await createNote(request, {
+      name: uniqueName("Outside project"),
+      first_reminder_at: "1970-01-01T00:00:00Z",
+    });
+    await page.goto("/notes");
+    await page.getByRole("link", { name: project.name, exact: true }).click({ button: "right" });
+    await page.getByRole("menuitem", { name: `Review ${project.name}` }).click();
+    await expect(page).toHaveURL(new RegExp(`/review\\?projectId=${project.id}$`));
+    await expect(page.getByRole("heading", { name: inside })).toBeVisible();
+    await expect(page.getByText("0 of 1 reviewed")).toBeVisible();
+    await page.getByRole("combobox", { name: "Project to review" }).click();
+    await page.getByRole("option", { name: "All projects" }).click();
+    await expect(page).toHaveURL(/\/review$/);
+    await expect(page.getByText("0 of 1 reviewed")).toHaveCount(0);
+  });
+
+  test("Again brings a note back in the same session without rescheduling it", async ({
+    page,
+    request,
+  }) => {
+    const project = await createProject(request, uniqueName("Repeat"));
+    const note = await createNote(request, {
+      name: uniqueName("Forgotten"),
+      content: "The answer.",
+      project_id: project.id,
+      first_reminder_at: "1970-01-01T00:00:00Z",
+    });
+    await page.goto(`/review?projectId=${project.id}`);
+    await page.getByRole("button", { name: "Show note" }).click();
+    await page.getByRole("button", { name: /Again/ }).click();
+    await expect(page.getByText("You missed this one earlier.")).toBeVisible();
+    await expect(page.getByText("The answer.")).toHaveCount(0);
+    const read = async () =>
+      (await (await request.get(`${API_URL}/notes/${note.id}`)).json()).reminders;
+    const before = await read();
+    await page.keyboard.press("Space");
+    await page.getByRole("button", { name: /Not yet/ }).click();
+    await page.getByRole("button", { name: "Show note" }).click();
+    await page.getByRole("button", { name: /Got it/ }).click();
+    await expect(page.getByText("Session complete")).toBeVisible();
+    expect(await read()).toEqual(before);
+  });
+
+  test("the daily limit stops the session and can be passed", async ({ page, request }) => {
+    const project = await createProject(request, uniqueName("Limited"));
+    for (let i = 0; i < 3; i++) {
+      await createNote(request, {
+        name: uniqueName("Limited note"),
+        project_id: project.id,
+        first_reminder_at: "1970-01-01T00:00:00Z",
+      });
+    }
+    await page.route("**/api/stats*", async (route) => {
+      const response = await route.fetch();
+      return route.fulfill({ response, json: { ...(await response.json()), reviewed_today: 8 } });
+    });
+    await page.goto("/settings?section=review");
+    await page.getByRole("combobox", { name: "Daily limit" }).click();
+    await page.getByRole("option", { name: "10 notes" }).click();
+    await page.goto(`/review?projectId=${project.id}`);
+    await expect(page.getByText("0 of 2 reviewed")).toBeVisible();
+    for (let i = 0; i < 2; i++) {
+      await page.getByRole("button", { name: "Show note" }).click();
+      await page.getByRole("button", { name: /Good/ }).click();
+    }
+    await expect(page.getByText("That's today's limit")).toBeVisible();
+    await page.getByRole("button", { name: "Keep going" }).click();
+    await page.getByRole("button", { name: "Show note" }).click();
+    await page.getByRole("button", { name: /Good/ }).click();
+    await expect(page.getByText("Session complete")).toBeVisible();
   });
 
   test("a note not yet due does not appear in the review queue", async ({ page, request }) => {

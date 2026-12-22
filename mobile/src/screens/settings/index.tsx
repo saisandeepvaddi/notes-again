@@ -1,5 +1,6 @@
 import { Host, Picker } from "@expo/ui";
 import type { Algorithm } from "@web/notes/new-note-form/types";
+import { DAILY_LIMITS, dailyLimitLabel, parseDailyLimit } from "@web/notes/review/dailyLimit";
 import Constants from "expo-constants";
 import { useRouter } from "expo-router";
 import * as WebBrowser from "expo-web-browser";
@@ -13,6 +14,7 @@ import { Card } from "@/components/card";
 import { NavRow } from "@/components/nav-row";
 import { InlineError } from "@/components/screen-state";
 import { Divider, SettingRow } from "@/components/setting-row";
+import { useDailyLimit } from "@/hooks/use-daily-limit";
 import { useTheme } from "@/hooks/use-theme";
 import { shareDiagnostics } from "@/utils/diagnostics";
 import { space } from "@/theme";
@@ -35,6 +37,7 @@ function SchedulingCard() {
   const settings = useAppSettings();
   const setAlgorithm = useSetDefaultAlgorithm();
   const current = settings.data?.default_algorithm;
+  const { limit, setLimit } = useDailyLimit();
   const hint = ALGORITHMS.find((option) => option.value === current)?.hint;
   return (
     <Card>
@@ -57,6 +60,26 @@ function SchedulingCard() {
       <AppText variant="caption" tone="muted">
         Existing notes keep the schedule they started with.
       </AppText>
+      <Divider color={colors.border} />
+      <SettingRow
+        label="Daily limit"
+        description="Review stops here for the day; the rest stay due. Set on this phone only."
+      >
+        <Host matchContents colorScheme={scheme} seedColor={colors.primary}>
+          <Picker
+            selectedValue={String(limit ?? 0)}
+            onValueChange={(value) => void setLimit(parseDailyLimit(String(value)))}
+          >
+            {[null, ...DAILY_LIMITS].map((option) => (
+              <Picker.Item
+                key={option ?? 0}
+                label={dailyLimitLabel(option)}
+                value={String(option ?? 0)}
+              />
+            ))}
+          </Picker>
+        </Host>
+      </SettingRow>
       {setAlgorithm.error ? <InlineError message={setAlgorithm.error.message} /> : null}
       {settings.error ? <InlineError message={settings.error.message} /> : null}
     </Card>

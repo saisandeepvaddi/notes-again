@@ -6,9 +6,47 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { toast } from "@/components/ui/toast";
+import { DAILY_LIMITS, dailyLimitLabel } from "@/notes/review/dailyLimit";
+import { useDailyLimit } from "@/notes/review/useDailyLimit";
 import { ALGORITHM_OPTIONS, type Algorithm } from "./types";
 import { useSettings } from "./useSettings";
 import { useUpdateSettings } from "./useUpdateSettings";
+
+const LIMIT_OPTIONS = [null, ...DAILY_LIMITS].map((limit) => ({
+  value: String(limit ?? 0),
+  label: dailyLimitLabel(limit),
+}));
+
+function DailyLimitSetting() {
+  const { limit, setLimit } = useDailyLimit();
+  return (
+    <div className="flex items-center justify-between gap-4">
+      <div>
+        <p className="text-sm font-medium">Daily limit</p>
+        <p className="text-xs text-muted-foreground">
+          Review stops here for the day; the rest stay due. You can always keep going. Saved on this
+          device.
+        </p>
+      </div>
+      <Select
+        items={LIMIT_OPTIONS}
+        value={String(limit ?? 0)}
+        onValueChange={(value) => setLimit(Number(value) || null)}
+      >
+        <SelectTrigger aria-label="Daily limit">
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          {LIMIT_OPTIONS.map((option) => (
+            <SelectItem key={option.value} value={option.value}>
+              {option.label}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+    </div>
+  );
+}
 
 export function SettingsForm() {
   const { data: settings } = useSettings();
@@ -58,6 +96,9 @@ export function SettingsForm() {
         Existing notes keep using whichever algorithm they were created with. This only affects
         notes created from now on.
       </p>
+      <div className="mt-3">
+        <DailyLimitSetting />
+      </div>
     </div>
   );
 }

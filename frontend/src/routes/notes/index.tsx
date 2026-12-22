@@ -35,7 +35,7 @@ function AllNotes() {
         title="All Notes"
         actions={
           <>
-            <ReviewDueButton />
+            <ReviewDueButton projectId={projectId} />
             <ExportButton projectId={projectId} tagId={tagId} />
             <NewNoteButton />
           </>

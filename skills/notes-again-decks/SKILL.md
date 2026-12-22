@@ -63,7 +63,7 @@ Say which parts came from a source and which you wrote and have not verified. Re
 
 ## Quiz and review
 
-1. `GET /api/notes/due` lists what is due now (paged with `limit` and `offset`; it has no project filter). For one deck, use `GET /api/notes/list?project_id=N&status=active&sort=due` and keep notes whose pending reminder's `remind_at` is in the past. Work through them, a few at a time.
+1. `GET /api/notes/due` lists what is due now (paged with `limit` and `offset`); add `project_id=N` for one deck. Work through them, a few at a time.
 2. For each: show only the question part, wait for the user's answer, then reveal the answer and judge it honestly.
 3. Ask the user to rate it, or propose one and let them overrule it: `again` (missed), `hard`, `good`, `easy`.
 4. Record it: find the note's pending reminder (`reminders` entry with `reviewed_at` null) and call

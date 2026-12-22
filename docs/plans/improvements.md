@@ -1,6 +1,6 @@
 # Improvements found in the December 2026 audit
 
-Audited on 2026-12-21 at `desktop-v0.2.0-alpha.7`. Items 1 to 9 were done the same day for `desktop-v0.2.0-alpha.9`; the rest is open.
+Audited on 2026-12-21 at `desktop-v0.2.0-alpha.7`. Items 1 to 9 were done the same day for `desktop-v0.2.0-alpha.9`, and 10 and 11 right after it; the rest is open.
 
 How it was checked: the built web app on a throwaway database with 3,001 notes, driven in Chromium (light, dark, phone width) with axe, plus reading the code, release files and dependency audits. **Seen** means reproduced; **Code** means read, not run. Not covered: the desktop window itself, Ubuntu, a physical phone, live AI providers, sync under load.
 
@@ -24,8 +24,8 @@ Effort: S is one sitting, M is a phase, L is several phases.
 | # | Gap | Why it matters | Effort |
 |---|---|---|---|
 | 9 | **Done: recall step.** Review showed the whole note next to "How well did you remember this?" | You rate recognition, not recall, which weakens both the practice and the schedule. A review session now shows the title first, then Space or "Show note", then the ratings. Owner's rule: only in a review session; notes opened from a list, card or link, and Note only notes, always show in full. | M |
-| 10 | **Review is all or nothing.** No review by project or tag, and no daily limit; a backlog shows as "3,001 left". | Large backlogs put people off. Add "Review this project" and a daily goal, leaving the rest due. | M |
-| 11 | **Again waits 24 hours.** On a new note, Again and Hard give the same 24 hours. | A forgotten note should come back in the same session. | M |
+| 10 | **Done: one project, daily limit.** There was no review by project or tag, and no daily limit; a backlog shows as "3,001 left". | Large backlogs put people off. Review a project from the sidebar, its list or the picker on Review; the limit is in Settings > Review, per device. Review by tag is still open. | M |
+| 11 | **Done: Again repeats in the session.** On a new note, Again and Hard give the same 24 hours. | It now comes back after 5 other cards as practice, without changing the schedule. | M |
 | 12 | **Scheduling is fixed** at 90% retention with stock FSRS weights (`fsrs.rs`). | Offer a retention setting first. Fitting weights to the owner's history can wait until there is enough of it. | S, then L |
 | 13 | Nothing flags notes that keep failing. | List them, suggest splitting or rewriting; Ask AI already makes questions. | M |
 | 14 | No hidden words (cloze) inside a note. | Fits freeform notes better than separate cards. Do after 9. | M |

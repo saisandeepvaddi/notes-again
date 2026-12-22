@@ -60,7 +60,7 @@ Default to **Note only** unless the user asked for review or flashcards.
 
 - `GET /api/search?q=TEXT&limit=20` returns `{notes, projects, tags}`; each note hit has `id`, `uid`, `title`, `snippet`, `project`, `status`.
 - Lists return `{items, total}`. `GET /api/notes/list?search=TEXT&project_id=N&tag_id=N&status=active|paused|note-only&sort=due|name|created&order=asc|desc&limit=N&offset=N`
-- `GET /api/notes/due` notes due for review now.
+- `GET /api/notes/due` notes due for review now; `project_id=N` limits it to one project.
 - `GET /api/notes/{id}` full note. `GET /api/notes/{id}/markdown` the note as Markdown with frontmatter.
 - `GET /api/notes/{id}/backlinks` notes linking here.
 - `GET /api/projects/list`, `GET /api/tags/list`.

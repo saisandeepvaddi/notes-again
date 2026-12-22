@@ -35,6 +35,17 @@ const nextOffset = (page: NotePage, pages: NotePage[]) => {
   return loaded < page.total && page.items.length > 0 ? loaded : undefined;
 };
 
+export const duePath = (limit: number, projectId?: number | null) =>
+  `/notes/due?limit=${limit}${projectId ? `&project_id=${projectId}` : ""}`;
+
+export function useDueCount(projectId: number) {
+  return useQuery({
+    queryKey: [...noteKeys.due, "count", projectId],
+    queryFn: ({ signal }) => api(NotePageSchema, duePath(1, projectId), { signal }),
+    select: (page) => page.total,
+  });
+}
+
 export function useDueNotes() {
   return useInfiniteQuery({
     queryKey: noteKeys.due,
@@ -96,7 +107,9 @@ export function useNote(id: number) {
 
 function findCachedNote(queryClient: QueryClient, id: number): NoteItem | undefined {
   const pages = queryClient.getQueriesData<InfiniteData<NotePage>>({ queryKey: ["notes", "list"] });
-  pages.push(...queryClient.getQueriesData<InfiniteData<NotePage>>({ queryKey: noteKeys.due }));
+  pages.push(
+    ...queryClient.getQueriesData<InfiniteData<NotePage>>({ queryKey: noteKeys.due, exact: true }),
+  );
   for (const [, data] of pages) {
     for (const page of data?.pages ?? []) {
       const match = page.items.find((note) => note.id === id);

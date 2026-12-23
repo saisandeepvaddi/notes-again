@@ -993,10 +993,16 @@ html:has(.note-page) {
 
 [data-line-numbers="on"] {
   --code-numbers: inline-block;
+  --gutter-numbers: flex;
 }
 
 .note-page[data-line-numbers="off"] {
   --code-numbers: none;
+  --gutter-numbers: none;
+}
+
+.cm-editor .cm-gutter.cm-lineNumbers {
+  display: var(--gutter-numbers, none) !important;
 }
 
 .markdown-content pre.shiki code {

@@ -36,17 +36,24 @@ const GROUPS = [
   { key: "measure", title: "Line length", options: MEASURES },
   { key: "line", title: "Line spacing", options: LINE_HEIGHTS },
   { key: "gap", title: "Paragraph spacing", options: PARAGRAPH_GAPS },
-  { key: "numbers", title: "Line numbers", options: LINE_NUMBERS },
+  {
+    key: "numbers",
+    title: "Line numbers",
+    hint: "Code blocks and Source view",
+    options: LINE_NUMBERS,
+  },
 ] as const;
 
 function Segmented<T extends string>({
   label,
+  hint,
   value,
   options,
   names,
   onChange,
 }: {
   label: string;
+  hint?: string;
   value: T;
   options: readonly T[];
   names: Record<string, string>;
@@ -54,7 +61,10 @@ function Segmented<T extends string>({
 }) {
   return (
     <div className="flex flex-col gap-1">
-      <p className="text-xs text-muted-foreground">{label}</p>
+      <p className="flex justify-between gap-2 text-xs text-muted-foreground">
+        {label}
+        {hint && <span>{hint}</span>}
+      </p>
       <div
         role="radiogroup"
         aria-label={label}
@@ -152,6 +162,7 @@ export function DisplayMenu({ display, onChange, onReset }: Props) {
           <Segmented
             key={group.key}
             label={group.title}
+            hint={"hint" in group ? group.hint : undefined}
             value={
               group.key === "measure" && display.width !== undefined ? "" : effective[group.key]
             }

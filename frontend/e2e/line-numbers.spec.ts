@@ -10,6 +10,9 @@ test("line numbers are off until chosen, then show in code blocks and the Source
     content: "```js\nconst a = 1;\nconst b = 2;\n```\n",
   });
   await page.goto(`/notes/${note.id}`);
+  const gutter = page.locator(".cm-editor .cm-lineNumbers").first();
+  await expect(page.locator(".cm-editor").first()).toBeVisible({ timeout: 15_000 });
+  await expect(gutter).toBeHidden();
   await page.getByRole("radio", { name: "Read" }).click();
   const line = page.locator("pre.shiki .line").first();
   const shown = () => line.evaluate((node) => getComputedStyle(node, "::before").display);
@@ -21,6 +24,8 @@ test("line numbers are off until chosen, then show in code blocks and the Source
     .click();
   await page.keyboard.press("Escape");
   await expect.poll(shown).toBe("inline-block");
+  await page.getByRole("radio", { name: "Edit" }).click();
+  await expect(gutter).toBeVisible();
   await page.getByRole("radio", { name: "Source" }).click();
   await expect(page.getByTestId("source-line-numbers")).toContainText("4");
 });

@@ -20,6 +20,7 @@ import { getStoredReadingPrefs } from "@/lib/readingPrefs";
 import { useScrollRoot } from "@/workspace/scrollRoot";
 import { workspace } from "@/workspace/store";
 import { setZen } from "@/lib/zenMode";
+import { LineNumbers } from "../LineNumbers";
 import { DisplayMenu } from "./DisplayMenu";
 import { useNoteDisplay } from "./useNoteDisplay";
 import { ZenExit } from "../ZenExit";
@@ -162,6 +163,7 @@ export function NoteDetail({ note }: NoteDetailProps) {
     change: changeDisplay,
     reset: resetDisplay,
   } = useNoteDisplay(note.uid ?? `id-${noteId}`);
+  const lineNumbers = (display.numbers ?? getStoredReadingPrefs().numbers) === "on";
   const [historyOpen, setHistoryOpen] = useState(false);
   const [historyMounted, setHistoryMounted] = useState(false);
   const { mutateAsync: attachTag } = useAttachTag({ noteId });
@@ -944,13 +946,12 @@ export function NoteDetail({ note }: NoteDetailProps) {
               contentClassName="markdown-paper"
             />
           ) : viewMode === "source" ? (
-            <SourceEditor
-              value={content}
-              onChange={changeContent}
-              lineNumbers={(display.numbers ?? getStoredReadingPrefs().numbers) === "on"}
-            />
+            <SourceEditor value={content} onChange={changeContent} lineNumbers={lineNumbers} />
           ) : (
             <NoteContent markdown={content} className="markdown-paper" />
+          )}
+          {lineNumbers && viewMode !== "source" && (
+            <LineNumbers key={viewMode} markdown={content} />
           )}
         </div>
         <Backlinks noteId={noteId} />

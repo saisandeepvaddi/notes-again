@@ -25,6 +25,7 @@ import { toast } from "@/components/ui/toast";
 import { displayAttributes } from "@/lib/noteDisplay";
 import { getStoredReadingPrefs } from "@/lib/readingPrefs";
 import { MarkdownEditor } from "@/notes/MarkdownEditor";
+import { LineNumbers } from "@/notes/LineNumbers";
 import { NoteContent } from "@/notes/NoteContent";
 import { SourceEditor } from "@/notes/SourceEditor";
 import { OutlineButton } from "@/notes/note-detail/OutlineButton";
@@ -72,6 +73,7 @@ export function FileView({ path }: { path: string }) {
   const [file, setFile] = useState<OpenedFile | null>(null);
   const [text, setText] = useState("");
   const [mode, setMode] = useState<NoteViewMode>("read");
+  const lineNumbers = getStoredReadingPrefs().numbers === "on";
   const [editorKey, setEditorKey] = useState(0);
   const [problem, setProblem] = useState<"changed" | "missing" | null>(null);
   const [saving, setSaving] = useState(false);
@@ -342,14 +344,11 @@ export function FileView({ path }: { path: string }) {
               contentClassName="markdown-paper"
             />
           ) : mode === "source" ? (
-            <SourceEditor
-              value={text}
-              onChange={setText}
-              lineNumbers={getStoredReadingPrefs().numbers === "on"}
-            />
+            <SourceEditor value={text} onChange={setText} lineNumbers={lineNumbers} />
           ) : (
             <NoteContent markdown={rewriteRelativeLinks(text, path)} className="markdown-paper" />
           )}
+          {lineNumbers && mode !== "source" && <LineNumbers key={mode} markdown={text} />}
         </div>
       </div>
       <AlertDialog open={problem !== null} onOpenChange={(value) => !value && setProblem(null)}>

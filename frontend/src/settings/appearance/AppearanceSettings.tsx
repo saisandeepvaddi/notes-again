@@ -69,7 +69,7 @@ const CONTROLS: {
   {
     key: "numbers",
     title: "Line numbers",
-    hint: "In code blocks and the Source view.",
+    hint: "Beside your notes in every view, and inside code blocks.",
     options: LINE_NUMBERS,
   },
 ];

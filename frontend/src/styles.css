@@ -1001,6 +1001,14 @@ html:has(.note-page) {
   --gutter-numbers: none;
 }
 
+.note-sheet:has(> .note-lines) {
+  position: relative;
+
+  @media (width < 48rem) {
+    padding-left: 1.25rem;
+  }
+}
+
 .cm-editor .cm-gutter.cm-lineNumbers {
   display: var(--gutter-numbers, none) !important;
 }

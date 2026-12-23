@@ -6,11 +6,12 @@ import {
   writeNewNoteDraft,
   type NewNoteDraft,
 } from "./newNoteDraft";
+import { draftTitleChanged } from "./draftTabs";
 
-function initialDraft() {
+function initialDraft(tab?: string) {
   try {
     const defaults = readNewNoteDefaults(window.localStorage);
-    const draft = readNewNoteDraft(window.localStorage);
+    const draft = readNewNoteDraft(window.localStorage, tab);
     return {
       defaults,
       draft: draft ?? emptyNewNoteDraft(defaults),
@@ -27,8 +28,8 @@ function initialDraft() {
   }
 }
 
-export function useNewNoteDraft() {
-  const [initial] = useState(initialDraft);
+export function useNewNoteDraft(tab?: string) {
+  const [initial] = useState(() => initialDraft(tab));
   const [draft, setDraft] = useState(initial.draft);
   const [saved, setSaved] = useState(initial.saved);
   const [restored, setRestored] = useState(initial.restored);
@@ -36,7 +37,8 @@ export function useNewNoteDraft() {
 
   const persist = (next = latest.current) => {
     try {
-      writeNewNoteDraft(window.localStorage, next, initial.defaults);
+      writeNewNoteDraft(window.localStorage, next, initial.defaults, tab);
+      if (tab) draftTitleChanged();
       setSaved(true);
       return true;
     } catch {

@@ -1,3 +1,5 @@
+import { useOpenNewTab } from "@/workspace/useOpenNewTab";
+import { isTauri } from "@tauri-apps/api/core";
 import { useNewNoteSearch } from "@/notes/useNewNoteSearch";
 import { useCommandPalette } from "@/command-palette/PaletteContext";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
@@ -60,6 +62,7 @@ function ShortcutList({ query }: { query: string }) {
 export function GlobalShortcuts() {
   const navigate = useNavigate();
   const newNoteSearch = useNewNoteSearch();
+  const openNewTab = useOpenNewTab();
   const aiEnabled = useAiEnabled();
   const { toggleSidebar } = useSidebar();
   const { open: paletteOpen, setOpen } = useCommandPalette();
@@ -74,6 +77,7 @@ export function GlobalShortcuts() {
     "app.palette": () => setOpen(!paletteOpen),
     "app.help": () => helpStore.set(true),
     "app.new-note": () => void navigate({ to: "/notes/new", search: newNoteSearch }),
+    "tabs.new": openNewTab,
     "app.sidebar": toggleSidebar,
     "go.notes": () => void navigate({ to: "/notes" }),
     "go.review": () => void navigate({ to: "/review" }),
@@ -81,6 +85,18 @@ export function GlobalShortcuts() {
     "go.organize": () => void navigate({ to: "/organize" }),
     "go.trash": () => void navigate({ to: "/trash" }),
     "go.settings": () => void navigate({ to: "/settings" }),
+  });
+
+  useEffect(() => {
+    if (!isTauri()) return;
+    const onKey = (event: KeyboardEvent) => {
+      const mod = IS_MAC ? event.metaKey : event.ctrlKey;
+      if (!mod || event.altKey || event.shiftKey || event.key.toLowerCase() !== "t") return;
+      event.preventDefault();
+      if (!event.repeat) openNewTab();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
   });
 
   useEffect(() => {

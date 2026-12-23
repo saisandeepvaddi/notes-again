@@ -13,6 +13,8 @@ import { cn } from "@/lib/utils";
 import { useNote } from "@/notes/hooks/useNote";
 import { noteTitleText } from "@/notes/NoteTitle";
 import { fileName } from "@/files/api";
+import { useDraftTitle } from "@/notes/new-note-form/draftTabs";
+import { StripNewTabButton } from "./NewTabButton";
 import type { Tab, Target } from "./layout";
 import { workspace } from "./store";
 
@@ -32,7 +34,13 @@ function TabTitle({ target, preview }: { target: Target; preview: boolean }) {
       </span>
     );
   }
+  if (target.kind === "draft") return <DraftTabTitle draftId={target.draftId} />;
   return <NoteTabTitle noteId={target.noteId} preview={preview} />;
+}
+
+function DraftTabTitle({ draftId }: { draftId: string }) {
+  const title = noteTitleText(useDraftTitle(draftId)).trim();
+  return <span className="min-w-0 truncate">{title || "New note"}</span>;
 }
 
 function NoteTabTitle({ noteId, preview }: { noteId: number; preview: boolean }) {
@@ -51,9 +59,10 @@ interface Props {
   canSplit: boolean;
   onActivate: (entry: TabEntry) => void;
   onClose: (entry: TabEntry) => void;
+  onNew: () => void;
 }
 
-export function TabStrip({ entries, focusedPane, canSplit, onActivate, onClose }: Props) {
+export function TabStrip({ entries, focusedPane, canSplit, onActivate, onClose, onNew }: Props) {
   const [dragOver, setDragOver] = useState<string | null>(null);
   return (
     <div
@@ -110,11 +119,10 @@ export function TabStrip({ entries, focusedPane, canSplit, onActivate, onClose }
               aria-selected={active}
               title={undefined}
               onClick={() => onActivate(entry)}
-              onDoubleClick={() =>
-                tab.target.kind === "note"
-                  ? workspace.keep(tab.target.noteId)
-                  : workspace.keepFile(tab.target.path)
-              }
+              onDoubleClick={() => {
+                if (tab.target.kind === "note") workspace.keep(tab.target.noteId);
+                else if (tab.target.kind === "file") workspace.keepFile(tab.target.path);
+              }}
               className="flex min-w-0 flex-1 items-center gap-1 py-1 text-left outline-none focus-visible:underline"
             >
               {tab.pinned && <PushPinIcon className="size-3 shrink-0" weight="fill" />}
@@ -180,6 +188,9 @@ export function TabStrip({ entries, focusedPane, canSplit, onActivate, onClose }
           </div>
         );
       })}
+      <span className="sticky right-0 flex items-center bg-[color-mix(in_oklab,var(--muted)_40%,var(--background))] px-0.5">
+        <StripNewTabButton onClick={onNew} />
+      </span>
     </div>
   );
 }

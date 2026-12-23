@@ -2,6 +2,7 @@ import { useSyncExternalStore } from "react";
 import {
   activateTab,
   closeTab,
+  draftTarget,
   emptyWorkspace,
   focusPane,
   keepTarget,
@@ -10,6 +11,7 @@ import {
   openTarget,
   pinTab,
   reorderTab,
+  replaceTarget,
   sanitizeWorkspace,
   setRatio,
   syncTarget,
@@ -46,6 +48,10 @@ export const workspace = {
   get: () => state,
   openNote: (noteId: number, how: OpenHow) => update(openTarget(state, noteTarget(noteId), how)),
   openFile: (path: string, how: OpenHow) => update(openTarget(state, fileTarget(path), how)),
+  openDraft: (draftId: string, projectId?: number) =>
+    update(openTarget(state, draftTarget(draftId, projectId), "tab")),
+  draftCreated: (draftId: string, noteId: number) =>
+    update(replaceTarget(state, draftTarget(draftId), noteTarget(noteId))),
   syncRoute: (noteId: number) => update(syncTarget(state, noteTarget(noteId))),
   syncTarget: (target: Target) => update(syncTarget(state, target)),
   close: (paneIndex: number, tabId: string) => update(closeTab(state, paneIndex, tabId)),

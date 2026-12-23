@@ -11,7 +11,12 @@ import { noteTitleText } from "../NoteTitle";
 import { findTemplatesProject } from "../templates";
 import { NotePageSchema } from "./types";
 
-export function TemplateMenu({ projectId }: { projectId: number | null }) {
+interface Props {
+  projectId: number | null;
+  onCreated?: (noteId: number) => void;
+}
+
+export function TemplateMenu({ projectId, onCreated }: Props) {
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
   const { data: projects = [] } = useProjects();
@@ -31,7 +36,8 @@ export function TemplateMenu({ projectId }: { projectId: number | null }) {
   const use = async (noteId: number) => {
     setOpen(false);
     const note = await duplicate({ noteId, mode: "from-template", projectId });
-    await navigate({ to: "/notes/$noteId", params: { noteId: String(note.id) } });
+    if (onCreated) onCreated(note.id);
+    else await navigate({ to: "/notes/$noteId", params: { noteId: String(note.id) } });
   };
 
   return (

@@ -31,6 +31,7 @@ import { SourceEditor } from "@/notes/SourceEditor";
 import { OutlineButton } from "@/notes/note-detail/OutlineButton";
 import { ViewModeSwitch, type NoteViewMode } from "@/notes/note-detail/ViewModeSwitch";
 import { useCreateNewNote } from "@/notes/new-note-form/useCreateNewNote";
+import { NewTabButton } from "@/workspace/NewTabButton";
 import { workspace } from "@/workspace/store";
 import {
   confirmPath,
@@ -273,6 +274,9 @@ export function FileView({ path }: { path: string }) {
       >
         <div className="flex min-w-0 flex-1 basis-40 items-center gap-1.5">
           <SidebarTrigger className="-ml-1 hidden md:inline-flex" />
+          <span className="flex @max-[36rem]:hidden">
+            <NewTabButton />
+          </span>
           <p className="min-w-0 truncate text-sm" title={path}>
             <span className="text-muted-foreground">{folderName(path)}</span>
             <span className="font-medium">{shown.name}</span>

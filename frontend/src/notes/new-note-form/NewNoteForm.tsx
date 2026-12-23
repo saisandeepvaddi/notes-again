@@ -12,9 +12,13 @@ import {
 import { Input } from "@/components/ui/input";
 import { Separator } from "@/components/ui/separator";
 import { cn } from "@/lib/utils";
-import { Link, useBlocker, useNavigate, useSearch } from "@tanstack/react-router";
+import { Link, useBlocker, useNavigate, useRouter } from "@tanstack/react-router";
 import { ArrowLeftIcon } from "@phosphor-icons/react";
-import { useRef, useState } from "react";
+import { useId, useRef, useState } from "react";
+import { activeTarget, draftTarget, findTarget } from "@/workspace/layout";
+import { NewTabButton } from "@/workspace/NewTabButton";
+import { workspace } from "@/workspace/store";
+import { useGoto } from "@/workspace/useGoto";
 import { useProjects } from "../hooks/useProjects";
 import { DIFFICULTY_BADGE_CLASSES, DIFFICULTY_OPTIONS } from "../difficulty";
 import { ProjectPicker } from "../ProjectPicker";
@@ -36,15 +40,22 @@ const NEW_NOTE_STATUS_HINTS: Record<ReviewStatus, string> = {
   "note-only": "A plain note with no reviews or due dates. You can add it to review later.",
 };
 
-function NewNoteForm() {
+interface NewNoteFormProps {
+  projectId?: number;
+  tab?: string;
+}
+
+function NewNoteForm({ projectId: requestedProjectId, tab }: NewNoteFormProps) {
+  const nameId = useId();
+  const router = useRouter();
+  const goto = useGoto();
   const { mutateAsync, isPending } = useCreateNewNote();
   const navigate = useNavigate();
-  const recovery = useNewNoteDraft();
+  const recovery = useNewNoteDraft(tab);
   const [initialValues] = useState(() => ({
     name: recovery.draft.name,
     content: recovery.draft.content,
   }));
-  const { projectId: requestedProjectId } = useSearch({ from: "/notes/new" });
   const { data: knownProjects } = useProjects();
   const { difficulty, statusChoice, tags: selectedTags } = recovery.draft;
   const [keepsDraftProject, setKeepsDraftProject] = useState(() => hasWriting(recovery.draft));
@@ -72,6 +83,11 @@ function NewNoteForm() {
         : [...selectedTags, tag],
     });
   };
+  const openCreated = (draftId: string, noteId: number) => {
+    workspace.draftCreated(draftId, noteId);
+    const { search } = router.state.location;
+    if ((search as { tab?: string }).tab === draftId) goto(activeTarget(workspace.get()), true);
+  };
   const form = useAppForm({
     ...newNoteFormOptions,
     defaultValues: initialValues,
@@ -80,6 +96,7 @@ function NewNoteForm() {
     },
     onSubmit: async ({ value }) => {
       setError(null);
+      let noteId: number;
       try {
         const pending = mutateAsync({
           name: value.name,
@@ -91,7 +108,7 @@ function NewNoteForm() {
           ...newNoteReviewFields(status),
         });
         request.current = pending;
-        await pending;
+        noteId = (await pending).id;
       } catch (failure) {
         setError(failure instanceof Error ? failure.message : "The server couldn’t save the note.");
         return;
@@ -100,6 +117,10 @@ function NewNoteForm() {
       }
       created.current = true;
       recovery.discard();
+      if (tab) {
+        openCreated(tab, noteId);
+        return;
+      }
       await navigate({
         to: "/notes",
         search: listAfterCreate(lastNotesSearch(), requestedProjectId, project?.id),
@@ -109,6 +130,7 @@ function NewNoteForm() {
   });
   const blocker = useBlocker({
     shouldBlockFn: async () => {
+      if (tab && !findTarget(workspace.get(), draftTarget(tab))) return false;
       await request.current?.catch(() => undefined);
       return !created.current && hasDraft && !recovery.persist();
     },
@@ -145,6 +167,7 @@ function NewNoteForm() {
           <ArrowLeftIcon className="size-3.5" />
           All Notes
         </Link>
+        {tab ? <NewTabButton /> : null}
         <div className="flex min-w-0 items-center gap-2">
           {hasDraft ? (
             <>
@@ -166,7 +189,10 @@ function NewNoteForm() {
               </Button>
             </>
           ) : null}
-          <TemplateMenu projectId={project?.id ?? null} />
+          <TemplateMenu
+            projectId={project?.id ?? null}
+            onCreated={tab && !hasDraft ? (noteId) => openCreated(tab, noteId) : undefined}
+          />
           <form.AppForm>
             <span>
               <form.SubmitButton disabled={isPending} label={isPending ? "Creating" : "Create"} />
@@ -183,11 +209,11 @@ function NewNoteForm() {
                 const error = field.state.meta.isTouched ? field.state.meta.errors[0] : undefined;
                 return (
                   <div className="-mx-2 flex flex-col gap-1">
-                    <label htmlFor="new-note-name" className="sr-only">
+                    <label htmlFor={nameId} className="sr-only">
                       Name
                     </label>
                     <Input
-                      id="new-note-name"
+                      id={nameId}
                       autoFocus
                       autoComplete="new-password"
                       placeholder="Untitled"

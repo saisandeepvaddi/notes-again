@@ -120,4 +120,56 @@ test.describe("tabs and split view", () => {
     await page.setViewportSize({ width: 1400, height: 800 });
     await expect(page.locator('[data-slot="resizable-handle"]')).toBeVisible();
   });
+
+  test("the new tab button opens empty notes that keep their own drafts", async ({
+    page,
+    request,
+  }) => {
+    const prefix = uniqueName("Fresh");
+    const a = await createNote(request, { name: `${prefix} a`, content: "Alpha" });
+    const tabs = page.getByRole("tablist", { name: "Open notes" });
+    const name = page.getByLabel("Name", { exact: true });
+    const newTab = page.getByRole("button", { name: "New tab", exact: true });
+
+    await page.goto(`/notes/${a.id}`);
+    await newTab.click();
+    await expect(tabs.getByRole("tab")).toHaveCount(2);
+    await expect(name).toBeFocused();
+    await expect(name).toHaveValue("");
+    await name.fill(`${prefix} first`);
+    await expect(tabs.getByRole("tab", { name: `${prefix} first` })).toBeVisible();
+
+    await newTab.click();
+    await expect(tabs.getByRole("tab")).toHaveCount(3);
+    await expect(name).toHaveValue("");
+    await tabs.getByRole("tab", { name: `${prefix} first` }).click();
+    await expect(name).toHaveValue(`${prefix} first`);
+    await page.reload();
+    await expect(name).toHaveValue(`${prefix} first`);
+
+    await page.getByRole("button", { name: "Create", exact: true }).click();
+    await expect(page).toHaveURL(/\/notes\/\d+$/);
+    await expect(page.locator(".note-page")).toBeVisible();
+    await expect(tabs.getByRole("tab")).toHaveCount(3);
+    await expect(tabs.getByRole("tab", { name: `${prefix} first` })).toBeVisible();
+
+    await tabs.getByRole("tab", { name: "New note" }).click();
+    await page.keyboard.press("Alt+w");
+    await expect(tabs.getByRole("tab")).toHaveCount(2);
+
+    await page.keyboard.press("Alt+t");
+    await expect(tabs.getByRole("tab")).toHaveCount(3);
+    await expect(name).toHaveValue("");
+    await name.fill("Throwaway");
+    page.once("dialog", (dialog) => void dialog.dismiss());
+    await page.keyboard.press("Alt+w");
+    await expect(name).toHaveValue("Throwaway");
+    page.once("dialog", (dialog) => void dialog.accept());
+    await page.keyboard.press("Alt+w");
+    await expect(tabs.getByRole("tab")).toHaveCount(2);
+    const left = await page.evaluate(() =>
+      Object.keys(localStorage).filter((key) => key.startsWith("notes-again.new-note-draft")),
+    );
+    expect(left).toEqual([]);
+  });
 });

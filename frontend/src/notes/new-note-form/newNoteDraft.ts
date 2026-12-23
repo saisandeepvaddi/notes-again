@@ -4,6 +4,9 @@ import { DifficultySchema, ProjectSchema, TagSchema } from "./types";
 
 export const NEW_NOTE_DRAFT_KEY = "notes-again.new-note-draft.v1";
 
+export const draftKey = (tab?: string) =>
+  tab ? `${NEW_NOTE_DRAFT_KEY}.${tab}` : NEW_NOTE_DRAFT_KEY;
+
 const DraftSchema = z.object({
   version: z.literal(1),
   name: z.string(),
@@ -51,8 +54,8 @@ export function hasWriting(draft: NewNoteDraft) {
   return draft.name.trim() !== "" || draft.content.trim() !== "";
 }
 
-export function readNewNoteDraft(storage: DraftStorage): NewNoteDraft | null {
-  const raw = storage.getItem(NEW_NOTE_DRAFT_KEY);
+export function readNewNoteDraft(storage: DraftStorage, tab?: string): NewNoteDraft | null {
+  const raw = storage.getItem(draftKey(tab));
   if (!raw) return null;
   try {
     const parsed = DraftSchema.safeParse(JSON.parse(raw));
@@ -66,10 +69,11 @@ export function writeNewNoteDraft(
   storage: DraftStorage,
   draft: NewNoteDraft,
   defaults?: NewNoteDefaults,
+  tab?: string,
 ) {
   if (hasNewNoteDraft(draft, defaults)) {
-    storage.setItem(NEW_NOTE_DRAFT_KEY, JSON.stringify(draft));
+    storage.setItem(draftKey(tab), JSON.stringify(draft));
   } else {
-    storage.removeItem(NEW_NOTE_DRAFT_KEY);
+    storage.removeItem(draftKey(tab));
   }
 }

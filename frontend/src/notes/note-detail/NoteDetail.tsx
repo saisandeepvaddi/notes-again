@@ -18,6 +18,7 @@ import { useAiEnabled } from "@/discussion/aiConfig";
 import { displayAttributes } from "@/lib/noteDisplay";
 import { getStoredReadingPrefs } from "@/lib/readingPrefs";
 import { useScrollRoot } from "@/workspace/scrollRoot";
+import { NewTabButton } from "@/workspace/NewTabButton";
 import { workspace } from "@/workspace/store";
 import { setZen } from "@/lib/zenMode";
 import { LineNumbers } from "../LineNumbers";
@@ -592,6 +593,9 @@ export function NoteDetail({ note }: NoteDetailProps) {
               <span className="sr-only lg:not-sr-only">All Notes</span>
             </Link>
           </ShortcutTooltip>
+          <span data-zen-hide className="flex @max-[36rem]:hidden">
+            <NewTabButton />
+          </span>
           <button
             type="button"
             aria-hidden={!condensed}

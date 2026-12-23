@@ -1,36 +1,41 @@
 import { useShortcuts } from "@/shortcuts/useShortcuts";
 import { PaneFocusContext } from "./paneFocus";
-import { useNavigate } from "@tanstack/react-router";
 import { isTauri } from "@tauri-apps/api/core";
 import { useEffect, useLayoutEffect, useState } from "react";
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from "@/components/ui/resizable";
 import { cn } from "@/lib/utils";
-import { lastNotesSearch } from "@/notes/notes-list/notesSearch";
 import { NoteDetailContainer } from "@/notes/note-detail/NoteDetailContainer";
+import NewNoteForm from "@/notes/new-note-form/NewNoteForm";
+import { draftHasWriting, removeDraft } from "@/notes/new-note-form/draftTabs";
 import { FileView } from "@/files/FileView";
 import { isFileDirty } from "@/files/dirty";
-import { activeTarget, type Pane, type Target } from "./layout";
+import { activeTarget, targetKey, type Pane, type Tab, type Target } from "./layout";
 import { ScrollRootContext } from "./scrollRoot";
 import { workspace, useWorkspace } from "./store";
 import { TAB_DRAG, TabStrip, type TabEntry } from "./TabStrip";
+import { useGoto } from "./useGoto";
 import { useNarrow } from "./useNarrow";
-
-function useGoto() {
-  const navigate = useNavigate();
-  return (target: Target | null) => {
-    if (target === null) void navigate({ to: "/notes", search: lastNotesSearch() });
-    else if (target.kind === "note")
-      void navigate({ to: "/notes/$noteId", params: { noteId: String(target.noteId) } });
-    else void navigate({ to: "/file", search: { path: target.path } });
-  };
-}
+import { useOpenNewTab } from "./useOpenNewTab";
 
 function confirmClose(target: Target): boolean {
+  if (target.kind === "draft") {
+    return (
+      !draftHasWriting(target.draftId) ||
+      window.confirm("This note hasn't been created yet. Close it and discard the draft?")
+    );
+  }
   return (
     target.kind !== "file" ||
     !isFileDirty(target.path) ||
     window.confirm("This file has unsaved changes. Close it and discard them?")
   );
+}
+
+function closeTab(paneIndex: number, tab: Tab): boolean {
+  if (!confirmClose(tab.target)) return false;
+  workspace.close(paneIndex, tab.id);
+  if (tab.target.kind === "draft") removeDraft(tab.target.draftId);
+  return true;
 }
 
 interface PaneViewProps {
@@ -53,12 +58,12 @@ function PaneView({
   grouped,
 }: PaneViewProps) {
   const goto = useGoto();
+  const openNewTab = useOpenNewTab();
   const [scroller, setScroller] = useState<HTMLDivElement | null>(null);
   const [dropSide, setDropSide] = useState(false);
   const active = pane.tabs.find((tab) => tab.id === pane.active) ?? null;
   const close = (entry: TabEntry) => {
-    if (!confirmClose(entry.tab.target)) return;
-    workspace.close(entry.paneIndex, entry.tab.id);
+    if (!closeTab(entry.paneIndex, entry.tab)) return;
     goto(activeTarget(workspace.get()));
   };
   return (
@@ -105,6 +110,10 @@ function PaneView({
             goto(entry.tab.target);
           }}
           onClose={close}
+          onNew={() => {
+            workspace.focus(paneIndex);
+            openNewTab();
+          }}
         />
       )}
       <div
@@ -116,6 +125,13 @@ function PaneView({
             <PaneFocusContext.Provider value={focusedPane === paneIndex}>
               <NoteDetailContainer key={active.target.noteId} noteId={active.target.noteId} />
             </PaneFocusContext.Provider>
+          )}
+          {active?.target.kind === "draft" && (
+            <NewNoteForm
+              key={active.target.draftId}
+              tab={active.target.draftId}
+              projectId={active.target.projectId}
+            />
           )}
           {active?.target.kind === "file" && (
             <FileView key={active.target.path} path={active.target.path} />
@@ -134,7 +150,7 @@ export function Workspace({ routeTarget }: { routeTarget: Target }) {
   const narrow = useNarrow();
   const goto = useGoto();
 
-  const routeKey = routeTarget.kind === "note" ? `n${routeTarget.noteId}` : `f${routeTarget.path}`;
+  const routeKey = targetKey(routeTarget);
   useLayoutEffect(() => {
     workspace.syncTarget(routeTarget);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -148,8 +164,7 @@ export function Workspace({ routeTarget }: { routeTarget: Target }) {
   };
   const closeCurrent = () => {
     const { paneIndex, tab } = focusedTab();
-    if (!tab || !confirmClose(tab.target)) return;
-    workspace.close(paneIndex, tab.id);
+    if (!tab || !closeTab(paneIndex, tab)) return;
     goto(activeTarget(workspace.get()));
   };
   const showTab = (position: (index: number, count: number) => number) => {

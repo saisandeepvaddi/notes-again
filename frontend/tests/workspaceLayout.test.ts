@@ -1,7 +1,12 @@
 import { describe, expect, it } from "vitest";
 import {
   MAX_TABS,
+  draftTarget,
   fileTarget,
+  findTarget,
+  newDraftId,
+  noteTarget,
+  replaceTarget,
   openTarget,
   targetKey,
   activeNoteId,
@@ -140,5 +145,34 @@ describe("workspace tabs", () => {
     expect(repaired.panes[0].active).toBe("x");
     expect(repaired.focused).toBe(0);
     expect(repaired.ratio).toBe(0.8);
+  });
+});
+
+describe("draft tabs", () => {
+  it("never become a preview, so opening a note doesn't replace them", () => {
+    const id = newDraftId();
+    let state = openTarget(emptyWorkspace(), draftTarget(id), "replace");
+    state = openNote(state, 5, "replace");
+    expect(tabCount(state)).toBe(2);
+    expect(findTarget(state, draftTarget(id))).not.toBeNull();
+  });
+
+  it("are never closed to make room", () => {
+    const id = newDraftId();
+    let state = openTarget(emptyWorkspace(), draftTarget(id), "tab");
+    for (let i = 1; i <= MAX_TABS + 3; i++) state = openNote(state, i, "tab");
+    expect(tabCount(state)).toBe(MAX_TABS);
+    expect(findTarget(state, draftTarget(id))).not.toBeNull();
+  });
+
+  it("turn into the created note in place and survive a reload", () => {
+    const id = newDraftId();
+    let state = openNote(emptyWorkspace(), 1, "tab");
+    state = openTarget(state, draftTarget(id, 7), "tab");
+    const restored = sanitizeWorkspace(JSON.parse(JSON.stringify(state)));
+    expect(restored.panes[0].tabs[1].target).toEqual(draftTarget(id, 7));
+    state = replaceTarget(restored, draftTarget(id), noteTarget(9));
+    expect(ids(state)).toEqual([1, 9]);
+    expect(activeNoteId(state)).toBe(9);
   });
 });

@@ -45,6 +45,7 @@ export const SHORTCUTS = define({
     whileTyping: false,
   },
   "note.zen": { group: "On a note", label: "Zen mode", keys: ["mod+shift+f"] },
+  "tabs.new": { group: "Tabs", label: "New tab with an empty note", keys: ["alt+t"] },
   "tabs.close": { group: "Tabs", label: "Close the tab", keys: ["alt+w"] },
   "tabs.previous": { group: "Tabs", label: "Previous tab", keys: ["alt+["] },
   "tabs.next": { group: "Tabs", label: "Next tab", keys: ["alt+]"] },
@@ -67,6 +68,7 @@ export const FIXED: { group: ShortcutGroup; label: string; keys: string }[] = [
   { group: "On a note", label: "Leave the editor so single keys work", keys: "escape" },
   { group: "Notes list", label: "Clear the selection", keys: "escape" },
   { group: "Tabs", label: "Jump to a tab (1 to 9)", keys: "alt+1" },
+  { group: "Tabs", label: "New tab (desktop app)", keys: "mod+t" },
   { group: "Tabs", label: "Close the tab (desktop app)", keys: "mod+w" },
 ];
 

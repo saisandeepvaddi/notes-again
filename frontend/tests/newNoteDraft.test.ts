@@ -37,6 +37,15 @@ describe("new-note drafts", () => {
     expect(readNewNoteDraft(storage)).toEqual(draft);
   });
 
+  it("keeps each tab's draft apart", () => {
+    const storage = memoryStorage();
+    writeNewNoteDraft(storage, { ...emptyNewNoteDraft(), name: "One" }, undefined, "d1");
+    writeNewNoteDraft(storage, { ...emptyNewNoteDraft(), name: "Two" }, undefined, "d2");
+    expect(readNewNoteDraft(storage, "d1")?.name).toBe("One");
+    expect(readNewNoteDraft(storage, "d2")?.name).toBe("Two");
+    expect(readNewNoteDraft(storage)).toBeNull();
+  });
+
   it("removes storage when the draft is empty", () => {
     const storage = memoryStorage();
     writeNewNoteDraft(storage, { ...emptyNewNoteDraft(), name: "A draft" });

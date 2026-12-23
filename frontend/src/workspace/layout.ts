@@ -1,4 +1,7 @@
-export type Target = { kind: "note"; noteId: number } | { kind: "file"; path: string };
+export type Target =
+  | { kind: "note"; noteId: number }
+  | { kind: "file"; path: string }
+  | { kind: "draft"; draftId: string; projectId?: number };
 
 export interface Tab {
   id: string;
@@ -9,8 +12,15 @@ export interface Tab {
 
 export const noteTarget = (noteId: number): Target => ({ kind: "note", noteId });
 export const fileTarget = (path: string): Target => ({ kind: "file", path });
+export const DRAFT_ID = /^d[a-z0-9]{1,40}$/;
+export const draftTarget = (draftId: string, projectId?: number): Target =>
+  projectId ? { kind: "draft", draftId, projectId } : { kind: "draft", draftId };
 export const targetKey = (target: Target) =>
-  target.kind === "note" ? `note:${target.noteId}` : `file:${target.path}`;
+  target.kind === "note"
+    ? `note:${target.noteId}`
+    : target.kind === "file"
+      ? `file:${target.path}`
+      : `draft:${target.draftId}`;
 const sameTarget = (a: Target, b: Target) => targetKey(a) === targetKey(b);
 
 export interface Pane {
@@ -33,6 +43,8 @@ export const MAX_RATIO = 0.8;
 
 let counter = 0;
 const nextId = (prefix: string) => `${prefix}${Date.now().toString(36)}${(counter++).toString(36)}`;
+
+export const newDraftId = () => nextId("d");
 
 export const emptyWorkspace = (): WorkspaceState => ({
   panes: [{ id: nextId("p"), tabs: [], active: null }],
@@ -70,7 +82,9 @@ function trim(state: WorkspaceState): WorkspaceState {
   while (tabCount(next) > MAX_TABS) {
     let removed = false;
     for (const pane of next.panes) {
-      const victim = pane.tabs.find((tab) => !tab.pinned && tab.id !== pane.active);
+      const victim = pane.tabs.find(
+        (tab) => !tab.pinned && tab.target.kind !== "draft" && tab.id !== pane.active,
+      );
       if (victim) {
         next = {
           ...next,
@@ -100,7 +114,12 @@ function activate(state: WorkspaceState, paneIndex: number, tabId: string): Work
   };
 }
 
-export function openTarget(state: WorkspaceState, target: Target, how: OpenHow): WorkspaceState {
+export function openTarget(
+  state: WorkspaceState,
+  target: Target,
+  requested: OpenHow,
+): WorkspaceState {
+  const how = target.kind === "draft" && requested === "replace" ? "tab" : requested;
   const existing = findTarget(state, target);
   if (existing) return activate(state, existing.paneIndex, existing.tab.id);
 
@@ -153,6 +172,15 @@ export function openTarget(state: WorkspaceState, target: Target, how: OpenHow):
 
 export const openNote = (state: WorkspaceState, noteId: number, how: OpenHow) =>
   openTarget(state, noteTarget(noteId), how);
+
+export function replaceTarget(state: WorkspaceState, from: Target, to: Target): WorkspaceState {
+  const found = findTarget(state, from);
+  if (!found) return state;
+  return withPane(state, found.paneIndex, (pane) => ({
+    ...pane,
+    tabs: pane.tabs.map((tab) => (tab.id === found.tab.id ? { ...tab, target: to } : tab)),
+  }));
+}
 
 export function closeTab(state: WorkspaceState, paneIndex: number, tabId: string): WorkspaceState {
   const pane = state.panes[paneIndex];
@@ -284,6 +312,23 @@ export function setRatio(state: WorkspaceState, ratio: number): WorkspaceState {
   return Math.abs(clamped - state.ratio) < 0.001 ? state : { ...state, ratio: clamped };
 }
 
+function sanitizeTarget(tab: unknown): Target | null {
+  const raw = tab as { noteId?: unknown; target?: Record<string, unknown> } | null;
+  const target = raw?.target ?? { kind: "note", noteId: raw?.noteId };
+  const positive = (value: unknown): value is number =>
+    Number.isSafeInteger(value) && (value as number) > 0;
+  if (target.kind === "file" && typeof target.path === "string") return fileTarget(target.path);
+  if (target.kind === "note" && positive(target.noteId)) return noteTarget(target.noteId);
+  if (
+    target.kind === "draft" &&
+    typeof target.draftId === "string" &&
+    DRAFT_ID.test(target.draftId)
+  ) {
+    return draftTarget(target.draftId, positive(target.projectId) ? target.projectId : undefined);
+  }
+  return null;
+}
+
 export function sanitizeWorkspace(value: unknown): WorkspaceState {
   try {
     const raw = value as Partial<WorkspaceState> | null;
@@ -294,24 +339,13 @@ export function sanitizeWorkspace(value: unknown): WorkspaceState {
     const panes: Pane[] = raw.panes.map((pane) => {
       const tabs: Tab[] = [];
       for (const tab of Array.isArray(pane?.tabs) ? pane.tabs : []) {
-        const legacy = tab as unknown as { noteId?: unknown; target?: Target };
-        const target: Target | null = legacy?.target
-          ? legacy.target.kind === "file" && typeof legacy.target.path === "string"
-            ? fileTarget(legacy.target.path)
-            : legacy.target.kind === "note" &&
-                Number.isSafeInteger(legacy.target.noteId) &&
-                legacy.target.noteId > 0
-              ? noteTarget(legacy.target.noteId)
-              : null
-          : Number.isSafeInteger(legacy?.noteId) && (legacy.noteId as number) > 0
-            ? noteTarget(legacy.noteId as number)
-            : null;
+        const target = sanitizeTarget(tab);
         if (
           tab &&
           target &&
           typeof tab.id === "string" &&
           !seen.has(targetKey(target)) &&
-          tabs.length < MAX_TABS
+          (tabs.length < MAX_TABS || target.kind === "draft")
         ) {
           seen.add(targetKey(target));
           tabs.push({ id: tab.id, target, pinned: !!tab.pinned, preview: !!tab.preview });

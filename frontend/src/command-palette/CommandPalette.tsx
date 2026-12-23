@@ -1,3 +1,4 @@
+import { useOpenNewTab } from "@/workspace/useOpenNewTab";
 import { useNewNoteSearch } from "@/notes/useNewNoteSearch";
 import { helpStore } from "@/shortcuts/store";
 import { Kbd } from "@/shortcuts/Keys";
@@ -73,6 +74,7 @@ function matchesTerms(command: PaletteCommand, terms: string[]) {
 function useAppCommands(): AppCommand[] {
   const navigate = useNavigate();
   const newNoteSearch = useNewNoteSearch();
+  const openNewTab = useOpenNewTab();
   const { setTheme } = useTheme();
   const { toggleSidebar } = useSidebar();
   const sidebarKey = useShortcutLabel("app.sidebar");
@@ -95,6 +97,14 @@ function useAppCommands(): AppCommand[] {
       icon: PlusIcon,
       keywords: "create add write",
       run: () => navigate({ to: "/notes/new", search: newNoteSearch }),
+    },
+    {
+      id: "new-tab",
+      section: go,
+      label: "New tab",
+      icon: PlusIcon,
+      keywords: "new empty blank note create",
+      run: openNewTab,
     },
     {
       id: "go-notes",

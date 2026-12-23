@@ -613,6 +613,7 @@ export function NoteDetail({ note }: NoteDetailProps) {
             <div data-zen-hide className="flex items-center">
               <Button
                 size="icon"
+                className="@max-[32rem]:size-6"
                 variant="ghost"
                 aria-label={attaching ? "Attaching…" : "Attach"}
                 title="Attach a file"
@@ -623,6 +624,7 @@ export function NoteDetail({ note }: NoteDetailProps) {
               </Button>
               <Button
                 size="icon"
+                className="@max-[32rem]:size-6"
                 variant="ghost"
                 aria-label="Link note"
                 title="Link a note"
@@ -694,6 +696,7 @@ export function NoteDetail({ note }: NoteDetailProps) {
                 render={
                   <Button
                     size="icon"
+                    className="@max-[32rem]:size-6"
                     variant="ghost"
                     aria-label="More note actions"
                     title="More note actions"

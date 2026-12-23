@@ -108,6 +108,7 @@ export function DisplayMenu({ display, onChange, onReset }: Props) {
         render={
           <Button
             size="icon"
+            className="@max-[32rem]:size-6"
             variant={customised ? "secondary" : "ghost"}
             aria-label="Display options"
             title="Display options for this note"

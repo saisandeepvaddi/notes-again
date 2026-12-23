@@ -1,5 +1,6 @@
 import { TextAaIcon } from "@phosphor-icons/react";
 import { useState } from "react";
+import { FontPicker } from "@/components/FontPicker";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Separator } from "@/components/ui/separator";
@@ -106,12 +107,12 @@ export function DisplayMenu({ display, onChange, onReset }: Props) {
       <PopoverTrigger
         render={
           <Button
-            size="icon-sm"
+            size="icon"
             variant={customised ? "secondary" : "ghost"}
             aria-label="Display options"
             title="Display options for this note"
           >
-            <TextAaIcon />
+            <TextAaIcon className="size-5" />
           </Button>
         }
       />
@@ -124,6 +125,10 @@ export function DisplayMenu({ display, onChange, onReset }: Props) {
           <p className="text-xs text-muted-foreground">
             Applies to this note only. Your defaults live in Settings.
           </p>
+        </div>
+        <div className="flex flex-col gap-1">
+          <p className="text-xs text-muted-foreground">Font</p>
+          <FontPicker value={font} onChange={(value) => onChange({ font: value })} />
         </div>
         <div role="radiogroup" aria-label="Layout" className="grid grid-cols-3 gap-1">
           {READING_PRESETS.map((preset) => (
@@ -185,13 +190,6 @@ export function DisplayMenu({ display, onChange, onReset }: Props) {
             }
           />
         </div>
-        <Segmented
-          label="Font"
-          value={font}
-          options={["sans", "serif"] as const}
-          names={{ sans: "Sans", serif: "Serif" }}
-          onChange={(value) => onChange({ font: value })}
-        />
         <Segmented
           label="Alignment"
           value={align}

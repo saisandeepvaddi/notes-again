@@ -238,7 +238,7 @@ This was extracted from the shipped implementation (shadcn `base-mira` style on 
 
 - One accent hue (152°, green ink) carries primary, ring, active nav, links, selection and the caret; neutrals are warm paper (60–85°), never tinted with the accent.
 - Flat by default: a hairline ring (`ring-1 ring-foreground/10`) defines docked containers; shadow appears only on content that floats.
-- Geist for the interface; the reading font (Geist or Literata, chosen per device in Settings → Appearance) only for note titles and note bodies.
+- Geist for the interface; the reading font (chosen per device in Settings → Appearance, or per note in the Aa menu) only for note titles and note bodies.
 - Dense, compact control sizing (20–32px controls, 12px base text) for a keyboard-and-mouse power user, compensated to 44px only on coarse pointers.
 - Pill-shaped badges and tinted chips carry all semantic status color (difficulty, recall rating, review state); text and surfaces stay paper and ink.
 
@@ -283,7 +283,7 @@ Two families with separate jobs: warm paper neutrals (hue 60–85°, chroma ≤ 
 ## Typography
 
 **Interface Font:** Geist Variable (`@fontsource-variable/geist`, fallback `sans-serif`)
-**Reading Font:** `--reading-font`: Geist Variable by default, Literata Variable (`@fontsource-variable/literata`, fallback `serif`) when the device picks serif. Stored per device in localStorage by `frontend/src/lib/readingFont.ts` and applied as `data-reading-font` on `<html>` by an init script before first paint.
+**Reading Font:** `--reading-font`: Geist by default. `frontend/src/lib/readingFont.ts` lists the included open fonts (Geist, Inter, Figtree, Source Sans 3, Atkinson Hyperlegible Next, Lexend, Literata, Source Serif 4, Newsreader, Lora, Geist Mono), all bundled through `@fontsource-variable/*` and never loaded from a font service, plus fonts already installed on the device (`device:<name>`). The device default lives in localStorage; a note can override it (`noteDisplay.ts`). Pick fonts with `FontPicker`.
 **Mono Font:** Geist Mono Variable (`@fontsource-variable/geist-mono`, fallback `ui-monospace, monospace`)
 
 **Character:** A working notebook, not a marketing page. Geist runs the interface: dense, neutral, functional. The reading font is the user's own choice for their own writing, so a note can read as clean sans or as a calmer serif page without the chrome around it changing.

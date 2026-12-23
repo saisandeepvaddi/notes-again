@@ -4,6 +4,18 @@
 @import "@fontsource-variable/geist";
 @import "@fontsource-variable/geist-mono";
 @import "@fontsource-variable/literata";
+@import "@fontsource-variable/literata/wght-italic.css";
+@import "@fontsource-variable/inter";
+@import "@fontsource-variable/figtree";
+@import "@fontsource-variable/source-sans-3";
+@import "@fontsource-variable/atkinson-hyperlegible-next";
+@import "@fontsource-variable/lexend";
+@import "@fontsource-variable/source-serif-4";
+@import "@fontsource-variable/source-serif-4/wght-italic.css";
+@import "@fontsource-variable/newsreader";
+@import "@fontsource-variable/newsreader/wght-italic.css";
+@import "@fontsource-variable/lora";
+@import "@fontsource-variable/lora/wght-italic.css";
 
 @custom-variant dark (&:is(.dark *));
 
@@ -96,13 +108,11 @@
   --sidebar-ring: oklch(0.62 0.11 152);
 }
 
-:is(:root, .note-page)[data-reading-font="serif"] {
+:root[data-reading-font="serif"] {
   --reading-font: "Literata Variable", serif;
-  --font-reading: var(--reading-font);
 }
 
-.note-page[data-reading-font="sans"] {
-  --reading-font: "Geist Variable", sans-serif;
+:is(:root, .note-page)[data-reading-font] {
   --font-reading: var(--reading-font);
 }
 

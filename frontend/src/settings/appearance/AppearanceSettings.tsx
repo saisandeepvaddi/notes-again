@@ -1,7 +1,7 @@
+import { FontPicker } from "@/components/FontPicker";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import type { NoteAlign } from "@/lib/noteLayout";
-import type { ReadingFont } from "@/lib/readingFont";
 import { cn } from "@/lib/utils";
 import ThemeToggle from "@/theme/ThemeToggle";
 import {
@@ -21,26 +21,6 @@ import {
 import { useNoteLayout } from "./useNoteLayout";
 import { useReadingPrefs } from "./useReadingPrefs";
 import { useReadingFont } from "./useReadingFont";
-
-const READING_FONT_OPTIONS: {
-  value: ReadingFont;
-  label: string;
-  description: string;
-  previewClassName: string;
-}[] = [
-  {
-    value: "sans",
-    label: "Sans-serif",
-    description: "Compact and even. Suits notes full of code.",
-    previewClassName: "font-sans",
-  },
-  {
-    value: "serif",
-    label: "Serif",
-    description: "Bookish and calm. Easier on long passages.",
-    previewClassName: "font-serif",
-  },
-];
 
 const NOTE_ALIGN_OPTIONS: { value: NoteAlign; label: string; icon: typeof TextAlignLeftIcon }[] = [
   { value: "center", label: "Centered", icon: TextAlignCenterIcon },
@@ -197,37 +177,12 @@ export function AppearanceSettings() {
             Reading font
           </p>
           <p className="text-xs text-muted-foreground">
-            Used for note titles and note text. The rest of the app stays sans-serif. Saved on this
-            device.
+            Used for note titles and note text. The rest of the app keeps its own font. Pick one
+            that comes with the app or one installed on this device. Saved on this device.
           </p>
         </div>
-        <div
-          role="radiogroup"
-          aria-labelledby="reading-font-label"
-          className="grid gap-2 sm:grid-cols-2"
-        >
-          {READING_FONT_OPTIONS.map((option) => (
-            <button
-              key={option.value}
-              type="button"
-              role="radio"
-              aria-checked={readingFont === option.value}
-              onClick={() => setReadingFont(option.value)}
-              className={cn(
-                "flex flex-col gap-2 rounded-lg border p-3 text-left transition-colors outline-none hover:bg-muted/50 focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/30",
-                readingFont === option.value && "border-primary bg-primary/5 hover:bg-primary/5",
-              )}
-            >
-              <span className="flex flex-col">
-                <span className="text-xs font-medium">{option.label}</span>
-                <span className="text-xs text-muted-foreground">{option.description}</span>
-              </span>
-              <span className={cn("text-sm leading-relaxed", option.previewClassName)}>
-                {PREVIEW_TEXT}
-              </span>
-            </button>
-          ))}
-        </div>
+        <FontPicker value={readingFont} onChange={setReadingFont} className="max-w-72" />
+        <p className="font-reading text-base leading-relaxed">{PREVIEW_TEXT}</p>
       </div>
       <div className="flex flex-col gap-3">
         <div>

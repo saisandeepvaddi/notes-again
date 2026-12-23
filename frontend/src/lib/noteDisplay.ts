@@ -9,7 +9,7 @@ import {
 } from "./readingPrefs";
 import type { CSSProperties } from "react";
 import type { NoteAlign } from "./noteLayout";
-import type { ReadingFont } from "./readingFont";
+import { fontStack, parseReadingFont, type ReadingFont } from "./readingFont";
 
 export type NoteBorder = "on" | "off";
 
@@ -34,7 +34,7 @@ export function sanitizeNoteDisplay(value: unknown): NoteDisplay {
     line: pick(raw.line, LINE_HEIGHTS),
     gap: pick(raw.gap, PARAGRAPH_GAPS),
     numbers: pick(raw.numbers, LINE_NUMBERS),
-    font: pick(raw.font, ["sans", "serif"] as const),
+    font: parseReadingFont(raw.font),
     align: pick(raw.align, ["center", "left", "full"] as const),
     border: pick(raw.border, ["on", "off"] as const),
     width:
@@ -71,6 +71,9 @@ export function setNoteDisplay(uid: string, display: NoteDisplay) {
 }
 
 export function displayAttributes(display: NoteDisplay) {
+  const style: Record<string, string> = {};
+  if (display.width !== undefined) style["--note-measure"] = `${clampWidth(display.width)}rem`;
+  if (display.font !== undefined) style["--reading-font"] = fontStack(display.font);
   return {
     "data-measure": display.measure,
     "data-text-size": display.size,
@@ -80,9 +83,6 @@ export function displayAttributes(display: NoteDisplay) {
     "data-reading-font": display.font,
     "data-note-align": display.align,
     "data-note-border": display.border,
-    style:
-      display.width === undefined
-        ? undefined
-        : ({ "--note-measure": `${clampWidth(display.width)}rem` } as CSSProperties),
+    style: Object.keys(style).length ? (style as CSSProperties) : undefined,
   };
 }

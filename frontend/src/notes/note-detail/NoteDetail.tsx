@@ -612,23 +612,23 @@ export function NoteDetail({ note }: NoteDetailProps) {
           {viewMode === "read" ? null : (
             <div data-zen-hide className="flex items-center">
               <Button
-                size="icon-sm"
+                size="icon"
                 variant="ghost"
                 aria-label={attaching ? "Attaching…" : "Attach"}
                 title="Attach a file"
                 disabled={attaching}
                 onClick={() => fileInput.current?.click()}
               >
-                <PaperclipIcon />
+                <PaperclipIcon className="size-4" />
               </Button>
               <Button
-                size="icon-sm"
+                size="icon"
                 variant="ghost"
                 aria-label="Link note"
                 title="Link a note"
                 onClick={() => setLinkOpen(true)}
               >
-                <LinkSimpleIcon />
+                <LinkSimpleIcon className="size-4" />
               </Button>
             </div>
           )}
@@ -693,12 +693,12 @@ export function NoteDetail({ note }: NoteDetailProps) {
               <PopoverTrigger
                 render={
                   <Button
-                    size="icon-sm"
+                    size="icon"
                     variant="ghost"
                     aria-label="More note actions"
                     title="More note actions"
                   >
-                    <DotsThreeIcon />
+                    <DotsThreeIcon className="size-4.5" />
                   </Button>
                 }
               />

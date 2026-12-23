@@ -1,17 +1,39 @@
 import { expect, test } from "@playwright/test";
+import { createNote, uniqueName } from "./support/api";
 
 test.describe("appearance settings", () => {
-  test("the reading font choice applies to notes and survives a reload", async ({ page }) => {
+  test("the reading font choice applies to notes and survives a reload", async ({
+    page,
+    request,
+  }) => {
+    const note = await createNote(request, { name: uniqueName("Font"), content: "Body text" });
     await page.goto("/settings?section=appearance");
+    await page.getByRole("combobox", { name: "Font" }).click();
+    await page.getByRole("option", { name: "Newsreader" }).click();
 
-    await page.getByRole("radio", { name: /^Serif/ }).click();
-    await expect(page.locator("html")).toHaveAttribute("data-reading-font", "serif");
+    const body = page.locator(".note-page .markdown-content").first();
+    await page.goto(`/notes/${note.id}`);
+    await expect(body).toHaveCSS("font-family", /^"Newsreader Variable"/);
 
-    await page.goto("/notes");
-    await expect(page.locator("html")).toHaveAttribute("data-reading-font", "serif");
+    await page.getByRole("button", { name: "Display options" }).click();
+    await page.getByRole("combobox", { name: "Font" }).click();
+    await page.getByRole("option", { name: "Geist", exact: true }).click();
+    await expect(body).toHaveCSS("font-family", /^"Geist Variable"/);
+    await page.reload();
+    await expect(body).toHaveCSS("font-family", /^"Geist Variable"/);
 
-    await page.goto("/settings");
-    await page.getByRole("radio", { name: /^Sans-serif/ }).click();
+    await page.getByRole("button", { name: "Display options" }).click();
+    await page.getByRole("button", { name: "Use my defaults" }).click();
+    await expect(body).toHaveCSS("font-family", /^"Newsreader Variable"/);
+  });
+
+  test("a font that isn't installed is refused by name", async ({ page }) => {
+    await page.goto("/settings?section=appearance");
+    await page.getByRole("combobox", { name: "Font" }).click();
+    await page.getByRole("option", { name: "Other font…" }).click();
+    await page.getByRole("textbox", { name: "Font name" }).fill("No Such Font 123");
+    await page.getByRole("button", { name: "Use", exact: true }).click();
+    await expect(page.getByRole("alert")).toContainText("No Such Font 123");
     await expect(page.locator("html")).toHaveAttribute("data-reading-font", "sans");
   });
 

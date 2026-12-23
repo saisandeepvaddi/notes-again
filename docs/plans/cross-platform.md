@@ -120,6 +120,7 @@ Web and desktop features that mobile does not have yet. Mobile follows on a slow
 - Exporting and importing the library as a ZIP of Markdown files (the phone still exports JSON).
 - Opening Markdown files from the Files app and `notesagain://` links on the phone (desktop only for now).
 - Per-note display options, reading layout presets and zen mode.
+- The wider choice of reading fonts and fonts installed on the device; the phone has Sans and Serif.
 - The Source view of a note (the phone has Edit and Read).
 - The extension's capture defaults live in the extension only and need nothing from mobile.
 - Review session end: the "When they come back" list of rated notes and their next review times.

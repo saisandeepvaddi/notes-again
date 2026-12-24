@@ -112,7 +112,7 @@ with comments.
 | `BIND_ADDRESS` | `127.0.0.1` | `0.0.0.0` lets other devices on the network connect |
 | `HOST_PORT` | `8000` | Port on the host |
 | `AUTH_MODE` | `local` | `local`, `none`, `firebase`, `proxy` or `cloudflare-access`; see [Sign-in](#sign-in) |
-| `WEB_UI` | `on` | `off` serves only the API, for a server that just syncs the desktop and mobile apps; `/` then shows a short page saying so |
+| `WEB_UI` | `on` | `off` only syncs the desktop and mobile apps and closes everything else; see [Sync-only server](#sync-only-server) |
 | `TRUSTED_PROXIES` | this machine | Addresses or networks of your reverse proxy, comma-separated; see [Reaching it from other devices](#reaching-it-from-other-devices) |
 | `ADMIN_USERNAME`, `ADMIN_PASSWORD` | | Create the account with these instead of a temporary password (first start only) |
 | `BACKUP_INTERVAL_HOURS` | `24` | How often to take a local snapshot; `0` turns snapshots off |
@@ -125,6 +125,25 @@ with comments.
 `LITESTREAM_SECRET_ACCESS_KEY` also accept a `_FILE` variant (for example
 `ADMIN_PASSWORD_FILE=/run/secrets/admin_password`) that reads the value from a
 file, for use with Docker secrets.
+
+### Sync-only server
+
+If you read and write notes in the desktop and mobile apps, set `WEB_UI=off`.
+The server then answers only sign-in, sync and `/healthz`. The web app and the
+rest of the API (search, export, database download, AI, tokens) return 404, so
+there is much less to attack.
+
+- Connect each device in its Settings → Sync with your username and password.
+  Set `ADMIN_USERNAME` and `ADMIN_PASSWORD` before the first start, or use the
+  password the server prints.
+- On the internet, always put it behind an HTTPS reverse proxy or tunnel (see
+  [Reaching it from other devices](#reaching-it-from-other-devices)). The proxy
+  encrypts your password and notes, and drops slow or half-open connections,
+  which Notes Again itself doesn't time out.
+- The browser extension and AI agents can't use a sync-only server; connect
+  them to the desktop app instead.
+- If you lose a device, run `reset-login` (see [Locked out](#locked-out)). It
+  signs every device out.
 
 ### Updating
 
@@ -155,7 +174,7 @@ Choose with `AUTH_MODE`. **Most people should keep the default, `local`.**
 | `AUTH_MODE` | Use it when |
 | --- | --- |
 | `local` (default) | Almost always. Notes Again asks for its own username and password (stored scrypt-hashed; signing in sets an HttpOnly session cookie). Works on its own, and behind any reverse proxy or tunnel. |
-| `none` | The network is the lock: it runs on your own computer, or is reachable only over your VPN or Tailscale network. |
+| `none` | The network is the lock: it runs on your own computer, or is reachable only over your home network, VPN or Tailscale. Requests from a public address or through a public hostname are refused; see [No login](#no-login). |
 | `proxy` | You already put a login page in front of your self-hosted apps with Authelia, Authentik, oauth2-proxy or Tailscale Serve. See [Sign-in through your proxy](#sign-in-through-your-proxy). |
 | `cloudflare-access` | You already protect this hostname with a Cloudflare Access application. See [Cloudflare Access](#cloudflare-access). |
 | `firebase` | You want accounts managed in a Firebase project. See [firebase-auth.md](firebase-auth.md). |
@@ -184,6 +203,22 @@ shows its own login page for that hostname.
 `proxy` and `cloudflare-access`, even if the provider lets more people sign in.
 In `proxy` mode it is compared with the header value.
 
+### No login
+
+With `AUTH_MODE=none`, or login turned off in Settings, notes open without a
+password only when the request comes from this machine or a private network
+address, and uses a private name (`localhost`, an IP address, or a name such
+as `nas.local` or `box.example.ts.net`). From anywhere else:
+
+- `AUTH_MODE=none` refuses the request.
+- Login turned off in Settings still asks for the last username and password.
+  If you don't know them, run `reset-login`.
+
+This includes a reverse proxy with a public hostname, even if the proxy has its
+own login. Use `local`, or `proxy` if it passes on who signed in. A proxy that
+hides both the hostname and the visitor's address looks like your own network,
+so never put a public proxy in front of a server with no login.
+
 ### First launch
 
 The first start creates an `admin` account with a random password and prints
@@ -193,7 +228,7 @@ finished. After you sign in, a setup screen asks you to choose:
 - **Username & password**: set your own. Change them later in Settings → Sign-in;
   phones and desktop apps then need to sign in again, and AI agents need a new
   token.
-- **No login**: turns login off. Turn it back on in Settings.
+- **No login**: turns login off for your own network. Turn it back on in Settings.
 - **Firebase**: links to the Firebase guide. The server keeps using the
   temporary password until you restart it with `AUTH_MODE=firebase`.
 

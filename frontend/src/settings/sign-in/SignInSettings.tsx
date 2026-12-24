@@ -133,8 +133,9 @@ export function SignInSettings() {
     body = (
       <>
         <Description>
-          Login is off. Anyone who can open this address can read and change your notes. Set a
-          username and password to turn it back on.
+          Login is off. Anyone on this server's network can read and change your notes; from
+          anywhere else it still asks for the last password. Set a username and password to turn it
+          back on.
         </Description>
         <CredentialsForm
           initialUsername="admin"

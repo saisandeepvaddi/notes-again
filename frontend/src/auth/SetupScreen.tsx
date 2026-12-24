@@ -49,12 +49,12 @@ export default function SetupScreen({ username }: { username: string }) {
             </TabsContent>
             <TabsContent value="none" className="flex flex-col gap-3">
               <p className="text-sm">
-                Anyone who can open this address can read and change your notes.
+                Anyone on this server's network can read and change your notes.
               </p>
               <p className="text-xs text-muted-foreground">
-                Only pick this when the server is reachable from this computer alone, or sits behind
-                something that already asks for a login, such as a VPN or your reverse proxy. You
-                can turn login back on in Settings.
+                Only pick this when everyone on that network may see your notes, such as this
+                computer alone or your own VPN. Anywhere else, the server keeps asking for a login.
+                You can turn login back on in Settings.
               </p>
               {disableError ? <p className="text-sm text-destructive">{disableError}</p> : null}
               <Button

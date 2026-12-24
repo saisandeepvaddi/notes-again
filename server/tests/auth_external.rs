@@ -395,6 +395,17 @@ async fn with_the_web_ui_off_the_server_only_syncs() {
     assert!(!home.text().contains("<title>app</title>"));
     assert_eq!(app.get("/notes/42").send().await.code(), 404);
     assert_eq!(app.get("/favicon.svg").send().await.code(), 404);
-    assert_eq!(app.get("/api/projects/list").send().await.code(), 200);
+    for path in [
+        "/api/projects/list",
+        "/api/notes/list",
+        "/api/search?q=a",
+        "/api/system/database",
+        "/ai-signin/callback",
+    ] {
+        assert_eq!(app.get(path).send().await.code(), 404, "{path}");
+    }
+    let export = app.post("/api/export/files").json(json!({}));
+    assert_eq!(export.send().await.code(), 404);
+    assert_eq!(app.get("/api/sync/pull?since=0").send().await.code(), 200);
     assert_eq!(app.get("/healthz").send().await.code(), 200);
 }

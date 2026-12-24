@@ -1,3 +1,4 @@
+use std::net::IpAddr;
 use std::sync::LazyLock;
 use std::time::{Duration as StdDuration, Instant};
 
@@ -184,31 +185,28 @@ async fn revoke_session(conn: &mut Conn, token: &str) -> Result<(), sqlx::Error>
     Ok(())
 }
 
-fn login_blocked(state: &AppState, key: &str) -> bool {
-    let mut failures = state.login_failures.lock().unwrap();
-    let recent: Vec<Instant> = failures
-        .get(key)
-        .map(|times| {
-            times
-                .iter()
-                .copied()
-                .filter(|t| t.elapsed() < FAILED_LOGIN_WINDOW)
-                .collect()
-        })
-        .unwrap_or_default();
-    let blocked = recent.len() >= MAX_FAILED_LOGINS;
-    failures.insert(key.to_string(), recent);
-    blocked
+fn attempt_key(client: Option<&str>) -> String {
+    match client.and_then(|c| c.parse::<IpAddr>().ok()) {
+        Some(IpAddr::V6(ip)) if ip.to_ipv4_mapped().is_none() => {
+            format!("{:x?}", &ip.segments()[..4])
+        }
+        Some(ip) => ip.to_canonical().to_string(),
+        None => "unknown".into(),
+    }
 }
 
-fn record_failed_login(state: &AppState, key: &str) {
-    state
-        .login_failures
-        .lock()
-        .unwrap()
-        .entry(key.to_string())
-        .or_default()
-        .push(Instant::now());
+fn count_attempt(state: &AppState, key: &str) -> bool {
+    let mut failures = state.login_failures.lock().unwrap();
+    failures.retain(|_, times| {
+        times.retain(|t| t.elapsed() < FAILED_LOGIN_WINDOW);
+        !times.is_empty()
+    });
+    let times = failures.entry(key.to_string()).or_default();
+    if times.len() >= MAX_FAILED_LOGINS {
+        return false;
+    }
+    times.push(Instant::now());
+    true
 }
 
 fn clear_failed_logins(state: &AppState, key: &str) {
@@ -247,7 +245,7 @@ async fn auth_status(
     headers: HeaderMap,
 ) -> ApiResult<Json<AuthStatus>> {
     let mut conn = state.db.acquire().await?;
-    let mode = super::effective_mode(&state, &mut conn).await?;
+    let mode = super::request_mode(&state, &mut conn, &meta).await?;
     let mut status = AuthStatus {
         mode,
         configured_mode: state.config.auth_mode,
@@ -258,7 +256,7 @@ async fn auth_status(
         logout_url: None,
     };
     match mode {
-        AuthMode::None => status.authenticated = true,
+        AuthMode::None => status.authenticated = meta.private,
         AuthMode::Local => {
             let record = get_local_auth(&mut conn).await?;
             let identity = super::local_identity(&state, &mut conn, &headers).await?;
@@ -339,33 +337,40 @@ struct LoginBody {
 
 async fn verify_login(
     state: &AppState,
-    conn: &mut Conn,
     body: &LoginBody,
     meta: &RequestMeta,
-) -> ApiResult<()> {
+) -> ApiResult<sqlx::Transaction<'static, sqlx::Sqlite>> {
     check_len("username", &body.username, 100)?;
     check_len("password", &body.password, 500)?;
     require_local_mode(state)?;
-    let key = meta.client.clone().unwrap_or_else(|| "unknown".into());
-    if login_blocked(state, &key) {
+    let key = attempt_key(meta.client.as_deref());
+    if !count_attempt(state, &key) {
         return Err(ApiError::new(
             StatusCode::TOO_MANY_REQUESTS,
             "Too many failed attempts. Try again in a few minutes.",
         ));
     }
-    let record = get_local_auth(conn).await?;
+    let record = get_local_auth(&mut *state.db.acquire().await?).await?;
+    let checked_hash = record.as_ref().map(|r| r.password_hash.clone());
     let (username, password) = (body.username.clone(), body.password.clone());
+    let slot = state.password_checks.clone().acquire_owned().await;
     let ok = tokio::task::spawn_blocking(move || {
+        let _slot = slot;
         check_credentials(record.as_ref(), &username, &password)
     })
     .await
     .unwrap_or(false);
+    let wrong = || ApiError::unauthorized("Wrong username or password");
     if !ok {
-        record_failed_login(state, &key);
-        return Err(ApiError::unauthorized("Wrong username or password"));
+        return Err(wrong());
+    }
+    let mut tx = state.db.begin_with(BEGIN_WRITE).await?;
+    let current = get_local_auth(&mut tx).await?.map(|r| r.password_hash);
+    if current != checked_hash {
+        return Err(wrong());
     }
     clear_failed_logins(state, &key);
-    Ok(())
+    Ok(tx)
 }
 
 async fn login(
@@ -373,8 +378,7 @@ async fn login(
     Meta(meta): Meta,
     Body(body): Body<LoginBody>,
 ) -> ApiResult<Response> {
-    let mut tx = state.db.begin_with(BEGIN_WRITE).await?;
-    verify_login(&state, &mut tx, &body, &meta).await?;
+    let mut tx = verify_login(&state, &body, &meta).await?;
     let token = create_session(&mut tx).await?;
     tx.commit().await?;
     Ok((
@@ -394,8 +398,7 @@ async fn login_for_token(
         .clone()
         .unwrap_or_else(|| "Mobile app".into());
     check_len("device_name", &device, 80)?;
-    let mut tx = state.db.begin_with(BEGIN_WRITE).await?;
-    verify_login(&state, &mut tx, &body, &meta).await?;
+    let mut tx = verify_login(&state, &body, &meta).await?;
     let name = if device.trim().is_empty() {
         "Mobile app"
     } else {
@@ -456,11 +459,16 @@ async fn update_local_auth(
     check_opt_len("password", body.password.as_deref(), 500)?;
     check_opt_len("current_password", body.current_password.as_deref(), 500)?;
     require_local_mode(&state)?;
+    if !body.enabled && !meta.private {
+        return Err(ApiError::forbidden(
+            "Login can only be turned off from the server's own network",
+        ));
+    }
     let mut tx = state.db.begin_with(BEGIN_WRITE).await?;
     let Some(record) = get_local_auth(&mut tx).await? else {
         return Err(ApiError::conflict("Sign-in isn't initialised yet"));
     };
-    if record.enabled {
+    if record.enabled || !meta.private {
         if super::local_identity(&state, &mut tx, &headers)
             .await?
             .is_none()

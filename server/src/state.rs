@@ -13,6 +13,7 @@ pub struct Inner {
     pub db: Pool,
     pub config: Config,
     pub login_failures: Mutex<HashMap<String, Vec<Instant>>>,
+    pub password_checks: Arc<tokio::sync::Semaphore>,
     pub jwks: JwksCache,
     pub http: reqwest::Client,
     pub sync_lock: tokio::sync::Mutex<()>,
@@ -43,6 +44,7 @@ impl AppState {
             db,
             config,
             login_failures: Mutex::new(HashMap::new()),
+            password_checks: Arc::new(tokio::sync::Semaphore::new(2)),
             jwks: JwksCache::default(),
             http: reqwest::Client::builder()
                 .timeout(std::time::Duration::from_secs(10))

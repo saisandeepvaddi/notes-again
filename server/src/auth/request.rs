@@ -3,13 +3,25 @@ use std::net::{IpAddr, SocketAddr};
 use axum::extract::ConnectInfo;
 use axum::http::HeaderMap;
 use axum::http::request::Parts;
+use axum::http::uri::Authority;
 use ipnet::IpNet;
+
+const PRIVATE_SUFFIXES: [&str; 7] = [
+    ".localhost",
+    ".local",
+    ".lan",
+    ".home",
+    ".home.arpa",
+    ".internal",
+    ".ts.net",
+];
 
 #[derive(Clone, Debug)]
 pub struct RequestMeta {
     pub peer: Option<String>,
     pub client: Option<String>,
     pub scheme: String,
+    pub private: bool,
 }
 
 fn parse_ip(host: &str) -> Option<IpAddr> {
@@ -48,12 +60,56 @@ pub fn header<'a>(headers: &'a HeaderMap, name: &str) -> Option<&'a str> {
     headers.get(name).and_then(|v| v.to_str().ok())
 }
 
+fn is_private_ip(ip: IpAddr) -> bool {
+    match ip.to_canonical() {
+        IpAddr::V4(ip) => {
+            let [a, b, ..] = ip.octets();
+            ip.is_loopback()
+                || ip.is_private()
+                || ip.is_link_local()
+                || (a == 100 && (64..128).contains(&b))
+        }
+        IpAddr::V6(ip) => ip.is_loopback() || ip.is_unique_local() || ip.is_unicast_link_local(),
+    }
+}
+
+fn is_private_host(host: &str) -> bool {
+    let Ok(authority) = host.parse::<Authority>() else {
+        return false;
+    };
+    let name = authority.host().trim_end_matches('.').to_lowercase();
+    match parse_ip(&name) {
+        Some(ip) => is_private_ip(ip),
+        None => !name.contains('.') || PRIVATE_SUFFIXES.iter().any(|s| name.ends_with(s)),
+    }
+}
+
+fn from_private_network(parts: &Parts, peer: Option<IpAddr>) -> bool {
+    let all = |name: &str, check: &dyn Fn(&str) -> bool| {
+        parts.headers.get_all(name).iter().all(|value| {
+            value
+                .to_str()
+                .is_ok_and(|text| text.split(',').all(|item| check(item.trim())))
+        })
+    };
+    let private_ip = |text: &str| parse_ip(text).is_some_and(is_private_ip);
+    peer.is_none_or(is_private_ip)
+        && parts.uri.host().is_none_or(is_private_host)
+        && ["x-forwarded-for", "x-real-ip", "cf-connecting-ip"]
+            .iter()
+            .all(|name| all(name, &private_ip))
+        && ["host", "x-forwarded-host"]
+            .iter()
+            .all(|name| all(name, &is_private_host))
+}
+
 impl RequestMeta {
     pub fn from_parts(parts: &Parts, trusted: &[String]) -> RequestMeta {
-        let peer = parts
+        let address = parts
             .extensions
             .get::<ConnectInfo<SocketAddr>>()
-            .map(|info| info.0.ip().to_string());
+            .map(|info| info.0.ip());
+        let peer = address.map(|ip| ip.to_string());
         let mut client = peer.clone();
         let mut scheme = "http".to_string();
         if is_trusted(peer.as_deref(), trusted) {
@@ -83,6 +139,7 @@ impl RequestMeta {
             peer,
             client,
             scheme,
+            private: from_private_network(parts, address),
         }
     }
 }
@@ -149,5 +206,53 @@ mod tests {
         let mixed = vec!["10.0.0.0/8".to_string(), "192.168.1.2".to_string()];
         assert!(is_trusted(Some("192.168.1.2"), &mixed));
         assert!(!is_trusted(Some("172.17.0.1"), &mixed));
+    }
+
+    #[test]
+    fn only_private_addresses_and_names_count_as_private() {
+        let private = |peer: &str, headers: &[(&str, &str)]| {
+            let mut request = axum::http::Request::builder().uri("/");
+            for (name, value) in headers {
+                request = request.header(*name, *value);
+            }
+            let (parts, _) = request.body(()).unwrap().into_parts();
+            from_private_network(&parts, peer.parse().ok())
+        };
+        for peer in [
+            "127.0.0.1",
+            "::1",
+            "::ffff:10.0.0.2",
+            "192.168.1.4",
+            "100.101.1.1",
+            "fd7a::1",
+        ] {
+            assert!(private(peer, &[]), "{peer}");
+        }
+        for peer in ["8.8.8.8", "::ffff:8.8.8.8", "100.128.0.1", "2001:db8::1"] {
+            assert!(!private(peer, &[]), "{peer}");
+        }
+        for host in [
+            "localhost:8000",
+            "[::1]:8000",
+            "192.168.1.4:8000",
+            "nas",
+            "mac.local",
+            "box.tail1.ts.net",
+        ] {
+            assert!(private("127.0.0.1", &[("host", host)]), "{host}");
+        }
+        for (name, value) in [
+            ("host", "notes.example.com"),
+            ("host", "8.8.8.8:8000"),
+            ("host", "local.example.com"),
+            ("x-forwarded-host", "notes.example.com"),
+            ("x-forwarded-for", "8.8.8.8"),
+            ("x-forwarded-for", "10.0.0.1, 8.8.8.8"),
+            ("x-forwarded-for", "unknown"),
+            ("x-real-ip", "8.8.8.8"),
+            ("cf-connecting-ip", "8.8.8.8"),
+        ] {
+            assert!(!private("127.0.0.1", &[(name, value)]), "{name}: {value}");
+        }
     }
 }

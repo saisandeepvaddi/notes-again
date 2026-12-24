@@ -928,3 +928,83 @@ async fn resetting_the_login_or_changing_the_password_revokes_tokens_that_can_re
     reset_local_auth(&app.state.db).await.unwrap();
     assert_eq!(status(&token).await, 401);
 }
+
+const OUTSIDE: &str = "203.0.113.5";
+
+#[tokio::test]
+async fn without_a_login_only_the_servers_own_network_gets_in() {
+    let app = TestApp::with(|c| c.auth_mode = AuthMode::None).await;
+    let list = "/api/notes/list";
+    assert_eq!(app.get(list).send().await.code(), 200);
+    assert_eq!(app.get(list).peer(OUTSIDE).send().await.code(), 403);
+    for (name, value) in [("x-forwarded-for", OUTSIDE), ("host", "notes.example.com")] {
+        let request = app.get(list).peer("127.0.0.1").header(name, value);
+        assert_eq!(request.send().await.code(), 403, "{name}");
+    }
+    let seen = app.get("/api/auth/status").peer(OUTSIDE).send().await.ok();
+    assert_eq!(seen["authenticated"], false);
+}
+
+#[tokio::test]
+async fn login_turned_off_still_applies_to_everyone_outside() {
+    let app = local().await;
+    login_initial(&app).await;
+    let chosen = json!({ "enabled": true, "username": "sai", "password": "first password" });
+    assert_eq!(put_local(&app, chosen).await, 204);
+    let off = json!({ "enabled": false, "current_password": "first password" });
+    let refused = app.put("/api/auth/local").json(off.clone()).peer(OUTSIDE);
+    assert_eq!(refused.send().await.code(), 403);
+    assert_eq!(put_local(&app, off).await, 204);
+    app.clear_cookies();
+    assert_eq!(projects(&app).await, 200);
+
+    let outside = async || {
+        app.get("/api/projects/list")
+            .peer(OUTSIDE)
+            .send()
+            .await
+            .code()
+    };
+    assert_eq!(outside().await, 401);
+    let takeover = json!({ "enabled": true, "username": "x", "password": "taken over" });
+    let takeover = app.put("/api/auth/local").json(takeover).peer(OUTSIDE);
+    assert_eq!(takeover.send().await.code(), 401);
+    let sign_in = json!({ "username": "sai", "password": "first password" });
+    let sign_in = app.post("/api/auth/login").json(sign_in).peer(OUTSIDE);
+    assert_eq!(sign_in.send().await.code(), 204);
+    assert_eq!(outside().await, 200);
+}
+
+#[tokio::test]
+async fn simultaneous_guesses_and_one_ipv6_network_share_the_limit() {
+    let app = local().await;
+    let guess = async |peer: String| {
+        app.post("/api/auth/login")
+            .json(json!({ "username": "admin", "password": "nope nope" }))
+            .peer(&peer)
+            .send()
+            .await
+            .code()
+    };
+    let (a, b, c, d, e, f, g) = tokio::join!(
+        guess("2001:db8::1".into()),
+        guess("2001:db8::2".into()),
+        guess("2001:db8::3".into()),
+        guess("2001:db8::4".into()),
+        guess("2001:db8::5".into()),
+        guess("2001:db8::6".into()),
+        guess("2001:db8::7".into()),
+    );
+    let refused = [a, b, c, d, e, f, g].iter().filter(|c| **c == 429).count();
+    assert_eq!(refused, 7 - MAX_FAILED_LOGINS);
+    assert_eq!(guess("2001:db8:0:1::1".into()).await, 401);
+}
+
+#[tokio::test]
+async fn guessing_passwords_does_not_wait_for_or_hold_the_database() {
+    let app = local().await;
+    let _writing = app.state.db.begin_with("BEGIN IMMEDIATE").await.unwrap();
+    for _ in 0..MAX_FAILED_LOGINS {
+        assert_eq!(login(&app, "admin", "nope nope").await, 401);
+    }
+}

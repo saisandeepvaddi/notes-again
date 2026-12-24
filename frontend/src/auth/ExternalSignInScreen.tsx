@@ -10,6 +10,10 @@ const COPY = {
     title: "Sign in with Cloudflare Access",
     body: "This server trusts Cloudflare Access, and this request didn't carry a valid Access sign-in. Open Notes Again through its Cloudflare address, sign in there, and try again.",
   },
+  none: {
+    title: "Turn on login to use this address",
+    body: "This server has no login, so it only opens on its own network. Set AUTH_MODE=local on the server and restart it, then sign in here.",
+  },
 } as const;
 
 export default function ExternalSignInScreen({ mode }: { mode: keyof typeof COPY }) {

@@ -36,6 +36,9 @@ export default function AuthGate({ children }: { children: ReactNode }) {
   if (status.mode === "proxy" || status.mode === "cloudflare-access") {
     return status.authenticated ? <>{children}</> : <ExternalSignInScreen mode={status.mode} />;
   }
+  if (status.mode === "none" && !status.authenticated) {
+    return <ExternalSignInScreen mode="none" />;
+  }
   if (status.mode === "desktop" && !status.authenticated) {
     return (
       <div className="grid min-h-dvh place-items-center p-4">

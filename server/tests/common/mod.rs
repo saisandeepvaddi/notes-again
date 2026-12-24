@@ -20,7 +20,7 @@ use tower::ServiceExt;
 
 pub use serde_json::json;
 
-pub const DEFAULT_PEER: &str = "203.0.113.5";
+pub const DEFAULT_PEER: &str = "192.168.1.5";
 
 pub struct TestApp {
     pub state: AppState,

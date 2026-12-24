@@ -26,6 +26,21 @@ const SYNC_ONLY_PAGE: &str = "<!doctype html><html lang=\"en\"><meta charset=\"u
 </body></html>";
 
 fn api_router(state: &AppState) -> Router<AppState> {
+    let sync = Router::new()
+        .merge(crate::sync::server::router())
+        .merge(crate::sync::blobs::router());
+    let routes = if state.config.web_ui {
+        sync.merge(library_router(state))
+    } else {
+        sync
+    };
+    routes.route_layer(axum::middleware::from_fn_with_state(
+        state.clone(),
+        crate::auth::require_user,
+    ))
+}
+
+fn library_router(state: &AppState) -> Router<AppState> {
     Router::new()
         .merge(crate::notes::bulk_routes::router())
         .merge(crate::notes::revisions::router())
@@ -41,16 +56,10 @@ fn api_router(state: &AppState) -> Router<AppState> {
         .merge(crate::diagnostics::router())
         .merge(crate::search::router())
         .merge(crate::discussion::router())
-        .merge(crate::sync::server::router())
-        .merge(crate::sync::blobs::router())
         .merge(crate::sync::local::router(state.clone()))
         .merge(crate::desktop_files::router(state.clone()))
         .merge(crate::lan::router())
         .merge(crate::agent_access::router(state.clone()))
-        .route_layer(axum::middleware::from_fn_with_state(
-            state.clone(),
-            crate::auth::require_user,
-        ))
 }
 
 fn cors(state: &AppState) -> Option<CorsLayer> {
@@ -156,9 +165,11 @@ async fn healthz() -> Json<serde_json::Value> {
 }
 
 pub fn router(state: AppState) -> Router {
-    let mut app = Router::new()
-        .merge(crate::auth::local::router())
-        .merge(crate::discussion::signin_router())
+    let mut app = Router::new().merge(crate::auth::local::router());
+    if state.config.web_ui {
+        app = app.merge(crate::discussion::signin_router());
+    }
+    let mut app = app
         .nest("/api", api_router(&state))
         .route("/healthz", get(healthz))
         .fallback(spa)

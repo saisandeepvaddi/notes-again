@@ -64,6 +64,17 @@ pub async fn effective_mode(state: &AppState, conn: &mut Conn) -> Result<AuthMod
     Ok(state.config.auth_mode)
 }
 
+pub async fn request_mode(
+    state: &AppState,
+    conn: &mut Conn,
+    meta: &RequestMeta,
+) -> Result<AuthMode, sqlx::Error> {
+    if state.config.auth_mode == AuthMode::Local && !meta.private {
+        return Ok(AuthMode::Local);
+    }
+    effective_mode(state, conn).await
+}
+
 pub fn bearer_token(headers: &axum::http::HeaderMap) -> Option<String> {
     let value = header(headers, "authorization")?;
     let token = value.strip_prefix("Bearer ")?.trim();
@@ -169,8 +180,9 @@ async fn identify(
     parts: &axum::http::request::Parts,
 ) -> Result<Identity, ApiError> {
     let mut conn = state.db.acquire().await?;
-    let mode = effective_mode(state, &mut conn).await?;
-    if mode == AuthMode::None {
+    let meta = RequestMeta::from_parts(parts, &state.config.trusted_proxies);
+    let mode = request_mode(state, &mut conn, &meta).await?;
+    if mode == AuthMode::None && meta.private {
         return Ok(Identity {
             email: Some("dev@localhost".into()),
             uid: "dev".into(),
@@ -196,7 +208,6 @@ async fn identify(
         AuthMode::Local => local_identity(state, &mut conn, &parts.headers).await?,
         AuthMode::Desktop => desktop_identity(state, &parts.headers),
         AuthMode::Proxy | AuthMode::CloudflareAccess => {
-            let meta = RequestMeta::from_parts(parts, &state.config.trusted_proxies);
             external_identity(state, &parts.headers, &meta).await?
         }
         AuthMode::Firebase => {
@@ -205,7 +216,11 @@ async fn identify(
             };
             return external::firebase_identity(state, &token).await;
         }
-        AuthMode::None => unreachable!(),
+        AuthMode::None => {
+            return Err(ApiError::forbidden(
+                "This server has no login, so it only answers on its own network. Turn login on to use it from here.",
+            ));
+        }
     };
     identity.ok_or_else(|| ApiError::unauthorized("Not authenticated"))
 }

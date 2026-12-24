@@ -50,14 +50,15 @@ stop() {
 }
 
 count_notes() {
-  curl -fsS "$URL/api/notes/list" | sed -n 's/.*"total":\([0-9]*\).*/\1/p'
+  curl -fsS "$URL/api/sync/pull?since=0" | grep -o '"kind":"note"' | wc -l | tr -d ' '
 }
 
 start first
-for name in first second third; do
-  curl -fsS -X POST "$URL/api/notes/create" \
+for n in 1 2 3; do
+  uid="0000000000000000000000000000000$n"
+  curl -fsS -X POST "$URL/api/sync/push" \
     -H "content-type: application/json" \
-    -d "{\"name\":\"Replicated $name\",\"content\":\"body\"}" >/dev/null
+    -d "{\"changes\":[{\"kind\":\"note\",\"uid\":\"$uid\",\"data\":{\"name\":\"Replicated $n\",\"content\":\"body\"}}]}" >/dev/null
 done
 before=$(count_notes)
 sleep 5

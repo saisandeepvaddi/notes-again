@@ -258,9 +258,10 @@ async fn list(
     let mut conn = state.db.acquire().await?;
     let note = live_note(&mut conn, note_id).await?;
     let rows = sqlx::query_as(
-        "SELECT uid, name, mime, size, created_at FROM attachments WHERE note_uid = ? ORDER BY id",
+        "SELECT uid, name, mime, size, created_at FROM attachments WHERE note_uid = ? OR instr(?, uid) > 0 ORDER BY id",
     )
     .bind(&note.uid)
+    .bind(&note.content)
     .fetch_all(&mut *conn)
     .await?;
     Ok(Json(rows))
@@ -369,11 +370,13 @@ async fn archive(State(state): State<AppState>, P(note_id): P<i64>) -> ApiResult
         .await?
         .pop()
         .ok_or_else(|| ApiError::not_found("Note not found"))?;
-    let total: i64 =
-        sqlx::query_scalar("SELECT COALESCE(SUM(size), 0) FROM attachments WHERE note_uid = ?")
-            .bind(&note.uid)
-            .fetch_one(&mut *conn)
-            .await?;
+    let total: i64 = sqlx::query_scalar(
+        "SELECT COALESCE(SUM(size), 0) FROM attachments WHERE note_uid = ? OR instr(?, uid) > 0",
+    )
+    .bind(&note.uid)
+    .bind(&note.content)
+    .fetch_one(&mut *conn)
+    .await?;
     if total > MAX_ARCHIVE {
         return Err(ApiError::new(
             StatusCode::PAYLOAD_TOO_LARGE,
@@ -381,9 +384,10 @@ async fn archive(State(state): State<AppState>, P(note_id): P<i64>) -> ApiResult
         ));
     }
     let rows: Vec<(String, String, Vec<u8>)> = sqlx::query_as(
-        "SELECT a.uid, a.name, b.data FROM attachments a JOIN attachment_blobs b ON b.hash = a.hash WHERE a.note_uid = ? ORDER BY a.id",
+        "SELECT a.uid, a.name, b.data FROM attachments a JOIN attachment_blobs b ON b.hash = a.hash WHERE a.note_uid = ? OR instr(?, a.uid) > 0 ORDER BY a.id",
     )
     .bind(&note.uid)
+    .bind(&note.content)
     .fetch_all(&mut *conn)
     .await?;
     if rows.is_empty() {

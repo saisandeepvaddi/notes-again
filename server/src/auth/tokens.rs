@@ -170,10 +170,10 @@ pub async fn revoke(conn: &mut Conn, id: i64) -> Result<(), sqlx::Error> {
     Ok(())
 }
 
-pub async fn revoke_app_tokens(conn: &mut Conn) -> Result<(), sqlx::Error> {
-    sqlx::query("UPDATE api_tokens SET revoked_at = ? WHERE scope = ? AND revoked_at IS NULL")
+pub async fn revoke_reading_tokens(conn: &mut Conn) -> Result<(), sqlx::Error> {
+    sqlx::query("UPDATE api_tokens SET revoked_at = ? WHERE scope <> ? AND revoked_at IS NULL")
         .bind(Ts::now())
-        .bind(APP_SCOPE)
+        .bind(CAPTURE_SCOPE)
         .execute(conn)
         .await?;
     Ok(())

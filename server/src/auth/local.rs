@@ -111,7 +111,7 @@ pub async fn reset_local_auth(pool: &Pool) -> Result<LocalAuthRow, sqlx::Error> 
     sqlx::query("DELETE FROM auth_sessions")
         .execute(&mut *tx)
         .await?;
-    super::tokens::revoke_app_tokens(&mut tx).await?;
+    super::tokens::revoke_reading_tokens(&mut tx).await?;
     let record = get_local_auth(&mut tx).await?.expect("just written");
     tx.commit().await?;
     Ok(record)
@@ -511,7 +511,7 @@ async fn update_local_auth(
         .execute(&mut *tx)
         .await?;
     let cookie_header = if body.enabled {
-        super::tokens::revoke_app_tokens(&mut tx).await?;
+        super::tokens::revoke_reading_tokens(&mut tx).await?;
         session_cookie(&meta, &create_session(&mut tx).await?)
     } else {
         delete_cookie(SESSION_COOKIE)

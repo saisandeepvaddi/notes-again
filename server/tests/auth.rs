@@ -882,7 +882,7 @@ async fn the_owner_chooses_how_clipped_images_are_kept() {
 }
 
 #[tokio::test]
-async fn resetting_the_login_or_changing_the_password_revokes_app_tokens() {
+async fn resetting_the_login_or_changing_the_password_revokes_tokens_that_can_read() {
     use notes_again_server::auth::local::reset_local_auth;
     let app = TestApp::with(|c| c.auth_mode = notes_again_server::config::AuthMode::Local).await;
     let sign_in = async |username: &str, password: &str| {
@@ -907,12 +907,23 @@ async fn resetting_the_login_or_changing_the_password_revokes_app_tokens() {
         .send()
         .await
         .ok();
+    let issue = async |scope: &str| {
+        let body = json!({ "name": scope, "scope": scope });
+        let reply = app.post("/api/tokens/create").json(body).send().await.ok();
+        reply["token"].as_str().unwrap().to_string()
+    };
+    let agent = issue("agent").await;
+    let capture = issue("capture").await;
+    assert_eq!(status(&agent).await, 200);
     app.put("/api/auth/local")
         .json(json!({ "enabled": true, "username": "me", "password": "a new password" }))
         .send()
         .await
         .ok();
     assert_eq!(status(&token).await, 401);
+    assert_eq!(status(&agent).await, 401);
+    let clip = app.get("/api/capture/images").without_cookies();
+    assert_eq!(clip.bearer(&capture).send().await.code(), 200);
     let token = sign_in("me", "a new password").await;
     reset_local_auth(&app.state.db).await.unwrap();
     assert_eq!(status(&token).await, 401);

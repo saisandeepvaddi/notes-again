@@ -238,3 +238,43 @@ async fn a_repeated_uid_in_one_zip_skips_only_the_repeat() {
     assert_eq!(result["notes_created"], 1, "{result}");
     assert_eq!(result["invalid_skipped"], 1, "{result}");
 }
+
+#[tokio::test]
+async fn exports_include_a_file_that_belongs_to_a_trashed_note() {
+    let app = TestApp::new().await;
+    let owner = id(&app.named("owner").await);
+    let uploaded = app
+        .post(&format!("/api/notes/{owner}/attachments"))
+        .raw("image/png", b"\x89PNG\r\n\x1a\nabc".to_vec())
+        .send()
+        .await
+        .ok();
+    let content = format!("![x](attachment:{})", uploaded["uid"].as_str().unwrap());
+    let linking = id(&app
+        .note(json!({ "name": "linking", "content": content }))
+        .await);
+    app.delete(&format!("/api/notes/{owner}")).send().await.ok();
+
+    let listed = app
+        .get(&format!("/api/notes/{linking}/attachments"))
+        .send()
+        .await
+        .ok();
+    assert_eq!(listed.as_array().unwrap().len(), 1);
+    let single = app
+        .get(&format!("/api/notes/{linking}/archive"))
+        .send()
+        .await;
+    let library = app.post("/api/export/files").json(json!({})).send().await;
+    for response in [single, library] {
+        assert_eq!(response.code(), 200);
+        let fresh = TestApp::new().await;
+        import(&fresh, &response.body).await;
+        assert_eq!(
+            fresh.scalar_i64("SELECT count(*) FROM attachments").await,
+            1
+        );
+        let text = fresh.scalar_opt_str("SELECT content FROM notes").await;
+        assert!(text.unwrap().contains("](attachment:"));
+    }
+}

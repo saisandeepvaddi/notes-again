@@ -191,7 +191,8 @@ both in the server output. The message repeats on every start until setup is
 finished. After you sign in, a setup screen asks you to choose:
 
 - **Username & password**: set your own. Change them later in Settings → Sign-in;
-  phones and desktop apps then need to sign in again.
+  phones and desktop apps then need to sign in again, and AI agents need a new
+  token.
 - **No login**: turns login off. Turn it back on in Settings.
 - **Firebase**: links to the Firebase guide. The server keeps using the
   temporary password until you restart it with `AUTH_MODE=firebase`.
@@ -199,7 +200,8 @@ finished. After you sign in, a setup screen asks you to choose:
 ### Locked out
 
 Reset to a fresh temporary `admin` password. This also signs everyone out,
-phones and desktop apps included.
+including phones, desktop apps and AI agents. The browser extension stays
+connected.
 
 - Docker: `docker compose exec app notes-again reset-login`
 - Without Docker: `make reset-login` (add `DB=...` if you use one)

@@ -29,6 +29,8 @@ const MAX_ENTRIES: usize = 30_000;
 const NO_PROJECT: &str = "No project";
 
 static LINK: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\]\((<[^>\n]+>|[^)\s]+)\)").unwrap());
+static ATTACHMENT: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r"attachment:([a-f0-9]{32})").unwrap());
 static HEADING: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r"\A#[ \t]+([^\n]*?)[ \t]*(?:\n|\z)").unwrap());
 
@@ -128,18 +130,33 @@ pub(super) async fn export(
     .await?
     .into_iter()
     .collect();
-    let wanted: HashSet<&str> = notes.iter().map(|full| full.note.uid.as_str()).collect();
     let rows: Vec<(String, String, String, String, i64)> =
         sqlx::query_as("SELECT note_uid, uid, name, hash, size FROM attachments ORDER BY id")
             .fetch_all(&mut *conn)
             .await?;
-    let mut by_note: HashMap<String, Vec<(String, String, String)>> = HashMap::new();
+    let mut stored: HashMap<&str, (&str, &str, i64)> = HashMap::new();
+    let mut owned: HashMap<&str, Vec<&str>> = HashMap::new();
+    for (note_uid, uid, name, hash, size) in &rows {
+        stored.insert(uid, (name, hash, *size));
+        owned.entry(note_uid).or_default().push(uid);
+    }
+    let mut by_note: HashMap<&str, Vec<&str>> = HashMap::new();
+    let mut exported: HashSet<&str> = HashSet::new();
     let mut total = 0i64;
-    for (note_uid, uid, name, hash, size) in rows {
-        if wanted.contains(note_uid.as_str()) {
-            total += size;
-            by_note.entry(note_uid).or_default().push((uid, name, hash));
+    for full in &notes {
+        let mut uids = owned.remove(full.note.uid.as_str()).unwrap_or_default();
+        for found in ATTACHMENT.captures_iter(&full.note.content) {
+            let uid = found.get(1).unwrap().as_str();
+            if stored.contains_key(uid) && !uids.contains(&uid) {
+                uids.push(uid);
+            }
         }
+        for uid in &uids {
+            if exported.insert(uid) {
+                total += stored[uid].2;
+            }
+        }
+        by_note.insert(&full.note.uid, uids);
     }
     if total > MAX_EXPORT_FILES {
         return Err(ApiError::new(
@@ -166,7 +183,8 @@ pub(super) async fn export(
             n += 1;
         }
         let mut links = vec![];
-        for (uid, name, hash) in by_note.get(&full.note.uid).into_iter().flatten() {
+        for uid in &by_note[full.note.uid.as_str()] {
+            let (name, hash, _) = stored[uid];
             let path = archive_path(uid, name);
             if written.insert(path.clone()) {
                 let data: Option<Vec<u8>> =
@@ -178,7 +196,7 @@ pub(super) async fn export(
                     zip.add(&path, &data).map_err(ApiError::internal)?;
                 }
             }
-            links.push((uid.clone(), format!("../{path}")));
+            links.push((uid.to_string(), format!("../{path}")));
         }
         let markdown = rewrite_links(&with_uid(&note_markdown(full), &full.note.uid), &links);
         zip.add(&format!("{folder}/{file}"), markdown.as_bytes())

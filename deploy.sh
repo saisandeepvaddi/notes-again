@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # One-shot deploy: push -> ssh -> pull -> rebuild -> restart.
-# Not committed to git (personal convenience script) — fill in REMOTE_HOST below.
+# Set VPS_USER and VPS_HOST in your shell.
 set -euo pipefail
 
 # --- configure once -----------------------------------------------------
@@ -11,11 +11,6 @@ BRANCH="main"
 # -------------------------------------------------------------------------
 
 cd "$(dirname "$0")"
-
-if [ "$REMOTE_HOST" = "CHANGE_ME" ]; then
-  echo "Set REMOTE_HOST in deploy.sh first." >&2
-  exit 1
-fi
 
 current_branch=$(git rev-parse --abbrev-ref HEAD)
 if [ "$current_branch" != "$BRANCH" ]; then

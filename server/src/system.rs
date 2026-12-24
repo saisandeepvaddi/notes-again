@@ -2,12 +2,14 @@ use std::path::{Path, PathBuf};
 
 use axum::body::Body as AxumBody;
 use axum::extract::State;
-use axum::http::StatusCode;
 use axum::http::header::{CONTENT_DISPOSITION, CONTENT_TYPE};
-use axum::response::{IntoResponse, Response};
+use axum::http::{HeaderValue, Request, StatusCode};
+use axum::response::Response;
 use axum::routing::{get, post, put};
 use axum::{Extension, Json, Router};
 use serde::{Deserialize, Serialize};
+use tower::ServiceExt;
+use tower_http::services::ServeFile;
 
 use crate::auth::{Identity, effective_mode};
 use crate::backups::{
@@ -145,18 +147,26 @@ async fn snapshots(
     ))
 }
 
-fn attachment(bytes: Vec<u8>, filename: &str) -> Response {
-    (
-        [
-            (CONTENT_TYPE, "application/vnd.sqlite3".to_string()),
-            (
-                CONTENT_DISPOSITION,
-                format!("attachment; filename=\"{filename}\""),
-            ),
-        ],
-        AxumBody::from(bytes),
-    )
-        .into_response()
+async fn attachment(path: &Path, filename: &str) -> ApiResult<Response> {
+    let mut response = ServeFile::new(path)
+        .oneshot(Request::new(AxumBody::empty()))
+        .await
+        .map_err(|e| ApiError::internal(e.to_string()))?
+        .map(AxumBody::new);
+    if !response.status().is_success() {
+        return Err(ApiError::internal("Couldn't read the database file."));
+    }
+    let headers = response.headers_mut();
+    headers.insert(
+        CONTENT_TYPE,
+        HeaderValue::from_static("application/vnd.sqlite3"),
+    );
+    headers.insert(
+        CONTENT_DISPOSITION,
+        HeaderValue::from_str(&format!("attachment; filename=\"{filename}\""))
+            .map_err(|e| ApiError::internal(e.to_string()))?,
+    );
+    Ok(response)
 }
 
 fn snapshot_named(state: &AppState, name: &str) -> Result<Snapshot, ApiError> {
@@ -170,10 +180,7 @@ async fn download_snapshot(
 ) -> ApiResult<Response> {
     identity.require_session()?;
     let snapshot = snapshot_named(&state, &name)?;
-    let bytes = tokio::fs::read(&snapshot.path)
-        .await
-        .map_err(|e| ApiError::internal(e.to_string()))?;
-    Ok(attachment(bytes, &name))
+    attachment(&snapshot.path, &name).await
 }
 
 async fn restore_snapshot(
@@ -233,15 +240,13 @@ async fn download_database(
         crate::auth::secrets::token_urlsafe(8)
     ));
     let target = workdir.join("notes-again.db");
-    copy_database(&state.db, &target)
-        .await
-        .map_err(ApiError::internal)?;
-    let bytes = tokio::fs::read(&target)
-        .await
-        .map_err(|e| ApiError::internal(e.to_string()))?;
-    let _ = tokio::fs::remove_dir_all(&workdir).await;
     let stamp = Ts::now().0.format("%Y-%m-%d");
-    Ok(attachment(bytes, &format!("notes-again-{stamp}.db")))
+    let response = match copy_database(&state.db, &target).await {
+        Ok(()) => attachment(&target, &format!("notes-again-{stamp}.db")).await,
+        Err(error) => Err(ApiError::internal(error)),
+    };
+    let _ = tokio::fs::remove_dir_all(&workdir).await;
+    response
 }
 
 pub fn router() -> Router<AppState> {

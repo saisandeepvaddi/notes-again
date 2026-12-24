@@ -4,7 +4,8 @@ use axum::{Json, Router};
 use serde::Serialize;
 
 use super::{NoteResponse, live_note, note_response};
-use crate::db::BEGIN_WRITE;
+use crate::db::models::NoteRow;
+use crate::db::{BEGIN_WRITE, Conn};
 use crate::error::{ApiError, ApiResult, P};
 use crate::state::AppState;
 use crate::time::Ts;
@@ -25,6 +26,27 @@ struct Revision {
     name: String,
     content: String,
     created_at: String,
+}
+
+pub(super) async fn keep_revision(conn: &mut Conn, note: &NoteRow) -> Result<(), sqlx::Error> {
+    sqlx::query(
+        "INSERT INTO note_revisions (note_id, name, content, created_at) VALUES (?, ?, ?, ?)",
+    )
+    .bind(note.id)
+    .bind(&note.name)
+    .bind(&note.content)
+    .bind(Ts::now())
+    .execute(&mut *conn)
+    .await?;
+    sqlx::query(
+        "DELETE FROM note_revisions WHERE note_id = ? AND id NOT IN (SELECT id FROM note_revisions WHERE note_id = ? ORDER BY id DESC LIMIT ?)",
+    )
+    .bind(note.id)
+    .bind(note.id)
+    .bind(KEEP)
+    .execute(conn)
+    .await?;
+    Ok(())
 }
 
 async fn list_revisions(
@@ -73,23 +95,7 @@ async fn restore_revision(
             .await?;
     let (name, content) = target.ok_or_else(|| ApiError::not_found("Revision not found"))?;
     if current.name != name || current.content != content {
-        sqlx::query(
-            "INSERT INTO note_revisions (note_id, name, content, created_at) VALUES (?, ?, ?, ?)",
-        )
-        .bind(note_id)
-        .bind(&current.name)
-        .bind(&current.content)
-        .bind(Ts::now())
-        .execute(&mut *tx)
-        .await?;
-        sqlx::query(
-            "DELETE FROM note_revisions WHERE note_id = ? AND id NOT IN (SELECT id FROM note_revisions WHERE note_id = ? ORDER BY id DESC LIMIT ?)",
-        )
-        .bind(note_id)
-        .bind(note_id)
-        .bind(KEEP)
-        .execute(&mut *tx)
-        .await?;
+        keep_revision(&mut tx, &current).await?;
         sqlx::query("UPDATE notes SET name = ?, content = ?, updated_at = ? WHERE id = ?")
             .bind(&name)
             .bind(&content)

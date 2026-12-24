@@ -195,9 +195,9 @@ pub async fn find_by_name(
 ) -> Result<Option<RowRef>, sqlx::Error> {
     let table = kind.table();
     let row: Option<(i64, String, i64, String)> = sqlx::query_as(AssertSqlSafe(format!(
-        "SELECT id, uid, sync_version, name FROM {table} WHERE lower(name) = ?"
+        "SELECT id, uid, sync_version, name FROM {table} WHERE lower(name) = lower(?)"
     )))
-    .bind(name.to_lowercase())
+    .bind(name)
     .fetch_optional(conn)
     .await?;
     Ok(row.map(|(id, uid, sync_version, name)| RowRef {

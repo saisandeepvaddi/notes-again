@@ -175,15 +175,16 @@ pub(super) async fn export(
                         .fetch_optional(&mut *conn)
                         .await?;
                 if let Some(data) = data {
-                    zip.add(&path, &data);
+                    zip.add(&path, &data).map_err(ApiError::internal)?;
                 }
             }
             links.push((uid.clone(), format!("../{path}")));
         }
         let markdown = rewrite_links(&with_uid(&note_markdown(full), &full.note.uid), &links);
-        zip.add(&format!("{folder}/{file}"), markdown.as_bytes());
+        zip.add(&format!("{folder}/{file}"), markdown.as_bytes())
+            .map_err(ApiError::internal)?;
     }
-    let mut response = zip.finish().into_response();
+    let mut response = zip.finish().map_err(ApiError::internal)?.into_response();
     let headers = response.headers_mut();
     headers.insert(
         header::CONTENT_TYPE,
@@ -491,6 +492,7 @@ pub async fn import_notes(
         .await?
         .into_iter()
         .collect();
+    let mut seen: HashSet<String> = HashSet::new();
     let mut groups: HashMap<Status, Vec<ParsedNote>> = HashMap::new();
     let mut skipped: Vec<ImportIssue> = issues
         .into_iter()
@@ -503,12 +505,19 @@ pub async fn import_notes(
         })
         .collect();
     for note in parsed {
-        if note.uid.as_ref().is_some_and(|uid| existing.contains(uid)) {
+        let repeated = match &note.uid {
+            Some(uid) if existing.contains(uid) => Some("Already in this library."),
+            Some(uid) if !seen.insert(uid.clone()) => {
+                Some("Another file in this ZIP has the same uid.")
+            }
+            _ => None,
+        };
+        if let Some(reason) = repeated {
             skipped.push(ImportIssue {
                 row: skipped.len() + 1,
                 name: Some(note.name.clone()),
                 deck: note.project.clone(),
-                reason: "Already in this library.".into(),
+                reason: reason.into(),
             });
             continue;
         }

@@ -8,6 +8,7 @@ interface useUpdateNoteProps {
 interface UpdateNoteData {
   name: string;
   content: string;
+  base_updated_at?: Date;
 }
 
 export function useUpdateNote({ noteId }: useUpdateNoteProps) {

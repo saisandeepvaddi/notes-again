@@ -172,4 +172,63 @@ test.describe("tabs and split view", () => {
     );
     expect(left).toEqual([]);
   });
+
+  test("a draft survives another window's tab list and Back never reopens a created one", async ({
+    page,
+    request,
+    context,
+  }) => {
+    const prefix = uniqueName("Windows");
+    const a = await createNote(request, { name: `${prefix} a`, content: "Alpha" });
+    const b = await createNote(request, { name: `${prefix} b`, content: "Beta" });
+    const tabs = page.getByRole("tablist", { name: "Open notes" });
+    const name = page.getByLabel("Name", { exact: true });
+    const newTab = page.getByRole("button", { name: "New tab", exact: true });
+    await page.goto(`/notes/${a.id}`);
+    const other = await context.newPage();
+    await other.goto(`/notes/${a.id}`);
+    await expect(other.locator(".note-page")).toBeVisible();
+
+    await newTab.click();
+    await name.fill(`${prefix} draft`);
+    await other.getByRole("button", { name: "New tab", exact: true }).click();
+    await expect(other.getByRole("tablist", { name: "Open notes" })).toBeVisible();
+    await other.close();
+
+    await page.goto(`/notes/${b.id}`);
+    await tabs.getByRole("tab", { name: `${prefix} draft` }).click();
+    await expect(name).toHaveValue(`${prefix} draft`);
+    const draftUrl = page.url();
+    await page.getByRole("button", { name: "Create", exact: true }).click();
+    await expect(page).toHaveURL(/\/notes\/\d+$/);
+    await page.goto(draftUrl);
+    await expect(page).toHaveURL(/\/notes(\?.*)?$/);
+  });
+
+  test("a draft that browser storage refuses stays while switching tabs and warns on close", async ({
+    page,
+    request,
+  }) => {
+    const prefix = uniqueName("Full");
+    const a = await createNote(request, { name: `${prefix} a`, content: "Alpha" });
+    const tabs = page.getByRole("tablist", { name: "Open notes" });
+    const name = page.getByLabel("Name", { exact: true });
+    await page.goto(`/notes/${a.id}`);
+    await page.getByRole("button", { name: "New tab", exact: true }).click();
+    await page.evaluate(() => {
+      const setItem = Storage.prototype.setItem;
+      Storage.prototype.setItem = function (key, value) {
+        if (key.startsWith("notes-again.new-note-draft")) throw new Error("full");
+        setItem.call(this, key, value);
+      };
+    });
+    await name.fill(`${prefix} draft`);
+    await tabs.getByRole("tab", { name: `${prefix} a` }).click();
+    await expect(page.locator(".note-page")).toContainText("Alpha");
+    await tabs.getByRole("tab", { name: `${prefix} draft` }).click();
+    await expect(name).toHaveValue(`${prefix} draft`);
+    page.once("dialog", (dialog) => void dialog.dismiss());
+    await page.keyboard.press("Alt+w");
+    await expect(name).toHaveValue(`${prefix} draft`);
+  });
 });

@@ -434,6 +434,8 @@ async fn create_note(
 struct UpdateNoteBody {
     name: String,
     content: String,
+    #[serde(default)]
+    base_updated_at: Option<Ts>,
 }
 
 async fn update_note(
@@ -442,7 +444,13 @@ async fn update_note(
     Body(body): Body<UpdateNoteBody>,
 ) -> ApiResult<Json<NoteResponse>> {
     let mut tx = state.db.begin_with(BEGIN_WRITE).await?;
-    live_note(&mut tx, note_id).await?;
+    let current = live_note(&mut tx, note_id).await?;
+    let stale = body
+        .base_updated_at
+        .is_some_and(|base| current.updated_at.since(base).num_milliseconds().abs() > 1);
+    if stale && (current.name != body.name || current.content != body.content) {
+        super::revisions::keep_revision(&mut tx, &current).await?;
+    }
     sqlx::query("UPDATE notes SET name = ?, content = ?, updated_at = ? WHERE id = ?")
         .bind(&body.name)
         .bind(&body.content)
@@ -838,6 +846,9 @@ async fn patch_note_reminder(
             let Some(rating) = body.rating else {
                 return Err(ApiError::bad_request("rating is required to review"));
             };
+            if row.reviewed_at.is_some() {
+                return Ok(Json(note_response(&mut tx, note.id).await?));
+            }
             let now = Ts::now();
             let due = scheduling.review(rating, now).map_err(ApiError::internal)?;
             sqlx::query(

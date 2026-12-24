@@ -10,13 +10,20 @@ export function useNoteAutosave(note: NoteItem) {
   const updateNote = useUpdateNote(note.id);
   const [name, setName] = useState(note.name);
   const [status, setStatus] = useState<SaveStatus>("idle");
-  const [queue] = useState(() =>
-    createNoteSaveQueue(
+  const [queue] = useState(() => {
+    let baseUpdatedAt = note.updated_at;
+    return createNoteSaveQueue(
       { name: note.name, content: note.content },
-      (text) => updateNote.mutateAsync(text),
+      async (text) => {
+        const saved = await updateNote.mutateAsync({
+          ...text,
+          base_updated_at: baseUpdatedAt,
+        });
+        baseUpdatedAt = saved.updated_at;
+      },
       setStatus,
-    ),
-  );
+    );
+  });
 
   useEffect(() => {
     const subscription = AppState.addEventListener("change", (state) => {

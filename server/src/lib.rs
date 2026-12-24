@@ -89,16 +89,27 @@ pub async fn prepare(config: Config) -> Result<AppState, String> {
     Ok(state)
 }
 
+async fn stop_signal() {
+    #[cfg(unix)]
+    if let Ok(mut terminate) =
+        tokio::signal::unix::signal(tokio::signal::unix::SignalKind::terminate())
+    {
+        tokio::select! {
+            _ = terminate.recv() => {}
+            _ = tokio::signal::ctrl_c() => {}
+        }
+        return;
+    }
+    let _ = tokio::signal::ctrl_c().await;
+}
+
 pub async fn serve(config: Config, address: SocketAddr) -> Result<(), String> {
     let state = prepare(config).await?;
     let listener = tokio::net::TcpListener::bind(address)
         .await
         .map_err(|e| format!("Couldn't listen on {address}: {e}"))?;
     tracing::info!("Notes Again is running on http://{address}");
-    let shutdown = async {
-        let _ = tokio::signal::ctrl_c().await;
-    };
-    app::serve(listener, state, shutdown)
+    app::serve(listener, state, stop_signal())
         .await
         .map_err(|e| e.to_string())
 }

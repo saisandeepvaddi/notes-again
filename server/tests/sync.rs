@@ -794,3 +794,101 @@ async fn blob_uploads_are_verified_and_must_belong_to_an_attachment() {
         .await;
     assert_eq!(unsupported.code(), 415);
 }
+
+#[tokio::test]
+async fn an_accented_project_and_tag_on_both_sides_merge_into_one() {
+    let pair = Pair::new().await;
+    let desk = pair.desktop().await;
+    pair.server.project("Übungen").await;
+    pair.server.tag("École").await;
+    add_note(&desk, "n", "c", Some("Übungen"), &["École"]).await;
+    sync(&desk).await;
+    for app in [&desk, &pair.server] {
+        assert_eq!(app.scalar_i64("SELECT count(*) FROM projects").await, 1);
+        assert_eq!(
+            app.scalar_i64("SELECT count(*) FROM tags WHERE is_difficulty = 0")
+                .await,
+            1
+        );
+    }
+}
+
+#[tokio::test]
+async fn typing_while_a_push_is_running_keeps_the_other_devices_title() {
+    use axum::extract::Request;
+    use axum::middleware::{Next, from_fn};
+    let pair = Pair::new().await;
+    let desk = pair.desktop().await;
+    let uid = add_note(&desk, "old title", "one", None, &[]).await;
+    sync(&desk).await;
+    pair.edit_server(&uid, "new title", "one").await;
+    edit_local(&desk, &uid, "old title", "two").await;
+
+    let db = desk.state.db.clone();
+    let typed = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
+    let router = notes_again_server::app::router(pair.server.state.clone()).layer(from_fn(
+        move |request: Request, next: Next| {
+            let (db, typed) = (db.clone(), typed.clone());
+            async move {
+                let push = request.uri().path().ends_with("/sync/push");
+                let response = next.run(request).await;
+                if push && !typed.swap(true, std::sync::atomic::Ordering::SeqCst) {
+                    sqlx::query("UPDATE notes SET content = 'two and more'")
+                        .execute(&db)
+                        .await
+                        .unwrap();
+                }
+                response
+            }
+        },
+    ));
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let url = format!("http://{}", listener.local_addr().unwrap());
+    tokio::spawn(async move {
+        let service = router.into_make_service_with_connect_info::<std::net::SocketAddr>();
+        axum::serve(listener, service).await.unwrap();
+    });
+    desk.exec(&format!("UPDATE sync_remote SET url = '{url}'"))
+        .await;
+    sync(&desk).await;
+    sync(&desk).await;
+    let server = pair.server_note(&uid).await;
+    let local = local_note(&desk, &uid).await.unwrap();
+    for note in [server, local] {
+        assert_eq!(note["name"], "new title");
+        assert_eq!(note["content"], "two and more");
+    }
+    assert_eq!(conflicts(&desk).await, 0);
+}
+
+#[tokio::test]
+async fn notes_written_after_a_server_restore_still_reach_devices() {
+    use notes_again_server::backups::{copy_database, restore_database};
+    let pair = Pair::new().await;
+    let desk = pair.desktop().await;
+    let uid = add_note(&desk, "a", "one", None, &[]).await;
+    sync(&desk).await;
+    let backup = pair.server.path("backup.db");
+    copy_database(&pair.server.state.db, &backup).await.unwrap();
+    for i in 0..5 {
+        pair.edit_server(&uid, "a", &format!("v{i}")).await;
+    }
+    sync(&desk).await;
+
+    let Pair { server, served } = pair;
+    drop(served);
+    let config = server.state.config.clone();
+    server.state.db.close().await;
+    restore_database(&backup, &config.db_path).await.unwrap();
+    let server = TestApp::start(server.dir, config).await;
+    server.named("after the restore").await;
+    let served = server.serve().await;
+    desk.exec(&format!("UPDATE sync_remote SET url = '{}'", served.url))
+        .await;
+    sync(&desk).await;
+    assert_eq!(
+        desk.scalar_i64("SELECT count(*) FROM notes WHERE name = 'after the restore'")
+            .await,
+        1
+    );
+}

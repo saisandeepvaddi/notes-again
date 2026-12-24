@@ -186,3 +186,16 @@ async fn due_notes_can_be_limited_to_one_project() {
     assert_eq!(page["items"][0]["name"], "inside");
     assert_eq!(app.get("/api/notes/due").send().await.ok()["total"], 2);
 }
+
+#[tokio::test]
+async fn reviewing_the_same_reminder_twice_counts_once() {
+    let app = TestApp::new().await;
+    app.use_sm2().await;
+    let note = app.named("n").await;
+    let reminder = pending(&note);
+    let review = json!({ "action": "review", "rating": "good" });
+    let first = act(&app, &reminder, review.clone()).await.ok();
+    let second = act(&app, &reminder, review).await.ok();
+    assert_eq!(first["reminders"], second["reminders"]);
+    assert_eq!(second["reminders"].as_array().unwrap().len(), 2);
+}

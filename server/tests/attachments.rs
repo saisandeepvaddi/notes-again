@@ -312,3 +312,50 @@ async fn backups_carry_attachments_and_restore_serves_them() {
     .unwrap();
     assert_eq!(data, PDF.as_bytes());
 }
+
+#[tokio::test]
+async fn a_file_linked_from_another_note_outlives_its_first_note() {
+    let app = TestApp::new().await;
+    let first = id(&app.named("first").await);
+    let uploaded = app
+        .post(&format!("/api/notes/{first}/attachments"))
+        .raw("image/png", b"\x89PNG\r\n\x1a\nabc".to_vec())
+        .send()
+        .await
+        .ok();
+    let uid = uploaded["uid"].as_str().unwrap();
+    let second = app
+        .note(json!({ "name": "second", "content": format!("![x](attachment:{uid})") }))
+        .await;
+    app.exec("UPDATE attachments SET created_at = '2020-01-01 00:00:00.000000'")
+        .await;
+    assert_eq!(
+        notes_again_server::attachments::cleanup(&app.state.db)
+            .await
+            .unwrap(),
+        0
+    );
+    let url = format!("/api/attachments/{uid}/file");
+    app.delete(&format!("/api/notes/{first}")).send().await.ok();
+    assert_eq!(app.get(&url).send().await.code(), 200);
+    app.delete(&format!("/api/notes/{first}/permanent"))
+        .send()
+        .await
+        .ok();
+    assert_eq!(app.get(&url).send().await.code(), 200);
+    let second = id(&second);
+    app.delete(&format!("/api/notes/{second}"))
+        .send()
+        .await
+        .ok();
+    assert_eq!(app.get(&url).send().await.code(), 404);
+    app.delete(&format!("/api/notes/{second}/permanent"))
+        .send()
+        .await
+        .ok();
+    assert_eq!(
+        app.scalar_i64("SELECT count(*) FROM attachment_blobs")
+            .await,
+        0
+    );
+}

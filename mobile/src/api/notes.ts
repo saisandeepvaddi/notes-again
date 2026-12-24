@@ -225,7 +225,7 @@ export function useDuplicateNote() {
 }
 
 export function useUpdateNote(id: number) {
-  return useNoteMutation((body: { name: string; content: string }) =>
+  return useNoteMutation((body: { name: string; content: string; base_updated_at?: Date }) =>
     api(NoteItemSchema, `/notes/${id}`, { method: "PATCH", body }),
   );
 }

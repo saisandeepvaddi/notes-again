@@ -136,27 +136,8 @@ fn file_name(headers: &HeaderMap) -> String {
         .get("x-file-name")
         .and_then(|v| v.to_str().ok())
         .unwrap_or("");
-    let decoded = percent_decode(raw);
+    let decoded = percent_encoding::percent_decode_str(raw).decode_utf8_lossy();
     clean_name(&decoded)
-}
-
-fn percent_decode(raw: &str) -> String {
-    let bytes = raw.as_bytes();
-    let mut out = Vec::with_capacity(bytes.len());
-    let mut i = 0;
-    while i < bytes.len() {
-        if bytes[i] == b'%'
-            && i + 2 < bytes.len()
-            && let Some(Ok(byte)) = raw.get(i + 1..i + 3).map(|h| u8::from_str_radix(h, 16))
-        {
-            out.push(byte);
-            i += 3;
-        } else {
-            out.push(bytes[i]);
-            i += 1;
-        }
-    }
-    String::from_utf8_lossy(&out).into_owned()
 }
 
 fn requested_uid(headers: &HeaderMap) -> Result<Option<String>, ApiError> {
@@ -287,7 +268,9 @@ async fn list(
 
 async fn file(State(state): State<AppState>, P(uid): P<String>) -> ApiResult<Response> {
     let row: Option<(String, String, Vec<u8>)> = sqlx::query_as(
-        "SELECT a.name, b.mime, b.data FROM attachments a JOIN attachment_blobs b ON b.hash = a.hash JOIN notes n ON n.uid = a.note_uid WHERE a.uid = ? AND n.deleted_at IS NULL",
+        "SELECT a.name, b.mime, b.data FROM attachments a JOIN attachment_blobs b ON b.hash = a.hash WHERE a.uid = ? \
+         AND (EXISTS (SELECT 1 FROM notes n WHERE n.uid = a.note_uid AND n.deleted_at IS NULL) \
+           OR EXISTS (SELECT 1 FROM notes n WHERE n.deleted_at IS NULL AND instr(n.content, a.uid) > 0))",
     )
     .bind(&uid)
     .fetch_optional(&state.db)
@@ -343,7 +326,8 @@ pub async fn cleanup(pool: &crate::db::Pool) -> Result<u64, sqlx::Error> {
         "DELETE FROM attachments WHERE created_at < ? AND uid IN (\
            SELECT a.uid FROM attachments a JOIN notes n ON n.uid = a.note_uid \
            WHERE instr(n.content, a.uid) = 0 AND NOT EXISTS (\
-             SELECT 1 FROM note_revisions r WHERE r.note_id = n.id AND instr(r.content, a.uid) > 0))",
+             SELECT 1 FROM note_revisions r WHERE r.note_id = n.id AND instr(r.content, a.uid) > 0) \
+           AND NOT EXISTS (SELECT 1 FROM notes o WHERE instr(o.content, a.uid) > 0))",
     )
     .bind(cutoff)
     .execute(pool)
@@ -414,9 +398,10 @@ async fn archive(State(state): State<AppState>, P(note_id): P<i64>) -> ApiResult
     let markdown = rewrite_links(&crate::notes::markdown::note_markdown(&full), &files);
     let mut zip = crate::zip::ZipWriter::new();
     let note_file = crate::notes::markdown::note_filename(&note);
-    zip.add(&note_file, markdown.as_bytes());
+    zip.add(&note_file, markdown.as_bytes())
+        .map_err(ApiError::internal)?;
     for ((_, path), (_, _, data)) in files.iter().zip(&rows) {
-        zip.add(path, data);
+        zip.add(path, data).map_err(ApiError::internal)?;
     }
     let base = note_file.trim_end_matches(".md");
     let ascii: String = base.chars().filter(char::is_ascii).collect();
@@ -428,7 +413,7 @@ async fn archive(State(state): State<AppState>, P(note_id): P<i64>) -> ApiResult
     let encoded =
         percent_encoding::utf8_percent_encode(&format!("{base}.zip"), crate::files::QUOTE_SET)
             .to_string();
-    let mut response = zip.finish().into_response();
+    let mut response = zip.finish().map_err(ApiError::internal)?.into_response();
     let headers = response.headers_mut();
     headers.insert(
         header::CONTENT_TYPE,

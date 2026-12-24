@@ -1,6 +1,8 @@
 import { useSyncExternalStore } from "react";
+import { savedDraftIds } from "@/notes/new-note-form/draftTabs";
 import {
   activateTab,
+  adoptDrafts,
   closeTab,
   draftTarget,
   emptyWorkspace,
@@ -26,7 +28,8 @@ const SERVER_STATE = emptyWorkspace();
 
 function load(): WorkspaceState {
   try {
-    return sanitizeWorkspace(JSON.parse(window.localStorage.getItem(KEY) ?? "null"));
+    const saved = sanitizeWorkspace(JSON.parse(window.localStorage.getItem(KEY) ?? "null"));
+    return adoptDrafts(saved, savedDraftIds());
   } catch {
     return emptyWorkspace();
   }

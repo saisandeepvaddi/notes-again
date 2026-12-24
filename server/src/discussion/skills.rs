@@ -7,7 +7,7 @@ use serde::Serialize;
 
 use super::config::require_enabled;
 use crate::auth::Identity;
-use crate::error::ApiResult;
+use crate::error::{ApiError, ApiResult};
 use crate::state::AppState;
 
 pub(crate) const FILES: [(&str, &str); 4] = [
@@ -81,9 +81,9 @@ async fn download(
     require_enabled(&state).await?;
     let mut zip = crate::zip::ZipWriter::new();
     for (path, text) in FILES {
-        zip.add(path, text.as_bytes());
+        zip.add(path, text.as_bytes()).map_err(ApiError::internal)?;
     }
-    let mut response = zip.finish().into_response();
+    let mut response = zip.finish().map_err(ApiError::internal)?.into_response();
     let headers = response.headers_mut();
     headers.insert(
         header::CONTENT_TYPE,

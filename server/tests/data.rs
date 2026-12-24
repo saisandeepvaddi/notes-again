@@ -839,3 +839,49 @@ async fn restoring_on_the_desktop_applies_the_snapshot_on_the_next_start() {
             .is_none()
     );
 }
+
+#[tokio::test]
+async fn a_failed_restore_leaves_the_live_database_in_place() {
+    let app = TestApp::new().await;
+    app.named("live").await;
+    let live = app.path("test.db");
+    let backup = app.path("backup.db");
+    notes_again_server::backups::copy_database(&app.state.db, &backup)
+        .await
+        .unwrap();
+    app.state.db.close().await;
+    let partial = app.path("test.db.partial");
+    std::fs::create_dir(&partial).unwrap();
+    assert!(restore_database(&backup, &live).await.is_err());
+    assert!(live.exists());
+    std::fs::remove_dir(&partial).unwrap();
+    std::fs::write(&partial, b"left by a crash").unwrap();
+    restore_database(&backup, &live).await.unwrap();
+    assert!(live.exists());
+}
+
+#[tokio::test]
+async fn the_database_moved_aside_keeps_changes_still_in_its_wal() {
+    let app = TestApp::new().await;
+    let backup = app.path("backup.db");
+    notes_again_server::backups::copy_database(&app.state.db, &backup)
+        .await
+        .unwrap();
+    app.named("recent").await;
+    let crashed = tempfile::tempdir().unwrap();
+    let live = crashed.path().join("test.db");
+    for suffix in ["", "-wal"] {
+        std::fs::copy(
+            format!("{}{suffix}", app.path("test.db").display()),
+            format!("{}{suffix}", live.display()),
+        )
+        .unwrap();
+    }
+    let aside = restore_database(&backup, &live).await.unwrap().unwrap();
+    let pool = notes_again_server::db::open(&aside).await.unwrap();
+    let names: Vec<String> = sqlx::query_scalar("SELECT name FROM notes")
+        .fetch_all(&pool)
+        .await
+        .unwrap();
+    assert_eq!(names, ["recent"]);
+}

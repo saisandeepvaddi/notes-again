@@ -6,23 +6,24 @@ import {
   writeNewNoteDraft,
   type NewNoteDraft,
 } from "./newNoteDraft";
-import { draftTitleChanged } from "./draftTabs";
+import { clearUnsaved, draftTitleChanged, keepUnsaved, unsavedDraft } from "./draftTabs";
 
 function initialDraft(tab?: string) {
+  const kept = tab ? unsavedDraft(tab) : undefined;
   try {
     const defaults = readNewNoteDefaults(window.localStorage);
-    const draft = readNewNoteDraft(window.localStorage, tab);
+    const draft = kept ?? readNewNoteDraft(window.localStorage, tab);
     return {
       defaults,
       draft: draft ?? emptyNewNoteDraft(defaults),
       restored: draft !== null,
-      saved: true,
+      saved: !kept,
     };
   } catch {
     return {
       defaults: DEFAULT_NEW_NOTE_DEFAULTS,
-      draft: emptyNewNoteDraft(),
-      restored: false,
+      draft: kept ?? emptyNewNoteDraft(),
+      restored: kept !== undefined,
       saved: false,
     };
   }
@@ -38,10 +39,17 @@ export function useNewNoteDraft(tab?: string) {
   const persist = (next = latest.current) => {
     try {
       writeNewNoteDraft(window.localStorage, next, initial.defaults, tab);
-      if (tab) draftTitleChanged();
+      if (tab) {
+        clearUnsaved(tab);
+        draftTitleChanged();
+      }
       setSaved(true);
       return true;
     } catch {
+      if (tab) {
+        keepUnsaved(tab, next);
+        draftTitleChanged();
+      }
       setSaved(false);
       return false;
     }

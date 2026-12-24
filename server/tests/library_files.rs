@@ -176,13 +176,17 @@ async fn a_library_exported_as_markdown_files_comes_back_intact() {
 async fn a_zip_of_ordinary_markdown_files_imports_and_bad_zips_are_refused() {
     let app = TestApp::new().await;
     let mut writer = notes_again_server::zip::ZipWriter::new();
-    writer.add("Ideas/first idea.md", b"# First idea\n\nBody one.\n");
-    writer.add(
-        "loose.md",
-        b"---\nsource_url: \"https://e.com\"\n---\n\nNo heading here.",
-    );
-    writer.add("notes.txt", b"ignored");
-    let zip = writer.finish();
+    writer
+        .add("Ideas/first idea.md", b"# First idea\n\nBody one.\n")
+        .unwrap();
+    writer
+        .add(
+            "loose.md",
+            b"---\nsource_url: \"https://e.com\"\n---\n\nNo heading here.",
+        )
+        .unwrap();
+    writer.add("notes.txt", b"ignored").unwrap();
+    let zip = writer.finish().unwrap();
     let result = import(&app, &zip).await;
     assert_eq!(result["notes_created"], 2, "{result}");
     let notes = listing(&app).await;
@@ -208,7 +212,7 @@ async fn a_zip_of_ordinary_markdown_files_imports_and_bad_zips_are_refused() {
         .send()
         .await;
     assert_eq!(junk.code(), 400);
-    let empty = notes_again_server::zip::ZipWriter::new().finish();
+    let empty = notes_again_server::zip::ZipWriter::new().finish().unwrap();
     assert_eq!(
         app.post("/api/import/files")
             .raw("application/zip", empty)
@@ -217,4 +221,20 @@ async fn a_zip_of_ordinary_markdown_files_imports_and_bad_zips_are_refused() {
             .code(),
         400
     );
+}
+
+#[tokio::test]
+async fn a_repeated_uid_in_one_zip_skips_only_the_repeat() {
+    let app = TestApp::new().await;
+    let uid = "a".repeat(32);
+    let mut writer = notes_again_server::zip::ZipWriter::new();
+    for name in ["One", "Two"] {
+        let text = format!("---\nuid: \"{uid}\"\n---\n# {name}\n\nBody.");
+        writer
+            .add(&format!("P/{name}.md"), text.as_bytes())
+            .unwrap();
+    }
+    let result = import(&app, &writer.finish().unwrap()).await;
+    assert_eq!(result["notes_created"], 1, "{result}");
+    assert_eq!(result["invalid_skipped"], 1, "{result}");
 }

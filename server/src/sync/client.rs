@@ -251,6 +251,7 @@ pub(super) async fn clear_conflict(conn: &mut Conn, uid: &str) -> Result<(), sql
 async fn handle_result(
     conn: &mut Conn,
     item: &Pending,
+    sent: Option<&Payload>,
     result: &ChangeResult,
 ) -> Result<(), SyncError> {
     let row = find_row(conn, item.kind, &item.uid).await?;
@@ -299,7 +300,18 @@ async fn handle_result(
     } else if unchanged {
         apply(conn, item.kind, &item.uid, &data, false).await?;
     }
-    save_base(conn, item.kind, &item.uid, Some(&data)).await?;
+    let mut base = data;
+    if !unchanged && let Some(sent) = sent {
+        let theirs = std::mem::replace(&mut base, sent.clone());
+        if result.status == Status::Conflict {
+            for field in TEXT_FIELDS {
+                if let Some(value) = theirs.get(field) {
+                    base.insert(field.into(), value.clone());
+                }
+            }
+        }
+    }
+    save_base(conn, item.kind, &item.uid, Some(&base)).await?;
     Ok(())
 }
 
@@ -320,6 +332,7 @@ async fn push(state: &AppState, remote: &Remote) -> Result<usize, SyncError> {
     let count = pending.len();
     for batch in batches(pending) {
         let mut changes = vec![];
+        let mut sent = vec![];
         {
             let mut conn = state.db.acquire().await?;
             for item in &batch {
@@ -332,6 +345,7 @@ async fn push(state: &AppState, remote: &Remote) -> Result<usize, SyncError> {
                 changes.push(
                     json!({ "kind": item.kind, "uid": item.uid, "base": base, "data": data }),
                 );
+                sent.push(data);
             }
         }
         let response: Value = remote
@@ -350,9 +364,9 @@ async fn push(state: &AppState, remote: &Remote) -> Result<usize, SyncError> {
             .collect();
         let mut tx = state.db.begin_with(BEGIN_WRITE).await?;
         set_applying(&mut tx, true).await?;
-        for item in &batch {
+        for (item, sent) in batch.iter().zip(&sent) {
             if let Some(result) = by_key.get(&(item.kind, item.uid.clone())) {
-                handle_result(&mut tx, item, result).await?;
+                handle_result(&mut tx, item, sent.as_ref(), result).await?;
             }
         }
         set_applying(&mut tx, false).await?;

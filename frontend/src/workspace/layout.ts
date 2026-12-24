@@ -329,6 +329,23 @@ function sanitizeTarget(tab: unknown): Target | null {
   return null;
 }
 
+export function adoptDrafts(state: WorkspaceState, draftIds: string[]): WorkspaceState {
+  const tabs = draftIds
+    .filter((id) => DRAFT_ID.test(id) && !findTarget(state, draftTarget(id)))
+    .map((id): Tab => ({
+      id: nextId("t"),
+      target: draftTarget(id),
+      pinned: false,
+      preview: false,
+    }));
+  if (!tabs.length) return state;
+  return withPane(state, 0, (pane) => ({
+    ...pane,
+    tabs: [...pane.tabs, ...tabs],
+    active: pane.active ?? tabs[0].id,
+  }));
+}
+
 export function sanitizeWorkspace(value: unknown): WorkspaceState {
   try {
     const raw = value as Partial<WorkspaceState> | null;

@@ -430,7 +430,7 @@ fn add_folder(
                 .to_string_lossy()
                 .replace('\\', "/");
             let data = std::fs::read(&path).map_err(|e| e.to_string())?;
-            zip.add(&name, &data);
+            zip.add(&name, &data)?;
             notes += usize::from(note);
         }
     }
@@ -449,7 +449,7 @@ fn add_file(zip: &mut crate::zip::ZipWriter, file: &Path) -> Result<(), String> 
     } else {
         name.to_string()
     };
-    zip.add(&name, text.as_bytes());
+    zip.add(&name, text.as_bytes())?;
     let folder = file.parent().unwrap_or(Path::new("."));
     let links = regex::Regex::new(r"\]\(<?([^)>\s]+)").map_err(|e| e.to_string())?;
     for found in links.captures_iter(&text) {
@@ -460,7 +460,7 @@ fn add_file(zip: &mut crate::zip::ZipWriter, file: &Path) -> Result<(), String> 
             .all(|part| matches!(part, std::path::Component::Normal(_)));
         let path = folder.join(link);
         if inside && path.is_file() && !is_text_file(&path) {
-            zip.add(link, &std::fs::read(path).map_err(|e| e.to_string())?);
+            zip.add(link, &std::fs::read(path).map_err(|e| e.to_string())?)?;
         }
     }
     Ok(())
@@ -539,7 +539,7 @@ async fn import(
                         given.display()
                     ));
                 }
-                zip.finish()
+                zip.finish()?
             };
             library
                 .send(

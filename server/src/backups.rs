@@ -26,6 +26,7 @@ fn modified(path: &Path) -> Option<(Ts, u64)> {
 }
 
 const BACKUP_DIR_KEY: &str = "backup_dir";
+const RESTORE_VERSION_JUMP: i64 = 1_000_000;
 const RESTORE_MARKER_SUFFIX: &str = ".restore-pending";
 
 fn is_snapshot_name(name: &str) -> bool {
@@ -228,29 +229,12 @@ pub async fn restore_database(source: &Path, target: &Path) -> Result<Option<Pat
     if let Some(problem) = check_database_file(source).await {
         return Err(format!("Not restoring {}: {problem}", source.display()));
     }
-    let mut moved_aside = None;
-    if target.exists() {
-        let stamp = Utc::now().format("%Y%m%d-%H%M%S");
-        let aside = target.with_file_name(format!(
-            "{}.before-restore-{stamp}",
-            target
-                .file_name()
-                .and_then(|n| n.to_str())
-                .unwrap_or("notes-again.db")
-        ));
-        std::fs::rename(target, &aside).map_err(|e| e.to_string())?;
-        moved_aside = Some(aside);
-    }
-    for suffix in ["-wal", "-shm"] {
-        let _ = std::fs::remove_file(format!("{}{suffix}", target.display()));
-    }
-    let partial = target.with_file_name(format!(
-        "{}.partial",
-        target
-            .file_name()
-            .and_then(|n| n.to_str())
-            .unwrap_or("notes-again.db")
-    ));
+    let name = target
+        .file_name()
+        .and_then(|n| n.to_str())
+        .unwrap_or("notes-again.db");
+    let partial = target.with_file_name(format!("{name}.partial"));
+    let _ = std::fs::remove_file(&partial);
     let options = SqliteConnectOptions::new().filename(source).read_only(true);
     let mut conn = options.connect().await.map_err(|e| e.to_string())?;
     sqlx::query("VACUUM INTO ?")
@@ -259,6 +243,45 @@ pub async fn restore_database(source: &Path, target: &Path) -> Result<Option<Pat
         .await
         .map_err(|e| e.to_string())?;
     let _ = conn.close().await;
-    std::fs::rename(&partial, target).map_err(|e| e.to_string())?;
-    Ok(moved_aside)
+    skip_sync_versions(&partial)
+        .await
+        .map_err(|e| e.to_string())?;
+
+    let stamp = Utc::now().format("%Y%m%d-%H%M%S");
+    let aside = target.with_file_name(format!("{name}.before-restore-{stamp}"));
+    let wal = |path: &Path| PathBuf::from(format!("{}-wal", path.display()));
+    let had_database = target.exists();
+    let _ = std::fs::remove_file(format!("{}-shm", target.display()));
+    let swapped = move_if_present(target, &aside)
+        .and_then(|()| move_if_present(&wal(target), &wal(&aside)))
+        .and_then(|()| std::fs::rename(&partial, target));
+    if let Err(error) = swapped {
+        let _ = move_if_present(&aside, target);
+        let _ = move_if_present(&wal(&aside), &wal(target));
+        return Err(error.to_string());
+    }
+    Ok(had_database.then_some(aside))
+}
+
+fn move_if_present(from: &Path, to: &Path) -> std::io::Result<()> {
+    match std::fs::rename(from, to) {
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(()),
+        result => result,
+    }
+}
+
+async fn skip_sync_versions(path: &Path) -> Result<(), sqlx::Error> {
+    let mut conn = SqliteConnectOptions::new().filename(path).connect().await?;
+    let tracked: bool = sqlx::query_scalar(
+        "SELECT EXISTS (SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'sync_state')",
+    )
+    .fetch_one(&mut conn)
+    .await?;
+    if tracked {
+        sqlx::query("UPDATE sync_state SET version = version + ?")
+            .bind(RESTORE_VERSION_JUMP)
+            .execute(&mut conn)
+            .await?;
+    }
+    conn.close().await
 }

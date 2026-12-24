@@ -880,3 +880,40 @@ async fn the_owner_chooses_how_clipped_images_are_kept() {
         400
     );
 }
+
+#[tokio::test]
+async fn resetting_the_login_or_changing_the_password_revokes_app_tokens() {
+    use notes_again_server::auth::local::reset_local_auth;
+    let app = TestApp::with(|c| c.auth_mode = notes_again_server::config::AuthMode::Local).await;
+    let sign_in = async |username: &str, password: &str| {
+        let body = json!({ "username": username, "password": password, "name": "phone" });
+        let reply = app.post("/api/auth/token").json(body).send().await.ok();
+        reply["token"].as_str().unwrap().to_string()
+    };
+    let status = async |token: &str| {
+        app.get("/api/notes/list")
+            .without_cookies()
+            .bearer(token)
+            .send()
+            .await
+            .code()
+    };
+    let record = reset_local_auth(&app.state.db).await.unwrap();
+    let initial = record.initial_password.unwrap();
+    let token = sign_in(&record.username, &initial).await;
+    assert_eq!(status(&token).await, 200);
+    app.post("/api/auth/login")
+        .json(json!({ "username": record.username, "password": initial }))
+        .send()
+        .await
+        .ok();
+    app.put("/api/auth/local")
+        .json(json!({ "enabled": true, "username": "me", "password": "a new password" }))
+        .send()
+        .await
+        .ok();
+    assert_eq!(status(&token).await, 401);
+    let token = sign_in("me", "a new password").await;
+    reset_local_auth(&app.state.db).await.unwrap();
+    assert_eq!(status(&token).await, 401);
+}

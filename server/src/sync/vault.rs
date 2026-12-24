@@ -206,16 +206,6 @@ pub async fn connect(state: &AppState, folder: &Path) -> Result<(), SyncError> {
     Ok(())
 }
 
-pub async fn disconnect(state: &AppState) -> Result<(), sqlx::Error> {
-    sqlx::query("DELETE FROM vault_sync")
-        .execute(&state.db)
-        .await?;
-    sqlx::query("DELETE FROM vault_cursors")
-        .execute(&state.db)
-        .await?;
-    Ok(())
-}
-
 async fn cursor(conn: &mut Conn, device: &str) -> Result<i64, sqlx::Error> {
     Ok(
         sqlx::query_scalar("SELECT seq FROM vault_cursors WHERE device = ?")

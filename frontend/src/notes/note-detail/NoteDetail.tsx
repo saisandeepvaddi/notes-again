@@ -215,15 +215,18 @@ export function NoteDetail({ note }: NoteDetailProps) {
   }, []);
 
   const lastLoaded = useRef({ name: note.name, content: note.content });
+  const baseUpdatedAt = useRef(note.updated_at);
   useEffect(() => {
     const previous = lastLoaded.current;
     lastLoaded.current = { name: note.name, content: note.content };
     const untouched =
       saveState === "saved" && name === previous.name && content === previous.content;
     const changedElsewhere = note.name !== previous.name || note.content !== previous.content;
+    if (untouched || (name === note.name && content === note.content))
+      baseUpdatedAt.current = note.updated_at;
     if (untouched && changedElsewhere) replaceText(note);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [note.name, note.content]);
+  }, [note.name, note.content, note.updated_at.getTime()]);
 
   useEffect(() => {
     rememberRecentNote({ id: note.id, title: noteTitleText(note.name).trim() });
@@ -387,6 +390,7 @@ export function NoteDetail({ note }: NoteDetailProps) {
 
   useEffect(() => {
     lastLoaded.current = { name: note.name, content: note.content };
+    baseUpdatedAt.current = note.updated_at;
     setName(note.name);
     setEditingTitle(false);
     setContent(note.content);
@@ -405,10 +409,10 @@ export function NoteDetail({ note }: NoteDetailProps) {
       await saveInFlight.current?.catch(() => undefined);
       if (version !== editVersion.current) return;
       setSaveState("saving");
-      const request = updateNote(draft);
+      const request = updateNote({ ...draft, base_updated_at: baseUpdatedAt.current });
       saveInFlight.current = request;
       try {
-        await request;
+        baseUpdatedAt.current = new Date((await request).updated_at);
       } finally {
         if (saveInFlight.current === request) saveInFlight.current = null;
       }

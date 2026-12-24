@@ -132,7 +132,7 @@ function NewNoteForm({ projectId: requestedProjectId, tab }: NewNoteFormProps) {
     shouldBlockFn: async () => {
       if (tab && !findTarget(workspace.get(), draftTarget(tab))) return false;
       await request.current?.catch(() => undefined);
-      return !created.current && hasDraft && !recovery.persist();
+      return !created.current && hasDraft && !recovery.persist() && !tab;
     },
     enableBeforeUnload: !created.current && hasDraft && (!recovery.saved || isPending),
     withResolver: true,

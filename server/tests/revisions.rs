@@ -147,3 +147,28 @@ async fn deleting_a_note_for_good_removes_its_revisions_but_trash_keeps_them() {
         0
     );
 }
+
+#[tokio::test]
+async fn a_save_from_an_outdated_copy_keeps_the_newer_text_in_history() {
+    let app = TestApp::new().await;
+    let note = app.note(json!({ "name": "n", "content": "start" })).await;
+    let path = format!("/api/notes/{}", id(&note));
+    let save = async |content: &str, base: &serde_json::Value| {
+        app.patch(&path)
+            .json(json!({ "name": "n", "content": content, "base_updated_at": base }))
+            .send()
+            .await
+            .ok()
+    };
+    let laptop = save("laptop", &note["updated_at"]).await;
+    let kept = "SELECT count(*) FROM note_revisions WHERE content = 'phone'";
+    tokio::time::sleep(std::time::Duration::from_millis(5)).await;
+    let phone = save("phone", &laptop["updated_at"]).await;
+    tokio::time::sleep(std::time::Duration::from_millis(5)).await;
+    let again = save("phone", &phone["updated_at"]).await;
+    assert_eq!(app.scalar_i64(kept).await, 0);
+    tokio::time::sleep(std::time::Duration::from_millis(5)).await;
+    save("laptop again", &laptop["updated_at"]).await;
+    assert_eq!(app.scalar_i64(kept).await, 1);
+    assert_eq!(again["content"], "phone");
+}

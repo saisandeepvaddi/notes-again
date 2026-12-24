@@ -1,16 +1,10 @@
 import { PlusIcon } from "@phosphor-icons/react";
 import { Button } from "@/components/ui/button";
 import { ShortcutTooltip } from "@/shortcuts/Keys";
-import { cn } from "@/lib/utils";
 import { useScrollRoot } from "./scrollRoot";
 import { useOpenNewTab } from "./useOpenNewTab";
 
-interface Props {
-  className?: string;
-  onClick: () => void;
-}
-
-export function StripNewTabButton({ className, onClick }: Props) {
+export function StripNewTabButton({ onClick }: { onClick: () => void }) {
   return (
     <ShortcutTooltip id="tabs.new" label="New tab" note="Opens an empty note">
       <Button
@@ -18,7 +12,7 @@ export function StripNewTabButton({ className, onClick }: Props) {
         size="icon-xs"
         variant="ghost"
         aria-label="New tab"
-        className={cn("shrink-0", className)}
+        className="shrink-0"
         onClick={onClick}
       >
         <PlusIcon />
@@ -27,8 +21,8 @@ export function StripNewTabButton({ className, onClick }: Props) {
   );
 }
 
-export function NewTabButton({ className }: { className?: string }) {
+export function NewTabButton() {
   const inStrip = useScrollRoot() !== null;
   const open = useOpenNewTab();
-  return inStrip ? null : <StripNewTabButton className={className} onClick={open} />;
+  return inStrip ? null : <StripNewTabButton onClick={open} />;
 }

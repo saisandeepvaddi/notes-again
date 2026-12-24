@@ -17,3 +17,4 @@ Install with `npx skills add saisandeepvaddi/notes-again`.
 - [notes-again](https://raw.githubusercontent.com/saisandeepvaddi/notes-again/main/skills/notes-again/SKILL.md): search, read, create and edit notes
 - [notes-again-decks](https://raw.githubusercontent.com/saisandeepvaddi/notes-again/main/skills/notes-again-decks/SKILL.md): build review decks and quiz
 - [notes-again-research](https://raw.githubusercontent.com/saisandeepvaddi/notes-again/main/skills/notes-again-research/SKILL.md): research a topic into sourced notes
+- [notes-again-server](https://raw.githubusercontent.com/saisandeepvaddi/notes-again/main/skills/notes-again-server/SKILL.md): set up, secure, update and back up a sync server

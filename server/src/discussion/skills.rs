@@ -10,7 +10,7 @@ use crate::auth::Identity;
 use crate::error::{ApiError, ApiResult};
 use crate::state::AppState;
 
-pub(crate) const FILES: [(&str, &str); 4] = [
+pub(crate) const FILES: [(&str, &str); 5] = [
     (
         "notes-again/SKILL.md",
         include_str!("../../../skills/notes-again/SKILL.md"),
@@ -26,6 +26,10 @@ pub(crate) const FILES: [(&str, &str); 4] = [
     (
         "notes-again-decks/SKILL.md",
         include_str!("../../../skills/notes-again-decks/SKILL.md"),
+    ),
+    (
+        "notes-again-server/SKILL.md",
+        include_str!("../../../skills/notes-again-server/SKILL.md"),
     ),
 ];
 
@@ -109,7 +113,7 @@ mod tests {
     #[test]
     fn every_skill_has_a_name_and_description() {
         let all = skills();
-        assert_eq!(all.len(), 3);
+        assert_eq!(all.len(), 4);
         for skill in all {
             assert!(skill.name.starts_with("notes-again"));
             assert!(skill.description.len() > 40, "{}", skill.name);

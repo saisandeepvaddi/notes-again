@@ -8,6 +8,7 @@ test.describe("Agent skills", () => {
     await expect(page.getByRole("heading", { name: "Agent skills" })).toBeVisible();
     await expect(page.getByText("notes-again-research", { exact: true })).toBeVisible();
     await expect(page.getByText("notes-again-decks", { exact: true })).toBeVisible();
+    await expect(page.getByText("notes-again-server", { exact: true })).toBeVisible();
 
     const download = page.waitForEvent("download");
     await page.getByRole("button", { name: "Download skills (.zip)" }).click();

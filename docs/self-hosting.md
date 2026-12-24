@@ -4,6 +4,10 @@ Notes Again is one server process that serves both the app and its API, and
 keeps everything in a single SQLite file. There are no other services to run
 and no accounts to create elsewhere.
 
+Your AI agent can do the setup: install the
+[`notes-again-server` skill](../skills/notes-again-server/SKILL.md) with
+`npx skills add saisandeepvaddi/notes-again` and ask it to set up a server.
+
 ## Pick a setup
 
 | You want to… | Use |
@@ -310,7 +314,8 @@ By default the app only accepts connections from the machine it runs on.
   reverse proxy (Caddy, nginx, Traefik) or a tunnel (Cloudflare Tunnel,
   Tailscale) in front, pointing at `http://localhost:8000`. Serve over HTTPS:
   the session cookie is only marked `Secure` when the request arrives over
-  HTTPS, and API tokens are bearer credentials.
+  HTTPS, and API tokens are bearer credentials. With nginx, set
+  `client_max_body_size 200m;` so large attachments can sync.
 
 Notes Again reads the client address and `https` from the proxy's
 `X-Forwarded-For` and `X-Forwarded-Proto` headers only when the request comes

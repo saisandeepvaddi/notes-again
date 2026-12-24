@@ -29,7 +29,9 @@ const AccessSchema = z.object({
 const SHORT: Record<string, string> = {
   "notes-again": "Search, read, create and edit notes, projects and tags.",
   "notes-again-research": "Research a topic and save it as linked, sourced notes.",
-  "notes-again-decks": "Ask what you want, build the review deck, then quiz you and record ratings.",
+  "notes-again-decks":
+    "Ask what you want, build the review deck, then quiz you and record ratings.",
+  "notes-again-server": "Set up, secure, update and back up a server that syncs your devices.",
 };
 
 function defaultAddress() {
@@ -237,8 +239,8 @@ export function AgentSkills() {
         </h2>
         <p className="text-xs text-muted-foreground">
           Skills teach the agent you already use (Claude Code and others that read SKILL.md folders)
-          how to work with your notes: find and write notes, research a topic, build review decks
-          and quiz you.
+          how to work with your notes: find and write notes, research a topic, build review decks,
+          quiz you and run a sync server.
         </p>
       </div>
       <ul className="flex flex-col gap-2">

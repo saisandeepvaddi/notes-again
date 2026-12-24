@@ -102,4 +102,4 @@ Other changes: `PATCH /api/notes/{id}/project` `{"project_id": N|null}`, `PATCH 
 
 You cannot delete anything. If the user wants something removed, say so and let them do it in the app. Do not bulk edit or mass-create without telling the user the count first. Report what you changed with the note ids.
 
-Related skills: `notes-again-research` (researched, sourced notes) and `notes-again-decks` (review decks and quizzes).
+Related skills: `notes-again-research` (researched, sourced notes), `notes-again-decks` (review decks and quizzes) and `notes-again-server` (set up and look after a sync server).

@@ -83,7 +83,7 @@ It uses the desktop app's library, or a server's if there is no desktop one. `--
 
 ## Use it from your AI agent
 
-Skills in [`skills/`](skills) teach an agent (Claude Code and others that read `SKILL.md` folders) to search your notes, write and research into them, and build review decks and quiz you.
+Skills in [`skills/`](skills) teach an agent (Claude Code and others that read `SKILL.md` folders) to search your notes, write and research into them, build review decks and quiz you, and set up a sync server.
 
 ```sh
 npx skills add saisandeepvaddi/notes-again
@@ -95,35 +95,77 @@ In the desktop app, Settings > AI > Agent skills has one switch that connects ag
 
 ## Run a server
 
-For syncing between devices, the web app, and the mobile app. Pick one;
-details for each are in [docs/self-hosting.md](docs/self-hosting.md).
+You need one to sync several devices or to use Notes Again in a browser. It is
+one process with one SQLite file, always built from the source you clone. The
+full guide is [docs/self-hosting.md](docs/self-hosting.md).
 
-**On your computer** (needs git, [Rust](https://rustup.rs), Node 22+ and pnpm):
+**Let your AI agent do it:** install the [skills](#use-it-from-your-ai-agent)
+and ask "set up a Notes Again server for me".
+
+### 1. Install
+
+**Guided** (needs git, plus Docker, or Rust, Node 22+ and pnpm; it asks which):
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/saisandeepvaddi/notes-again/main/install.sh | sh
+```
+
+**With Docker Compose, by hand:**
+
+```sh
+git clone https://github.com/saisandeepvaddi/notes-again && cd notes-again
+cp .env.example .env      # optional settings, see below
+docker compose up -d --build
+```
+
+**Without Docker, on your computer** (needs git, [Rust](https://rustup.rs),
+Node 22+ and pnpm; settings go in `.env.local`):
 
 ```sh
 git clone https://github.com/saisandeepvaddi/notes-again && cd notes-again
 make run
 ```
 
-**On a server, guided** (needs git, plus Docker or Rust/Node/pnpm; it asks which):
+It listens on <http://localhost:8000>, for this machine only. Settings worth
+making before the first start:
+
+| Setting | What it does |
+| --- | --- |
+| `ADMIN_USERNAME`, `ADMIN_PASSWORD` | Your sign-in. Without them, sign in as `admin` with the temporary password printed in the server output (`docker compose logs app`). |
+| `WEB_UI=off` | Sync only: the server answers sign-in and sync, and closes the web app and everything else. Best if you use the desktop and phone apps. |
+| `BIND_ADDRESS=0.0.0.0` | Lets other devices on your home network connect. |
+
+### 2. Make it reachable
+
+- **Home network:** set `BIND_ADDRESS=0.0.0.0` and use `http://<server-ip>:8000`.
+- **Anywhere:** keep the default address and put an HTTPS reverse proxy (Caddy,
+  nginx) or a tunnel (Tailscale, Cloudflare) in front of
+  `http://localhost:8000`. Never expose port 8000 to the internet directly:
+  the server doesn't encrypt traffic itself.
+
+Knowing the address isn't enough to read your notes: every request needs a
+sign-in. The "no login" option works only on private networks.
+
+### 3. Connect your devices
+
+- **Desktop and phone apps:** Settings → Sync, then the server address,
+  username and password. Start with the device that has your notes.
+- **Browser:** open the address, unless you set `WEB_UI=off`.
+- **Browser extension and AI agents:** connect them to the desktop app, or to a
+  server that has the web app on.
+
+### 4. Look after it
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/saisandeepvaddi/notes-again/main/install.sh | sh
+make update                                         # update (Docker)
+docker compose exec app notes-again doctor          # check the setup
+docker compose exec app notes-again reset-login     # forgot the password or lost a device
 ```
 
-**With Docker Compose, by hand**:
-
-```sh
-git clone https://github.com/saisandeepvaddi/notes-again && cd notes-again
-docker compose up -d --build
-```
-
-Every option builds from the source you cloned; there's no prebuilt image to
-trust.
-
-On first launch, sign in as `admin` with the temporary password printed in the
-server output. You'll then choose your own username and password, turn login
-off, or switch to Firebase sign-in.
+`reset-login` signs every device out. Without Docker, use `git pull` and
+`make run` to update, `make doctor` and `make reset-login`. The server keeps
+daily snapshots on the same disk; see
+[Backups](docs/self-hosting.md#backups) for off-site copies and restoring.
 
 ## Develop
 

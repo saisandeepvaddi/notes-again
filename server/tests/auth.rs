@@ -796,7 +796,12 @@ async fn skills_download_needs_a_session_and_the_ai_switch() {
         .collect();
     assert_eq!(
         names,
-        ["notes-again", "notes-again-research", "notes-again-decks"]
+        [
+            "notes-again",
+            "notes-again-research",
+            "notes-again-decks",
+            "notes-again-server"
+        ]
     );
     let zip = fb
         .app

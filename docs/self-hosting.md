@@ -2,7 +2,9 @@
 
 Notes Again is one server process that serves both the app and its API, and
 keeps everything in a single SQLite file. There are no other services to run
-and no accounts to create elsewhere.
+and no accounts to create elsewhere. Each server belongs to one person: you run
+your own, for your own notes. To sync only computers you may not need one; see
+[Run a server](../README.md#run-a-server).
 
 Your AI agent can do the setup: install the
 [`notes-again-server` skill](../skills/notes-again-server/SKILL.md) with

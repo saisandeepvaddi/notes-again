@@ -16,8 +16,8 @@ schedule, so it sticks instead of being written once and forgotten.
   explanation with code blocks, and you rate recall (Again / Hard / Good / Easy)
   when it comes back. Notes you only want to keep can opt out of review.
 - **Yours, on your machine.** One SQLite file, no account, no cloud. The
-  desktop app works offline, and your devices sync through a server you run (or
-  directly with your phone over Wi-Fi).
+  desktop app works offline, and your devices sync through a cloud drive folder,
+  a server you run, or directly with your phone over Wi-Fi.
 - **Plain Markdown in and out.** Copy or download any note (with its images and
   PDFs) as Markdown, import Anki-style decks and keep automatic backups.
 - **AI only on your terms.** Optional "Ask AI" and chat use your own account
@@ -95,9 +95,16 @@ In the desktop app, Settings > AI > Agent skills has one switch that connects ag
 
 ## Run a server
 
-You need one to sync several devices or to use Notes Again in a browser. It is
-one process with one SQLite file, always built from the source you clone. The
-full guide is [docs/self-hosting.md](docs/self-hosting.md).
+Optional. There is no shared Notes Again service: each person who wants a server
+runs their own, for their own notes and devices.
+
+- **Only computers to sync?** You don't need one. In the desktop app, Settings →
+  Sync can use a folder in iCloud Drive, Dropbox, OneDrive or Google Drive.
+- **A phone and one computer?** They can sync directly over your Wi-Fi.
+- **Everything in step from anywhere, or notes in a browser?** Run a server.
+
+It is one process with one SQLite file, always built from the source you clone.
+The full guide is [docs/self-hosting.md](docs/self-hosting.md).
 
 **Let your AI agent do it:** install the [skills](#use-it-from-your-ai-agent)
 and ask "set up a Notes Again server for me".

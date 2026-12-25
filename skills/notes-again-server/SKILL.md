@@ -17,7 +17,13 @@ Ask only what you don't already know:
 2. **Who reaches it:** this machine only, the home network or a VPN, or the internet? For the internet, which hostname, and is there already a reverse proxy or tunnel?
 3. **Web app too, or sync only?** Recommend **sync only** when they use the desktop and phone apps: everything except sign-in and sync is closed. They need the web app if they read notes in a browser, or if the browser extension or AI agents should connect to this server instead of the desktop app.
 
-One computer with the desktop app needs no server. Say so and stop if that is all they want.
+A server belongs to one person and holds only their notes. Many people don't need one. Say so, and stop if one of these is enough:
+
+- **One computer:** the desktop app works on its own.
+- **Several computers:** in the desktop app, Settings → Sync can use a folder in iCloud Drive, Dropbox, OneDrive or Google Drive. Phones can't use the folder.
+- **A phone and one computer:** they can sync directly over the same Wi-Fi.
+
+If only the user's own devices need the server, recommend a VPN such as Tailscale over a public address.
 
 Get the user's yes before you install software, open a port, or change a firewall, DNS or proxy.
 

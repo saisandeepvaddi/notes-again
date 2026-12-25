@@ -55,7 +55,7 @@ help:
 	@echo "  make doctor                   - print the effective setup and check it"
 	@echo ""
 	@echo "Deploy:"
-	@echo "  make deploy                   - push main and rebuild on the VPS (needs VPS_USER, VPS_HOST)"
+	@echo "  make deploy                   - push main, build the image here and restart the VPS with it (needs Docker, VPS_USER, VPS_HOST)"
 
 run: build-server install-frontend build-frontend
 	DB='$(DB)' scripts/serve.sh
